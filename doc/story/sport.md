@@ -1,6 +1,6 @@
 # Story : une banque d'exercices et un grand arbre
 
-Statut : en idéation depuis le 2026-12-28. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
+Statut : décisions prises du 2026-12-28 au 2026-12-29, découpage en tickets à faire. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
 
 ## Le besoin
 
@@ -12,39 +12,70 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 
 - **Usage personnel, pour tester.** Comptes multiples, droits et contributions de tous sont écartés pour l'instant. L'architecture doit seulement permettre d'y passer plus tard.
 - **La banque d'exercices et l'arbre sont deux choses séparées.** On ajoute et on modifie des exercices d'un côté, on manipule l'arbre de l'autre.
-- **Un seul grand arbre, pas plusieurs.** La racine est l'exercice le plus accessible, par exemple marcher ; les feuilles sont les figures les plus techniques ; les branches se relient entre elles.
+- **Un seul grand arbre, pas plusieurs, mais sans racine unique.** Il a plusieurs points de départ : les étapes qui n'en demandent aucune autre. Les feuilles sont les figures les plus techniques ; les branches se relient entre elles. *Rejeté :* « Marcher » comme racine commune, qui n'est un vrai prérequis de rien et n'apporte rien.
 - **L'arbre s'affiche en grille à deux axes.** De haut en bas, les exercices par catégorie, triés pour que les relations soient cohérentes. Vers la droite, plus difficile. Pas de zoom : les exercices restent visibles, quitte à tronquer et à faire défiler. Une carte libre à zoomer a été essayée et écartée (« c'est le bordel »).
 - **Un exercice est un dossier**, avec les fichiers qui produisent son rendu et toutes ses métadonnées.
 - **Le rendu est une animation jouée sur l'appareil**, avec un avatar au choix. Voir « Les animations » plus bas.
 - **Notre propre catalogue d'exercices**, au poids du corps et orienté calisthénie (handstand, L-sit, planche), fondé à terme sur une recherche approfondie de la littérature scientifique. [free-exercise-db](https://github.com/yuhonas/free-exercise-db) est trop léger et peu adapté.
-- **Le sport se planifie à jours fixes** (par exemple lundi, mercredi, vendredi). Un jour sans séance prévue affiche « rien de prévu » : l'état du jour se calcule sans ambiguïté, et un jour de repos ne ressemble pas à un oubli. *Rejeté :* un nombre de séances par semaine, qui ne distingue pas le repos de l'oubli.
-- **« Fait » veut dire que la séance prévue est terminée.** Une coche pour aujourd'hui seulement, calculée. Les jours passés montrent l'activité réelle, sans réussite ni échec.
+- **Pas d'agenda : on vise un entraînement chaque jour**, plus léger certains jours. *Rejeté :* les jours fixes (lundi, mercredi, vendredi), retenus dans un premier temps, et un nombre de séances par semaine.
+- **Une suite de jours, avec une tolérance.** Un jour raté ne casse pas la suite, deux jours ratés d'affilée la cassent. Elle affiche le nombre de jours entraînés : le jour toléré ne compte pas. Cela revient sur l'exclusion des séries de régularité ; les défis, les badges et les records restent exclus. On écrit « suite » et non « série », mot réservé aux séries d'un exercice.
+- **Un résultat garde toutes ses séries**, chacune avec sa valeur. *Rejeté :* une seule valeur par résultat, qui perd « 3 séries de 8 » sans rattrapage possible.
+- **Un jour compte dès qu'une série est notée**, quel que soit l'exercice, souplesse comprise. Un jour léger ne pousse donc pas à forcer. *Rejeté :* un bouton « session légère » sans rien saisir, et un minimum de séries par jour.
+- **Une seule bonne série franchit une étape.** Le critère est une valeur, par exemple « 10 s » ou « 8 répétitions » : simple à lire et à appliquer. On sait soi-même si on est en forme ou non. *Rejeté :* plusieurs séries dans la séance, ou une confirmation sur deux séances.
+- **On ne prouve pas ce qu'on sait déjà faire.** Franchir une étape acquiert toutes les étapes obligatoires d'avant. On peut aussi déclarer une étape « déjà acquise », sans créer de faux résultat.
+- **L'arbre est un fichier versionné, séparé de la banque.** Un script le contrôle et l'app l'affiche sans le modifier. *Rejeté pour la première version :* l'arbre en base avec un éditeur dans l'app, trop coûteux pour un seul utilisateur. Le passer en base plus tard reste possible, car les résultats n'en dépendent pas.
+- **Un exercice a un domaine principal et des domaines secondaires.** Le principal donne sa ligne dans la grille, les secondaires servent aux filtres. Liste fermée, contrôlée par le script : tirage, gainage, poussée, équilibre, souplesse, jambes. Ni « bras » (les muscles sont déjà dans la fiche) ni « force » (elle s'appliquerait à presque tout). *Rejeté :* des tags sans domaine principal, qui dupliquent les étapes et leurs liens ; *remis à plus tard :* le choix des axes.
+- **L'app dose la session, par une règle fixe et lisible.** Elle dit quoi faire, combien de séries, à quel objectif et avec quel repos. Voir « Une session ». *Rejeté :* un dosage fixe par étape, trop dur au début et trop facile à la fin, et une app qui ne fait que noter.
+- **On vise une session difficile, pas l'échec musculaire.** Un seul retour par exercice, après la dernière série : facile, bien dosé ou échec. *Rejeté :* une question après chaque série, trop de saisie, et aucune question, qui ne voit pas quand c'est trop facile.
+- **Une saisie se corrige.** On peut modifier ou supprimer un résultat, et retirer un acquis déclaré.
+- **On ne durcit pas un critère, on ajoute une étape après** (L-sit 10 s, puis 15 s). Sinon, des étapes déjà franchies se perdent.
+- **Les identifiants des étapes et des exercices ne changent plus, la mesure d'un exercice non plus.** Un exercice se retire sans supprimer son dossier, car des résultats peuvent s'y référer.
+- **La difficulté va de 1 à 10.** Claude propose le niveau de chaque étape avec ses sources, Jonas corrige à la relecture. Elle place les étapes dans la grille ; comparer deux catégories reste approximatif.
+- **L'app demande une connexion.** Un résultat se note après coup, à la bonne date, si le réseau manque pendant l'entraînement. *Rejeté pour la première version :* la saisie hors ligne.
 - **Ne pas construire une encyclopédie.** On prend du contenu à diverses sources, on l'ajuste, et on juge le résultat.
 
-## Modèle proposé, à valider
+## Modèle (validé le 2026-12-29)
 
 | Donnée | Contenu | Où |
 | --- | --- | --- |
-| **Exercice** | nom, famille, mesure (secondes ou répétitions), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
-| **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, une difficulté, les étapes d'avant, et peut être facultative. | base, modifié dans l'app |
-| **Résultat** | un exercice, une date, une valeur. Jamais rattaché à une étape. | base |
+| **Exercice** | nom, domaine principal, domaines secondaires, mesure (secondes ou répétitions), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
+| **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, une difficulté, un nombre de séries, un repos, un cran de progression, les étapes d'avant. Les étapes facultatives viendront plus tard. | un fichier versionné |
+| **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec) et si elle était légère. Jamais rattaché à une étape. | base |
+| **Acquis déclaré** | une étape que l'on sait déjà faire, et la date de la déclaration. | base |
 | **Objectif** | une étape. Un seul suivi à la fois. | base |
 
 Le reste se calcule, sans être enregistré :
 
-- **franchie :** le meilleur résultat atteint le critère ;
-- **en cours :** toutes les étapes obligatoires juste avant sont franchies ;
+- **franchie :** une série atteint le critère, l'étape est déclarée acquise, ou une étape franchie la demande (directement ou non) comme étape obligatoire ;
+- **en cours :** l'étape n'est pas franchie, et toutes les étapes obligatoires juste avant le sont. Un point de départ est donc en cours tant qu'il n'est pas franchi ;
 - **chemin :** l'étape visée et toutes les étapes obligatoires qui y mènent. « L'arbre de la planche » n'est donc rien d'autre que son chemin ;
-- **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (résultat divisé par critère, 1 au plus), semaine par semaine ;
-- **catégorie :** la famille de l'exercice (tirage, gainage, poussée, équilibre, souplesse, jambes) ;
+- **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie), semaine par semaine. Chaque semaine retient la meilleure série depuis le début et ne tient compte que des résultats déjà datés : la courbe ne redescend pas. Un acquis déclaré vaut 1 dès le début de la courbe ;
+- **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
+- **catégorie :** le domaine principal de l'exercice ;
 - **colonne :** la difficulté de l'étape, repoussée au besoin pour rester à droite de ce qu'elle demande ;
 - **ligne :** calculée d'après la catégorie et les liens. Aucune coordonnée enregistrée.
 
 Conséquences, vérifiées dans la maquette :
 
-- Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, la courbe passée se recalcule avec le nouvel arbre.
+- Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, la courbe passée se recalcule avec le nouvel arbre, et retirer une étape peut faire perdre celles qui n'étaient franchies que grâce à elle.
 - Un même exercice peut servir deux fois, avec deux critères (équilibre libre 10 s, puis 30 s). C'est pour cela que l'étape a son propre identifiant.
-- C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres catégories (la planche groupée demande le L-sit et la grenouille). Les boucles sont empêchées à la saisie, et toute étape reste reliée au départ.
+- C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres catégories (la planche groupée demande le L-sit et la grenouille). Le script de contrôle refuse les boucles et les références inconnues. Il liste aussi les points de départ, pour repérer un lien oublié.
+
+### Une session
+
+Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : encore 4 × 6 s.
+
+- **Contenu :** les étapes en cours du chemin, deux ou trois par session.
+- **Séries, repos et cran :** fixés pour chaque étape, dans le fichier de l'arbre, avec leurs sources.
+- **Retour, une fois par exercice, après la dernière série :**
+  - *facile* (il en restait beaucoup) : l'objectif monte de deux crans la fois suivante ;
+  - *bien dosé* (dur, mais il en restait un peu), présélectionné : il monte d'un cran ;
+  - *échec* (on ne pouvait plus, ou une série est ratée) : il ne bouge pas, et l'app propose un jour léger le lendemain, que l'on peut refuser.
+- **Pourquoi ne pas viser l'échec :** pas de gain net trouvé ([méta-analyse sur la force et le muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9068575), [sur le muscle](https://pubmed.ncbi.nlm.nih.gov/36334240/)) et une récupération plus lente entre 24 et 48 h ([étude](https://pubmed.ncbi.nlm.nih.gov/28965198/)), ce qui compte quand on s'entraîne chaque jour. Lu dans les résumés seulement. Rien trouvé sur les positions tenues : les y appliquer est une supposition.
+- **Première fois :** une série pour se situer, et l'app part de là.
+- **Jour léger :** deux fois moins de séries, même objectif.
+- **Dosage et critère sont distincts :** le dosage sert à s'entraîner, le critère à passer à la suite. Une série qui atteint le critère franchit l'étape, même si les autres sont ratées.
+- L'objectif du jour est enregistré avec le résultat : les valeurs seules ne disent pas si la session était réussie.
 
 ### La grille
 
@@ -53,7 +84,7 @@ Conséquences, vérifiées dans la maquette :
 - L'ordre des catégories (tirage, gainage, poussée, équilibre, souplesse, jambes) est fixe. Parmi les 720 ordres possibles, c'est celui qui raccourcit le plus les liens de l'exemple.
 - L'onglet s'ouvre sur les étapes en cours. « Chemin seul » ne garde que ce qui mène à l'objectif.
 - Limite : au format téléphone, trois niveaux tiennent en largeur. Un lien entre deux catégories éloignées sort donc de l'écran ; « Chemin seul » en raccourcit une partie.
-- « Marcher » n'est pas un vrai prérequis de tout : il sert de départ commun, déjà franchi par tout le monde.
+- Un point de départ se place à la colonne de sa difficulté. La maquette montre encore « Marcher » comme départ commun : elle est antérieure à cette décision.
 
 ### Le dossier d'un exercice
 
@@ -84,11 +115,33 @@ Produites dans [`animation/`](../../animation/), pas encore jouées dans un navi
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
 - **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
 
-## La page « Aujourd'hui », proposition à confirmer
+## La première version
 
-- L'état du jour et l'action à faire : fait, à faire, ou rien de prévu.
-- **Séance décalée :** une séance faite un autre jour remplace la prochaine prévue. Une séance manquée ne s'accumule pas.
-- La courbe de l'objectif, puis une grille d'activité par jour. Poj a déjà ces deux composants (`ProgressCurve.svelte`, `ActivityGrid.svelte`), à adapter le moment venu, ainsi que la barre d'onglets de son `AppShell`.
+La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des résultats, les acquis déclarés, la session dosée avec son minuteur de repos, la courbe et la suite de jours. Aucun jour n'est imposé.
+
+**Les animations y sont jouées**, avec un seul avatar (`animation/avatar.glb`, déjà allégé) et les mouvements déjà faits. La lecture dans un navigateur n'a jamais été essayée : c'est à vérifier tôt. Un exercice sans mouvement s'affiche sans. *Remis à plus tard :* le choix de l'avatar, qui attend des mannequins allégés.
+
+**Premier contenu : le L-sit** et le chemin qui y mène. Il est court, son animation existe déjà, et la planche groupée le demande. Le niveau actuel de Jonas n'est pas décidé ici : il déclarera ses acquis dans l'app.
+
+Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelte`, `ActivityGrid.svelte`), à adapter le moment venu, ainsi que la barre d'onglets de son `AppShell`.
+
+**Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
+
+- **Accueil :** objectif, étapes en cours, courbe et suite de jours.
+- **Arbre :** la grille.
+- **Exercices :** la banque, avec une fiche par exercice pour voir l'animation et noter ses séries.
+
+**Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et un ou deux exercices de souplesse pour les jours légers.
+
+**Reportés à la deuxième figure :** les filtres par domaine, « Chemin seul » et les étapes facultatives, presque inutiles avec le seul chemin du L-sit. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
+
+### À préciser dans les tickets
+
+- Emplacement de la banque et de l'arbre : l'image de production ne contient aujourd'hui ni `animation/` (exclu par `.dockerignore`) ni un dossier à la racine.
+- Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
+- Les crédits de l'avatar (`animation/LICENSE.md`) doivent apparaître dans l'app.
+- La part de la première série dont l'app part pour fixer le premier objectif.
+- Bornes de la saisie : date future, valeur nulle, plusieurs résultats le même jour.
 
 ## Sources
 
@@ -96,18 +149,9 @@ Produites dans [`animation/`](../../animation/), pas encore jouées dans un navi
 - Essai sur [How To Full Planche, 10 Steps](https://www.youtube.com/watch?v=OmKfROtB45Q) (Chris Heria) : la transcription se lit sans téléchargement et donne des prérequis, dix étapes et un critère chiffré pour la plupart. Les images n'ont pas été analysées.
 - Les coachs ne seront pas d'accord entre eux : Jonas tranche.
 
-## Questions ouvertes
-
-- **Contenu d'une séance :** la maquette prend les étapes en cours du chemin et un exercice d'entretien. Ce n'est pas un programme.
-- **Critère :** un seul bon résultat suffit-il, ou faut-il le confirmer (plusieurs séries, plusieurs séances) ?
-- **Catégories :** ces six familles conviennent-elles ? Un exercice n'en a qu'une, même à la frontière (la planche est dans la poussée).
-- **Difficulté :** qui fixe le niveau d'une étape, et sur quelle échelle ? Ceux de la maquette sont estimés par Claude. Comparer deux catégories (un niveau 7 en jambes et en tirage) reste approximatif.
-- **Par où commencer le vrai contenu :** quelle figure, et à quel niveau Jonas en est-il ?
-- **Règle de passage :** la [Recommended Routine](https://redditbwf.github.io/wiki/recommended_routine.html) propose 3 séries de 5 à 8 répétitions, puis une variante plus dure. Sans licence trouvée : reprendre la règle, pas le texte.
-- **Réseau :** la saisie d'une séance doit-elle fonctionner hors ligne ?
-
 ## Hors périmètre
 
 - Contributions, modération, publication, éditeur d'exercices dans l'app.
 - Connecteur Claude, dans la première version.
-- Défis, badges, séries et records de régularité.
+- Défis, badges et records de régularité.
+- Agenda et jours fixes.

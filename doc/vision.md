@@ -15,7 +15,7 @@ Moi, pour tester. Un seul compte. L'architecture doit permettre d'ouvrir l'app p
 ## Ce que ce n'est pas
 
 - Pas une encyclopédie : on prend du contenu à diverses sources, on l'ajuste, et on juge le résultat.
-- Pas de défis, de badges, de séries ni de célébrations.
+- Pas de défis, de badges ni de célébrations. Une seule mesure de régularité : la suite de jours, avec une tolérance.
 - Pas de programme calculé par une IA : l'app est déterministe.
 
 Le détail est dans [story/sport.md](story/sport.md).
