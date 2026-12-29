@@ -18,30 +18,73 @@ interface SeedResult {
 }
 
 /**
- * Trois semaines finissant hier, sans résultat il y a 5 et 12 jours (jours tolérés). La première
- * série de chaque exercice sert à se situer ; les pompes sont notées hors session.
+ * Trois semaines finissant hier, sans résultat il y a 5 et 12 jours (jours tolérés). Les deux points
+ * de départ du chemin du L-sit atteignent leur critère, puis le L-sit groupé est en cours. La
+ * première série d'un exercice sert à se situer ; elle, les séries au critère et les pompes sont
+ * notées hors session.
  */
 const RESULTS: SeedResult[] = [
-	{ daysAgo: 21, exerciseId: 'tuck-l-sit', sets: [5] },
-	{ daysAgo: 20, exerciseId: 'tuck-l-sit', sets: [4, 4, 4, 4], target: 4, feedback: 'easy' },
+	{ daysAgo: 21, exerciseId: 'foot-supported-l-sit', sets: [18] },
+	{ daysAgo: 21, exerciseId: 'seated-leg-lift', sets: [6] },
+	{
+		daysAgo: 20,
+		exerciseId: 'foot-supported-l-sit',
+		sets: [12, 12, 12],
+		target: 12,
+		feedback: 'easy'
+	},
+	{ daysAgo: 20, exerciseId: 'seated-leg-lift', sets: [4, 4, 4], target: 4, feedback: 'easy' },
 	{ daysAgo: 19, exerciseId: 'push-up', sets: [12, 10, 8] },
-	{ daysAgo: 18, exerciseId: 'tuck-l-sit', sets: [6, 6, 6, 6], target: 6, feedback: 'good' },
+	{
+		daysAgo: 18,
+		exerciseId: 'foot-supported-l-sit',
+		sets: [16, 16, 16],
+		target: 16,
+		feedback: 'easy'
+	},
+	{ daysAgo: 18, exerciseId: 'seated-leg-lift', sets: [6, 6, 6], target: 6, feedback: 'good' },
 	{ daysAgo: 17, exerciseId: 'push-up', sets: [12, 12, 10] },
-	{ daysAgo: 16, exerciseId: 'tuck-l-sit', sets: [7, 7, 7, 5], target: 7, feedback: 'failure' },
-	{ daysAgo: 15, exerciseId: 'tuck-l-sit', sets: [7, 7], target: 7, feedback: 'good', light: true },
+	{
+		daysAgo: 16,
+		exerciseId: 'foot-supported-l-sit',
+		sets: [20, 20, 20],
+		target: 20,
+		feedback: 'good'
+	},
+	{ daysAgo: 16, exerciseId: 'seated-leg-lift', sets: [7, 7, 5], target: 7, feedback: 'failure' },
+	{
+		daysAgo: 15,
+		exerciseId: 'foot-supported-l-sit',
+		sets: [22],
+		target: 22,
+		feedback: 'good',
+		light: true
+	},
+	{
+		daysAgo: 15,
+		exerciseId: 'seated-leg-lift',
+		sets: [7],
+		target: 7,
+		feedback: 'good',
+		light: true
+	},
 	{ daysAgo: 14, exerciseId: 'push-up', sets: [15, 12, 10] },
-	{ daysAgo: 13, exerciseId: 'tuck-l-sit', sets: [8, 8, 8, 8], target: 8, feedback: 'good' },
-	{ daysAgo: 11, exerciseId: 'push-up', sets: [15, 15, 12] },
-	{ daysAgo: 10, exerciseId: 'tuck-l-sit', sets: [9, 9, 9, 9], target: 9, feedback: 'good' },
-	{ daysAgo: 9, exerciseId: 'l-sit', sets: [4] },
-	{ daysAgo: 8, exerciseId: 'l-sit', sets: [3, 3, 3, 3], target: 3, feedback: 'easy' },
+	{ daysAgo: 13, exerciseId: 'foot-supported-l-sit', sets: [30] },
+	{ daysAgo: 13, exerciseId: 'seated-leg-lift', sets: [7, 7, 7], target: 7, feedback: 'good' },
+	{ daysAgo: 11, exerciseId: 'tuck-l-sit', sets: [9] },
+	{ daysAgo: 11, exerciseId: 'seated-leg-lift', sets: [8, 8, 8], target: 8, feedback: 'good' },
+	{ daysAgo: 10, exerciseId: 'tuck-l-sit', sets: [6, 6, 6], target: 6, feedback: 'easy' },
+	{ daysAgo: 10, exerciseId: 'seated-leg-lift', sets: [9, 9, 9], target: 9, feedback: 'good' },
+	{ daysAgo: 9, exerciseId: 'push-up', sets: [15, 15, 12] },
+	{ daysAgo: 8, exerciseId: 'seated-leg-lift', sets: [10] },
+	{ daysAgo: 8, exerciseId: 'tuck-l-sit', sets: [8, 8, 8], target: 8, feedback: 'easy' },
 	{ daysAgo: 7, exerciseId: 'push-up', sets: [16, 14, 12] },
-	{ daysAgo: 6, exerciseId: 'l-sit', sets: [5, 5, 5, 3], target: 5, feedback: 'failure' },
-	{ daysAgo: 4, exerciseId: 'l-sit', sets: [5, 5], target: 5, feedback: 'good', light: true },
+	{ daysAgo: 6, exerciseId: 'tuck-l-sit', sets: [10, 10, 8], target: 10, feedback: 'failure' },
+	{ daysAgo: 4, exerciseId: 'tuck-l-sit', sets: [10], target: 10, feedback: 'good', light: true },
 	{ daysAgo: 3, exerciseId: 'push-up', sets: [18, 15, 12] },
 	{ daysAgo: 3, exerciseId: 'push-up', sets: [10, 10] },
-	{ daysAgo: 2, exerciseId: 'l-sit', sets: [6, 6, 6, 6], target: 6, feedback: 'good' },
-	{ daysAgo: 1, exerciseId: 'l-sit', sets: [7, 7, 7, 7], target: 7, feedback: 'good' }
+	{ daysAgo: 2, exerciseId: 'tuck-l-sit', sets: [10, 10, 10], target: 10, feedback: 'good' },
+	{ daysAgo: 1, exerciseId: 'tuck-l-sit', sets: [11, 11, 11], target: 11, feedback: 'good' }
 ];
 
 /** Objectif : l'étape du L-sit au critère le plus haut. */
