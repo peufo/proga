@@ -90,7 +90,7 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 ### La grille
 
 - Une progression tient sur une ligne : une étape se place à la suite de celle qu'elle demande, si elles sont de la même catégorie.
-- Les lignes d'une catégorie sont ordonnées pour raccourcir les liens. Deux courtes progressions peuvent partager une ligne.
+- Une étape qui ne peut pas prolonger une ligne en ouvre une, juste sous celle qu'elle demande. *Reporté à la deuxième figure :* ordonner les lignes pour raccourcir les liens, et partager une ligne entre deux courtes progressions, inutile avec les deux lignes du L-sit.
 - L'ordre des catégories (tirage, gainage, poussée, équilibre, souplesse, jambes) est fixe. Parmi les 720 ordres possibles, c'est celui qui raccourcit le plus les liens de l'exemple.
 - L'onglet s'ouvre sur les étapes en cours. « Chemin seul » ne garde que ce qui mène à l'objectif.
 - Limite : au format téléphone, trois niveaux tiennent en largeur. Un lien entre deux catégories éloignées sort donc de l'écran ; « Chemin seul » en raccourcit une partie.
