@@ -17,7 +17,8 @@ beforeEach(async () => {
 	owner = await createTestUser(db);
 });
 
-const stateOf = async (stepId: string) => (await progress.overview(owner, now)).states.get(stepId);
+const stateOf = async (stepId: string, account = owner) =>
+	(await progress.overview(account, now)).states.get(stepId);
 
 describe('overview', () => {
 	it('is empty but complete for a new account', async () => {
@@ -142,6 +143,29 @@ describe('declared steps', () => {
 		await progress.retractStep(owner, 'hang');
 
 		expect((await stateOf('hang'))?.status).toBe('passed');
+	});
+
+	it('retracts only that step of that account', async () => {
+		const other = await createTestUser(db, 'other');
+		await progress.declareStep(owner, 'hang', now);
+		await progress.declareStep(owner, 'stretch', now);
+		await progress.declareStep(other, 'hang', now);
+
+		await progress.retractStep(owner, 'hang');
+
+		expect((await stateOf('hang'))?.declaredOn).toBeNull();
+		expect((await stateOf('stretch'))?.declaredOn).toBe('2026-12-30');
+		expect((await stateOf('hang', other))?.declaredOn).toBe('2026-12-30');
+	});
+
+	it('does not bring back what another account retracted', async () => {
+		const other = await createTestUser(db, 'other');
+		await progress.declareStep(other, 'hang', now);
+		await progress.retractStep(other, 'hang');
+
+		await progress.declareStep(owner, 'hang', now);
+
+		expect((await stateOf('hang', other))?.declaredOn).toBeNull();
 	});
 
 	it('refuses to declare an unknown step, but retracts one that left the tree', async () => {

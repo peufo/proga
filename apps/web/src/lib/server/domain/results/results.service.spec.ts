@@ -109,6 +109,13 @@ describe('list', () => {
 		expect(await values()).toEqual([2, 3, 1, 4]);
 		expect(await values({ exerciseId: 'hang' })).toEqual([3, 1, 4]);
 	});
+
+	it('leaves out the results of another account', async () => {
+		await results.create(other, input);
+
+		expect(await results.list(owner)).toEqual([]);
+		expect(await results.list(owner, { exerciseId: input.exerciseId })).toEqual([]);
+	});
 });
 
 describe('update', () => {
