@@ -107,7 +107,7 @@ Hors de l'app, en créant son dossier avec Claude. L'app lit la banque et ne l'�
 
 ## Les animations
 
-Produites dans [`animation/`](../../animation/), pas encore jouées dans un navigateur ni sur iOS.
+Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec three.js (`apps/web/src/lib/components/animation/`), pas encore essayées sur un iPhone.
 
 - Un fichier d'avatar (GLB) et un petit fichier de mouvement par exercice, sur un squelette commun de 25 os, au lieu de vidéos. L'avatar, le décor et la vue deviennent des choix.
 - *Mesuré :* avatar allégé 521 Ko (16 000 triangles), mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
@@ -119,7 +119,7 @@ Produites dans [`animation/`](../../animation/), pas encore jouées dans un navi
 
 La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des résultats, les acquis déclarés, la session dosée avec son minuteur de repos, la courbe et la suite de jours. Aucun jour n'est imposé.
 
-**Les animations y sont jouées**, avec un seul avatar (`animation/avatar.glb`, déjà allégé) et les mouvements déjà faits. La lecture dans un navigateur n'a jamais été essayée : c'est à vérifier tôt. Un exercice sans mouvement s'affiche sans. *Remis à plus tard :* le choix de l'avatar, qui attend des mannequins allégés.
+**Les animations y sont jouées**, avec un seul avatar (`animation/avatar.glb`, déjà allégé) et les mouvements déjà faits. Un exercice sans mouvement s'affiche sans. *Remis à plus tard :* le choix de l'avatar, qui attend des mannequins allégés.
 
 **Premier contenu : le L-sit** et le chemin qui y mène. Il est court, son animation existe déjà, et la planche groupée le demande. Le niveau actuel de Jonas n'est pas décidé ici : il déclarera ses acquis dans l'app.
 
@@ -139,7 +139,6 @@ Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelt
 
 - Emplacement de la banque et de l'arbre : l'image de production ne contient aujourd'hui ni `animation/` (exclu par `.dockerignore`) ni un dossier à la racine.
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
-- Les crédits de l'avatar (`animation/LICENSE.md`) doivent apparaître dans l'app.
 - La part de la première série dont l'app part pour fixer le premier objectif.
 - Bornes de la saisie : date future, valeur nulle, plusieurs résultats le même jour.
 

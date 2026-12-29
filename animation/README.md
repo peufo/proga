@@ -42,7 +42,13 @@ Un nouveau mouvement déclare ses appuis au sol dans `SUPPORTS` (`movements/chec
 blender -b --factory-startup -P avatar.py -- <ecorche.glb> avatar.blend
 ```
 
-Licence et crédits : [LICENSE.md](LICENSE.md). Ils accompagnent toujours les avatars.
+L'app a sa propre copie de l'avatar et de sa licence, car l'image de production ne contient pas `animation/`. Après un changement, depuis la racine :
+
+```sh
+cp animation/avatar.glb animation/LICENSE.md apps/web/src/lib/components/animation/
+```
+
+Licence et crédits : [LICENSE.md](LICENSE.md). Ils accompagnent toujours les avatars, et les réglages de l'app les reprennent.
 
 ## Reste à faire
 

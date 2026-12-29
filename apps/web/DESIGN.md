@@ -204,5 +204,6 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Réservée aux confirmations et aux choix qui protègent une action.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
+- **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.
 
 Mouvement : 150 à 220 ms, ease-out, pour les changements d'état seulement ; `prefers-reduced-motion` est respecté.

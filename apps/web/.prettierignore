@@ -10,3 +10,6 @@ bun.lockb
 
 # Prisma
 /src/lib/server/db/generated
+
+# Mouvements générés par Blender
+/src/routes/(app)/animations/*.json
