@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build",
+		"build": "bun run catalog:check && vite build",
 		"preview": "vite preview",
 		"start": "prisma migrate deploy && exec node build",
 		"prepare": "svelte-kit sync && prisma generate || echo ''",
@@ -28,6 +28,7 @@
 		"worktree:setup": "bun scripts/worktree.ts setup",
 		"worktree:prune": "bun scripts/worktree.ts prune",
 		"auth:schema": "auth generate --config src/lib/server/auth.ts --output prisma/schema.prisma --yes",
+		"catalog:check": "bun scripts/check-catalog.ts",
 		"api:export": "bun scripts/export-openapi.ts",
 		"api:check": "bun scripts/export-openapi.ts --check"
 	},

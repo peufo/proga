@@ -1,0 +1,14 @@
+{
+	"name": "L-sit groupé",
+	"domain": "core",
+	"secondaryDomains": ["push"],
+	"measure": "seconds",
+	"muscles": ["fléchisseurs de hanche", "abdominaux", "triceps"],
+	"cues": [
+		"Coudes verrouillés",
+		"Épaules basses, loin des oreilles",
+		"Genoux remontés vers la poitrine"
+	],
+	"sources": [],
+	"estimated": ["muscles", "cues"]
+}

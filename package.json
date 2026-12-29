@@ -20,6 +20,7 @@
 		"sandbox:seed": "bun --filter @proga/web sandbox:seed",
 		"worktree:setup": "bun --filter @proga/web worktree:setup",
 		"worktree:prune": "bun --filter @proga/web worktree:prune",
+		"catalog:check": "bun --filter @proga/web catalog:check",
 		"api:export": "bun --filter @proga/web api:export",
 		"api:check": "bun --filter @proga/web api:check"
 	}

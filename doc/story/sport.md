@@ -89,6 +89,7 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 ### Le dossier d'un exercice
 
 ```
+tree.json             l'arbre, à part de la banque
 exercises/
   tuck-planche/
     exercise.json     métadonnées, validées par un schéma
@@ -97,6 +98,7 @@ exercises/
 avatars/              communs à tous les exercices, sur le même squelette
 ```
 
+- La banque et l'arbre sont à la racine du dépôt. Ils sont embarqués dans l'app au build ; `bun run catalog:check` les contrôle avant.
 - Le nom du dossier est l'identifiant de l'exercice : il ne change plus une fois utilisé.
 - L'avatar et Blender restent hors du dossier : un mouvement sert à tous les avatars.
 - Un exercice sans mouvement reste utilisable : le rendu peut arriver après.
@@ -137,7 +139,6 @@ Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelt
 
 ### À préciser dans les tickets
 
-- Emplacement de la banque et de l'arbre : l'image de production ne contient aujourd'hui ni `animation/` (exclu par `.dockerignore`) ni un dossier à la racine.
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
 - La part de la première série dont l'app part pour fixer le premier objectif.
 - Bornes de la saisie : date future, valeur nulle, plusieurs résultats le même jour.

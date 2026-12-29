@@ -47,6 +47,8 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: bun run check
       - run: bun run lint
+      # La banque d'exercices et l'arbre (`exercises/`, `tree.json`).
+      - run: bun run catalog:check
       - run: bun run test
       # Le contrat OpenAPI versionné doit correspondre aux routes.
       - run: bun run api:check

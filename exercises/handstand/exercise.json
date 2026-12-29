@@ -1,0 +1,14 @@
+{
+	"name": "Handstand",
+	"domain": "balance",
+	"secondaryDomains": ["push"],
+	"measure": "seconds",
+	"muscles": ["deltoïdes", "trapèze supérieur", "triceps", "dentelé"],
+	"cues": [
+		"Bras tendus, pousser le sol",
+		"Épaules vers les oreilles",
+		"Côtes rentrées, fessiers serrés"
+	],
+	"sources": [],
+	"estimated": ["muscles", "cues"]
+}

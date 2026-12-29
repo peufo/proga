@@ -14,7 +14,12 @@ import { assertAppPorts } from './src/lib/server/testing/worktree.ts';
 function appServers(mode: string) {
 	const ports = assertAppPorts(loadEnv(mode, import.meta.dirname, 'ORIGIN').ORIGIN);
 	return {
-		server: { port: ports.dev, strictPort: true },
+		server: {
+			port: ports.dev,
+			strictPort: true,
+			// Les mouvements de la banque sont servis tels quels, hors du dossier de l'app.
+			fs: { allow: ['../../exercises'] }
+		},
 		preview: { port: ports.preview, strictPort: true }
 	};
 }

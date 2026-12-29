@@ -53,6 +53,26 @@ export default defineConfig(
 		}
 	},
 	{
+		// `catalog/index.ts` lit la banque par Vite (`import.meta.glob`), que Bun n'a pas : il est
+		// réservé à la couche web. Le domaine reçoit le catalogue en paramètre. Règle de
+		// typescript-eslint, pour ne pas remplacer celle du bloc précédent.
+		files: ['src/lib/server/{domain,testing}/**/*.ts', 'scripts/**/*.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '(^|/)catalog/index(\\.[jt]s)?$|(^|/)(?<!catalog/)catalog$',
+							message:
+								'The app catalog needs Vite: take a Catalog as a parameter (catalog/catalog.ts).'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// Zod 4 classique, importé d'une seule façon : `import { z }` embarque toutes les
 		// locales dans le bundle client, et `zod/mini` est une seconde API.
 		rules: {

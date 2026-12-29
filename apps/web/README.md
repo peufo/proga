@@ -17,6 +17,7 @@ src/env.ts               variables d'environnement déclarées pour SvelteKit
 src/hooks.server.ts      Better Auth : sert /api/auth/*, met la session dans event.locals
 src/lib/server/
   domain/                logique métier en TS pur (aucun import SvelteKit ni Hono)
+  catalog/               banque d'exercices et arbre : schémas, règles, et le catalogue de l'app
   db/                    singleton PrismaClient ; generated/ = client généré (ignoré par git)
   auth-config.ts         options Better Auth partagées (plugin bearer)
   auth.ts                instance Better Auth de l'app (+ sveltekitCookies)
@@ -28,6 +29,7 @@ src/lib/server/
     middleware/          requireAuth (cookie ou Bearer)
     v1/                  routes versionnées + schémas Zod
 scripts/export-openapi.ts  export du contrat vers packages/api-contract/openapi.json
+scripts/check-catalog.ts   contrôle de la banque et de l'arbre, aussi lancé avant le build
 scripts/sandbox.ts         bac à sable : reset, seed, serveur de dev sur la base proga_sandbox
 src/routes/
   api/[...path]/         délègue toutes les méthodes HTTP à l'app Hono
@@ -36,6 +38,15 @@ src/routes/
 ```
 
 **Règle** : les `load` / remote functions et les routes API sont de fines couches (validation → appel `domain/` → sérialisation). Toute logique métier vit dans `domain/`. Les services reçoivent le client Prisma en paramètre (`createAccountsService(db)`), ce qui les rend testables.
+
+### Banque d'exercices et arbre
+
+`exercises/<id>/exercise.json`, `exercises/<id>/movement.json` (facultatif) et `tree.json` sont à la racine du dépôt. Vite les embarque au build : rien n'est lu sur le disque en production.
+
+- Format : `src/lib/server/catalog/schema.ts`. `bun run catalog:check` le contrôle, avec les liens de l'arbre.
+- `catalog/index.ts` (le catalogue de l'app) a besoin de Vite : il est réservé à la couche web par ESLint. Le domaine reçoit un `Catalog` en paramètre, et ses tests en fabriquent un avec `buildCatalog`.
+- `movementUrl` est l'adresse d'un fichier statique, lisible sans connexion.
+- En dev, un nouveau dossier d'exercice peut n'apparaître qu'après un redémarrage.
 
 ### Conventions du schéma (pensées pour une future synchro hors ligne)
 
@@ -73,6 +84,7 @@ bun run dev
 | `bun run test:unit -- --run`                  | tests Vitest                                                              |
 | `bun run test:unit -- --run --project server` | tests serveur uniquement (services du domaine)                            |
 | `bun run check` / `bun run lint`              | vérification des types / lint                                             |
+| `bun run catalog:check`                       | contrôle la banque et l'arbre, liste les points de départ                 |
 | `bun run api:export`                          | exporte le contrat OpenAPI vers `packages/api-contract/openapi.json`      |
 | `bun run api:check`                           | échoue si le contrat versionné n'est plus à jour (à lancer en CI)         |
 

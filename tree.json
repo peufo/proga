@@ -1,0 +1,40 @@
+{
+	"steps": [
+		{
+			"id": "tuck-l-sit-1",
+			"exercise": "tuck-l-sit",
+			"criterion": 10,
+			"difficulty": 3,
+			"requires": [],
+			"sets": 4,
+			"rest": 90,
+			"increment": 1,
+			"sources": [],
+			"estimated": ["criterion", "difficulty", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "l-sit-1",
+			"exercise": "l-sit",
+			"criterion": 10,
+			"difficulty": 5,
+			"requires": ["tuck-l-sit-1"],
+			"sets": 4,
+			"rest": 90,
+			"increment": 1,
+			"sources": [],
+			"estimated": ["criterion", "difficulty", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "l-sit-2",
+			"exercise": "l-sit",
+			"criterion": 15,
+			"difficulty": 6,
+			"requires": ["l-sit-1"],
+			"sets": 4,
+			"rest": 90,
+			"increment": 1,
+			"sources": [],
+			"estimated": ["criterion", "difficulty", "requires", "sets", "rest", "increment"]
+		}
+	]
+}
