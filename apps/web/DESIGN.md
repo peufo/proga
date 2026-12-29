@@ -183,9 +183,9 @@ Une seule famille, la police système. La hiérarchie vient de la taille, de la 
 
 ## Layout
 
-L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), la même sur tous les écrans, centrée et bordée d'un filet au-delà. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Les écrans s'empilent, avec un retour en haut. La barre d'onglets viendra avec le deuxième onglet : pas d'onglet vide en attendant.
+L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), la même sur tous les écrans, centrée et bordée d'un filet au-delà. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Une barre d'onglets au pouce (4rem) mène aux écrans racines, Accueil et Arbre ; les autres écrans s'empilent dessus, avec un retour en haut. L'option `focus` d'`AppShell` masque la barre pour une tâche en plein écran.
 
-L'arbre défile dans les deux sens et sort de la gouttière (voir la maquette `doc/mockups/sport-tree.html`).
+L'arbre remplit la hauteur restante et défile seul, dans les deux sens, sans la gouttière. Trois colonnes tiennent sur un téléphone. Une étape franchie a un fond gris et une coche, une étape en cours un bord teal épais, une étape à venir un bord en pointillé ; l'objectif ajoute un drapeau et un fond `accent-soft`. Les liens qui restent à parcourir vers lui sont en teal, les autres en gris.
 
 La mise en page s'écrit en utilitaires Tailwind 4. Aucune bibliothèque de composants : éléments natifs (`<dialog>`, `<button>`) et composants Svelte 5 de `#lib/ui`.
 
@@ -202,7 +202,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
 - **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
-- **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Réservée aux confirmations et aux choix qui protègent une action.
+- **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, et une étape de l'arbre : ses actions sont en `lg`, sur toute la largeur.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.
 

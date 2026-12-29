@@ -20,6 +20,6 @@
 
 	<div class="flex flex-col gap-1.5">
 		<p class="text-lg font-semibold">Pas encore de séance</p>
-		<p class="text-ink-2">Ton arbre d’exercices et tes séances arriveront ici.</p>
+		<p class="text-ink-2">Tes séances arriveront ici.</p>
 	</div>
 </div>

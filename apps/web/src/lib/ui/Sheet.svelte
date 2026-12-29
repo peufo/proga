@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 
 	// Feuille modale native (<dialog>) : glisse du bas au téléphone, centrée sur grand écran.
-	// Réservée aux confirmations et aux choix qui protègent une action (supprimer, corriger).
+	// Pour les confirmations, les choix qui protègent une action (supprimer, corriger), et une
+	// étape de l'arbre.
 	type Props = {
 		open: boolean;
 		title: string;
