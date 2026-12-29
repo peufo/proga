@@ -13,7 +13,7 @@ Thumbs.db
 # Obsidian (config locale)
 doc/.obsidian/
 
-# Atelier : fichiers régénérables
-/atelier/avatar-*.blend
+# Animation : fichiers régénérables
+/animation/avatar-*.blend
 *.blend1
 __pycache__/

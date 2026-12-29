@@ -7,7 +7,7 @@ apps/
   web/                SvelteKit + Prisma + Better Auth + API Hono (/api/v1)      → apps/web/README.md
 packages/
   api-contract/       openapi.json exporté par le web, pour les futurs clients (app Swift)
-atelier/              avatars et mouvements : Blender et Python, hors de l'app    → atelier/README.md
+animation/            avatars et mouvements : Blender et Python, hors de l'app    → animation/README.md
 doc/                  vision, décisions, stories, maquettes
 compose.yaml          PostgreSQL de dev (port 5434) ; profil `prod` : l'image de prod en local
 Dockerfile            image de production de l'app web
@@ -15,7 +15,7 @@ Dockerfile            image de production de l'app web
 
 ## Démarrage
 
-Il faut [Bun](https://bun.sh) et Docker. Blender 5.3 ne sert que pour l'atelier.
+Il faut [Bun](https://bun.sh) et Docker. Blender 5.3 ne sert que pour `animation/`.
 
 ```sh
 bun install
@@ -39,4 +39,4 @@ Les ports (5434, 5473, 5474, 4473, 3100) sont choisis pour tourner en même temp
 
 ## Licence
 
-Les avatars et les mouvements de `atelier/` sont sous CC BY-SA 4.0, avec leurs crédits : [atelier/LICENCE.md](atelier/LICENCE.md).
+Les avatars et les mouvements de `animation/` sont sous CC BY-SA 4.0, avec leurs crédits : [animation/LICENSE.md](animation/LICENSE.md).

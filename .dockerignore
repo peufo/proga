@@ -9,7 +9,7 @@
 **/.env
 **/.env.*
 !**/.env.example
-atelier
+animation
 apps/web/src/lib/server/db/generated
 **/test-results
 **/playwright-report

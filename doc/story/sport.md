@@ -1,6 +1,6 @@
 # Story : une banque d'exercices et un grand arbre
 
-Statut : en idéation depuis le 2026-12-28. Maquettes : [arbre-sport.html](../maquettes/arbre-sport.html) (l'arbre, à relire) et [navigation-sport.html](../maquettes/navigation-sport.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
+Statut : en idéation depuis le 2026-12-28. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
 
 ## Le besoin
 
@@ -58,11 +58,11 @@ Conséquences, vérifiées dans la maquette :
 ### Le dossier d'un exercice
 
 ```
-exercices/
-  planche-groupee/
-    exercice.json     métadonnées, validées par un schéma
-    mouvement.py      positions, source lue par Blender
-    mouvement.json    généré, le seul fichier de rendu lu par l'app
+exercises/
+  tuck-planche/
+    exercise.json     métadonnées, validées par un schéma
+    movement.py       positions, source lue par Blender
+    movement.json     généré, le seul fichier de rendu lu par l'app
 avatars/              communs à tous les exercices, sur le même squelette
 ```
 
@@ -76,13 +76,13 @@ Hors de l'app, en créant son dossier avec Claude. L'app lit la banque et ne l'�
 
 ## Les animations
 
-Produites dans l'[atelier](../../atelier/), pas encore jouées dans un navigateur ni sur iOS.
+Produites dans [`animation/`](../../animation/), pas encore jouées dans un navigateur ni sur iOS.
 
 - Un fichier d'avatar (GLB) et un petit fichier de mouvement par exercice, sur un squelette commun de 25 os, au lieu de vidéos. L'avatar, le décor et la vue deviennent des choix.
 - *Mesuré :* avatar allégé 521 Ko (16 000 triangles), mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
-- **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Premiers avatars : [six mannequins articulés](../../atelier/mannequins/planche.png), tous aux mêmes proportions pour que chaque mouvement serve à tous. Ils comptent 0,8 à 1,2 million de triangles : ils restent à alléger et à exporter en GLB.
+- **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Premiers avatars : [six mannequins articulés](../../animation/mannequins/sheet.png), tous aux mêmes proportions pour que chaque mouvement serve à tous. Ils comptent 0,8 à 1,2 million de triangles : ils restent à alléger et à exporter en GLB.
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
-- **Contrôle :** [`verifier.py`](../../atelier/mouvements/verifier.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
+- **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
 
 ## La page « Aujourd'hui », proposition à confirmer
 

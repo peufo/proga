@@ -6,11 +6,11 @@ Monorepo contenant :
 
 - `apps/web` : SvelteKit 3, qui porte aussi l'API REST ;
 - `packages/api-contract/openapi.json` : le contrat versionné de cette API, pour une future app Swift ;
-- `atelier/` : avatars et mouvements des exercices (Blender et Python, hors de l'app), voir `atelier/README.md`.
+- `animation/` : avatars et mouvements des exercices (Blender et Python, hors de l'app), voir `animation/README.md`.
 
 La base technique vient de Poj (`../poj`), une app de flashcards du même auteur. Le sujet et les décisions sont dans `doc/` : `vision.md`, `decisions.md`, `story/sport.md`.
 
-La documentation du projet est en français.
+La documentation, les commentaires et les textes affichés sont en français. Tout le reste est en anglais : dossiers, fichiers, identifiants, clés JSON, options de commande.
 
 ## Commandes
 
@@ -156,7 +156,7 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
 - **Commits :**
   - message en anglais, en minuscules, à l'impératif, sans préfixe de scope (`add accounts service`) ;
   - pas de trailer `Co-Authored-By` ;
-  - jamais de sorties de build ni d'état d'outils (`build/`, `test-results/`, `atelier/avatar-*.blend`).
+  - jamais de sorties de build ni d'état d'outils (`build/`, `test-results/`, `animation/avatar-*.blend`).
 - **Préparer un worktree :** `bun install`, puis `bun run worktree:setup`, puis `bun --filter @proga/web db:generate` (le `prepare` de `bun install` échoue sans `.env`).
   - `worktree:setup` copie `apps/web/.env` depuis le checkout principal s'il manque. Il y écrit ensuite les bases du worktree (`proga_test_wt_<slug>`, `proga_sandbox_wt_<slug>`, d'après le nom du dossier) et un `ORIGIN` libre parmi 5483, 5493…, qu'aucun autre worktree n'utilise. On peut le relancer sans risque.
   - 5473, 5474 et 4473 restent réservés au checkout principal. Dans un worktree, Vite, le bac à sable et les tests refusent un `.env` non isolé et renvoient vers `worktree:setup`.
@@ -166,7 +166,7 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
   - `bun.lock` : composer `package.json`, prendre le lock de `main`, puis `bun install`.
 - **Migrations :** si `main` et le worktree ont chacun ajouté une migration, le rebase ne signale aucun conflit. Il faut alors vérifier que l'ordre des horodatages correspond à l'ordre d'application voulu. Un conflit dans `schema.prisma` se compose en gardant les conventions (`@map` snake_case, `uuid(7)`, `deletedAt`).
 - **Vérifications supplémentaires selon les zones touchées :**
-  - **`atelier/`** : `python3 atelier/mouvements/verifier.py`, et `--essai` si le contrôle lui-même a changé ;
+  - **`animation/`** : `python3 animation/movements/check.py`, et `--self-test` si le contrôle lui-même a changé ;
   - **e2e Playwright** (`e2e/*.e2e.ts`, preview sur le port 4473, ou 4483, 4493… dans un worktree) : seulement si une spec couvre une zone où deux changements de comportement ont été fusionnés. Vérifier d'abord `lsof -i :<port du preview>` : un preview déjà lancé servirait un build périmé. Lancer ensuite `bunx playwright test --workers=1 --reporter=list <spec>` depuis `apps/web`.
 - **Chaque checkout a sa base de test**, et chaque test vide les tables. Deux suites lancées en même temps depuis le même checkout produisent des échecs aléatoires : en cas d'échec inexplicable, vérifier `pgrep -fl vitest`. Une migration testée dans un worktree ne reste appliquée qu'à sa propre base.
 - **Après la suppression d'un worktree :** lancer `bun run worktree:prune`, depuis n'importe quel checkout. Il supprime les bases `proga_*_wt_*` dont le worktree n'apparaît plus dans `git worktree list`, et les bases `proga_e2e_<pid>` dont le lanceur Playwright ne tourne plus.

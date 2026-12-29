@@ -35,45 +35,45 @@ FOOTM = r'of foot|hallucis brevis|abductor hallucis|adductor hallucis|flexor dig
 SKULL = r'(frontal|parietal|occipital|temporal|sphenoid|zygomatic|nasal|ethmoid) ?bone|^ethmoid|maxilla|mandible|masseter|temporalis'
 FACE = r'tooth|sclera|nasal|alar cartilage|orbicularis|frontalis|zygomaticus|risorius|mentalis|depressor|levator labii|nasalis|procerus|pterygoid'
 MUSCLES = {
-    'trapeze_sup': (r'descending part of trapezius', 'scap clav neck head', 1500),
-    'trapeze_moy': (r'transverse part of trapezius', 'scap thorax', 1200),
-    'trapeze_inf': (r'ascending part of trapezius', 'scap thorax', 1500),
-    'deltoide_ant': (r'clavicular part of deltoid', 'clav hum', 1500),
-    'deltoide_lat': (r'acromial part of deltoid', 'scap hum', 1200),
-    'deltoide_post': (r'spinal part of deltoid', 'scap hum', 1500),
+    'trapezius_upper': (r'descending part of trapezius', 'scap clav neck head', 1500),
+    'trapezius_middle': (r'transverse part of trapezius', 'scap thorax', 1200),
+    'trapezius_lower': (r'ascending part of trapezius', 'scap thorax', 1500),
+    'deltoid_anterior': (r'clavicular part of deltoid', 'clav hum', 1500),
+    'deltoid_lateral': (r'acromial part of deltoid', 'scap hum', 1200),
+    'deltoid_posterior': (r'spinal part of deltoid', 'scap hum', 1500),
     'pectoral': (r'pectoralis major', 'thorax clav hum', 3500),
-    'dentele': (r'serratus anterior', 'thorax scap', 3000),
-    'grand_dorsal': (r'latissimus dorsi', 'thorax lumbar pelvis scap hum', 4000),
-    'grand_rond': (r'teres major', 'scap hum', 900),
-    'coiffe': (r'infraspinatus|teres minor|supraspinatus', 'scap hum', 1400),
-    'rhomboides': (r'rhomboid', 'thorax scap', 900),
+    'serratus': (r'serratus anterior', 'thorax scap', 3000),
+    'latissimus': (r'latissimus dorsi', 'thorax lumbar pelvis scap hum', 4000),
+    'teres_major': (r'teres major', 'scap hum', 900),
+    'rotator_cuff': (r'infraspinatus|teres minor|supraspinatus', 'scap hum', 1400),
+    'rhomboids': (r'rhomboid', 'thorax scap', 900),
     'biceps': (r'biceps brachii|coracobrachialis', 'scap hum fore', 2000),
-    'brachial': (r'brachialis', 'hum fore', 1300),
+    'brachialis': (r'brachialis', 'hum fore', 1300),
     'triceps': (r'triceps brachii|anconeus', 'scap hum fore', 3000),
-    'avant_bras_flech': (r'flexor carpi|pronator teres|palmaris longus|flexor digitorum superficialis|flexor digitorum profundus|flexor pollicis longus', 'hum fore wrist', 3500),
-    'avant_bras_ext': (r'brachioradialis|extensor carpi|extensor digitorum$|extensor digiti minimi|extensor pollicis|abductor pollicis longus|supinator', 'hum fore wrist', 3500),
-    'abdominaux': (r'rectus abdominis', 'thorax lumbar pelvis', 2500),
+    'forearm_flexors': (r'flexor carpi|pronator teres|palmaris longus|flexor digitorum superficialis|flexor digitorum profundus|flexor pollicis longus', 'hum fore wrist', 3500),
+    'forearm_extensors': (r'brachioradialis|extensor carpi|extensor digitorum$|extensor digiti minimi|extensor pollicis|abductor pollicis longus|supinator', 'hum fore wrist', 3500),
+    'abdominals': (r'rectus abdominis', 'thorax lumbar pelvis', 2500),
     'obliques': (r'external oblique', 'thorax lumbar pelvis', 9000),
-    'lombaires': (r'longissimus|iliocostalis|spinalis thoracis|multifidus lumborum', 'thorax lumbar pelvis neck', 3500),
-    'cou': (r'sternocleidomastoid|splenius capitis|levator scapulae|scalenus|sternohyoid', 'thorax clav scap neck head', 3000),
-    'grand_fessier': (r'gluteus maximus', 'pelvis fem', 1800),
-    'moyen_fessier': (r'gluteus medius|gluteus minimus|tensor fasciae latae', 'pelvis fem', 1800),
-    'flechisseurs_hanche': (r'psoas major|iliacus', 'lumbar pelvis fem', 2000),
+    'lower_back': (r'longissimus|iliocostalis|spinalis thoracis|multifidus lumborum', 'thorax lumbar pelvis neck', 3500),
+    'neck': (r'sternocleidomastoid|splenius capitis|levator scapulae|scalenus|sternohyoid', 'thorax clav scap neck head', 3000),
+    'gluteus_maximus': (r'gluteus maximus', 'pelvis fem', 1800),
+    'gluteus_medius': (r'gluteus medius|gluteus minimus|tensor fasciae latae', 'pelvis fem', 1800),
+    'hip_flexors': (r'psoas major|iliacus', 'lumbar pelvis fem', 2000),
     'quadriceps': (r'rectus femoris|vastus', 'pelvis fem tib', 5000),
     'sartorius': (r'sartorius', 'pelvis fem tib', 900),
-    'ischio_jambiers': (r'biceps femoris|semimembranosus|semitendinosus', 'pelvis fem tib', 3500),
-    'adducteurs': (r'adductor (longus|magnus|brevis|minimus)|gracilis|pectineus', 'pelvis fem tib', 3000),
-    'mollets': (r'gastrocnemius|soleus|calcaneal tendon', 'fem tib foot', 3500),
-    'jambe_ant': (r'tibialis anterior|fibularis (longus|brevis)|extensor (digitorum|hallucis) longus', 'tib foot', 3000),
+    'hamstrings': (r'biceps femoris|semimembranosus|semitendinosus', 'pelvis fem tib', 3500),
+    'adductors': (r'adductor (longus|magnus|brevis|minimus)|gracilis|pectineus', 'pelvis fem tib', 3000),
+    'calves': (r'gastrocnemius|soleus|calcaneal tendon', 'fem tib foot', 3500),
+    'leg_anterior': (r'tibialis anterior|fibularis (longus|brevis)|extensor (digitorum|hallucis) longus', 'tib foot', 3000),
 }
 BONES = {
-    'os_thorax': (r'thoracic vertebra|\brib$|sternum|manubrium|xiphoid|costal cartilage', 'thorax', 9000),
-    'os_lombaire': (r'lumbar vertebra', 'lumbar', 2500),
-    'os_cou': (r'atlas|axis|cervical vertebra', 'neck', 2000),
-    'os_bassin': (r'hip bone|sacrum', 'pelvis', 4000),
-    'os_clavicule': (r'clavicle', 'clav', 500), 'os_omoplate': (r'scapula$', 'scap', 1500),
-    'os_humerus': (r'humerus', 'hum', 1200), 'os_avant_bras': (r'radius|ulna$', 'fore wrist', 1200),
-    'os_femur': (r'femur', 'fem', 1500), 'os_jambe': (r'tibia$|fibula$|patella', 'tib', 1500),
+    'bone_thorax': (r'thoracic vertebra|\brib$|sternum|manubrium|xiphoid|costal cartilage', 'thorax', 9000),
+    'bone_lumbar': (r'lumbar vertebra', 'lumbar', 2500),
+    'bone_neck': (r'atlas|axis|cervical vertebra', 'neck', 2000),
+    'bone_pelvis': (r'hip bone|sacrum', 'pelvis', 4000),
+    'bone_clavicle': (r'clavicle', 'clav', 500), 'bone_scapula': (r'scapula$', 'scap', 1500),
+    'bone_humerus': (r'humerus', 'hum', 1200), 'bone_forearm': (r'radius|ulna$', 'fore wrist', 1200),
+    'bone_femur': (r'femur', 'fem', 1500), 'bone_leg': (r'tibia$|fibula$|patella', 'tib', 1500),
 }
 SIDED = {'clav', 'scap', 'hum', 'fore', 'wrist', 'hand', 'fem', 'tib', 'foot', 'toes'}
 
@@ -111,21 +111,21 @@ for s in 'LR':
     for k, (rx, names, t) in MUSCLES.items():
         g = gather(rx, s, False)
         if k == 'biceps': g = gather(rx, s, False, 'femoris')
-        if k == 'brachial': g = gather(r'^brachialis', s, False)
+        if k == 'brachialis': g = gather(r'^brachialis', s, False)
         assert g, k
         if k == 'obliques':     # retire la gaine qui recouvre le grand droit, pour qu'il reste visible
             r = P('rectus abdominis', s); t0 = kdtree.KDTree(len(r))
             for i, c in enumerate(r): t0.insert(c, i)
             t0.balance(); far = np.array([t0.find(c)[2] > .011 for c in g[0]]); g = (g[0], g[1][far[g[1]].all(1)])
         objs[f'{k}.{s}'] = (make(f'{k}.{s}', g, t), seg(names, s), False)
-    objs[f'main.{s}'] = (make(f'main.{s}', both(gather(HAND, s, True), gather(HANDM, s, False)), 2500, .004, .0035), seg('hand', s), True)
-    objs[f'pied.{s}'] = (make(f'pied.{s}', both(gather(FOOT, s, True), gather(FOOTM, s, False)), 2500, .005, .0035), seg('foot toes', s), True)
+    objs[f'hand.{s}'] = (make(f'hand.{s}', both(gather(HAND, s, True), gather(HANDM, s, False)), 2500, .004, .0035), seg('hand', s), True)
+    objs[f'foot.{s}'] = (make(f'foot.{s}', both(gather(FOOT, s, True), gather(FOOTM, s, False)), 2500, .005, .0035), seg('foot toes', s), True)
 for k, (rx, names, t) in BONES.items():
     if names.split()[0] in SIDED:
         for s in 'LR': objs[f'{k}.{s}'] = (make(f'{k}.{s}', gather(rx, s, True), t), seg(names, s), True)
     else:
         objs[k] = (make(k, both(*[gather(rx, s, True) for s in 'LRM']), t), [names], True)
-objs['tete'] = (make('tete', both(*[gather(SKULL + '|' + FACE, s) for s in 'LRM']), 4000, .007, .005), ['head'], True)
+objs['head'] = (make('head', both(*[gather(SKULL + '|' + FACE, s) for s in 'LRM']), 4000, .007, .005), ['head'], True)
 
 # --- Articulations, mesurées sur les os (repère : z haut, -y devant, +x gauche) ---
 def sphere(pts):
@@ -149,24 +149,24 @@ for s, sg in (('L', 1), ('R', -1)):
     cl = P('clavicle', s); x = cl[:, 0] * sg
     J['clav.' + s] = cl[x < x.min() + .012].mean(0); J['scap.' + s] = cl[x > x.max() - .012].mean(0)
     J['wrist.' + s] = (J['fore.' + s] + J['hand.' + s]) / 2
-    hp = gather(HAND, s, True)[0]; J['doigts.' + s] = hp[hp[:, 2] < hp[:, 2].min() + .01].mean(0)
-    fp = gather(FOOT, s, True)[0]; J['orteils.' + s] = fp[fp[:, 1] < fp[:, 1].min() + .01].mean(0)
+    hp = gather(HAND, s, True)[0]; J['fingertips.' + s] = hp[hp[:, 2] < hp[:, 2].min() + .01].mean(0)
+    fp = gather(FOOT, s, True)[0]; J['toe_tips.' + s] = fp[fp[:, 1] < fp[:, 1].min() + .01].mean(0)
 disk = lambda n: mid(P(f'intervertebral disk of {n} vertebra', 'M'))
 J['pelvis'] = (J['fem.L'] + J['fem.R']) / 2
 J['lumbar'] = disk('fifth lumbar'); 
 J['thorax'] = (mid(P('twelfth thoracic vertebra', 'M')) + mid(P('first lumbar vertebra', 'M'))) / 2
 J['neck'] = disk('seventh cervical'); J['head'] = mid(P('atlas', 'M'))
-J['sommet'] = np.array([0, J['head'][1], objs['tete'][0].bound_box[1][2]])
+J['crown'] = np.array([0, J['head'][1], objs['head'][0].bound_box[1][2]])
 for a, b in (('lumbar',) * 2, ('thorax',) * 2, ('neck',) * 2, ('head',) * 2): J[a][0] = 0
 
 PARENT = {'pelvis': None, 'lumbar': 'pelvis', 'thorax': 'lumbar', 'neck': 'thorax', 'head': 'neck'}
-TIP = {'pelvis': 'lumbar', 'lumbar': 'thorax', 'thorax': 'neck', 'neck': 'head', 'head': 'sommet'}
+TIP = {'pelvis': 'lumbar', 'lumbar': 'thorax', 'thorax': 'neck', 'neck': 'head', 'head': 'crown'}
 for s in 'LR':
     for a, p, t in (('clav', 'thorax', 'scap'), ('scap', 'clav.', 'hum'), ('hum', 'scap.', 'fore'), ('fore', 'hum.', 'wrist'),
-                    ('wrist', 'fore.', 'hand'), ('hand', 'wrist.', 'doigts'), ('fem', 'pelvis', 'tib'), ('tib', 'fem.', 'foot'),
-                    ('foot', 'tib.', 'toes'), ('toes', 'foot.', 'orteils')):
+                    ('wrist', 'fore.', 'hand'), ('hand', 'wrist.', 'fingertips'), ('fem', 'pelvis', 'tib'), ('tib', 'fem.', 'foot'),
+                    ('foot', 'tib.', 'toes'), ('toes', 'foot.', 'toe_tips')):
         PARENT[f'{a}.{s}'] = p + s if p.endswith('.') else p; TIP[f'{a}.{s}'] = f'{t}.{s}'
-arm = bpy.data.objects.new('squelette', bpy.data.armatures.new('squelette')); bpy.context.scene.collection.objects.link(arm)
+arm = bpy.data.objects.new('skeleton', bpy.data.armatures.new('skeleton')); bpy.context.scene.collection.objects.link(arm)
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for n, p in PARENT.items():
     b = arm.data.edit_bones.new(n); b.head = J[n]; b.tail = J[TIP[n]]
@@ -197,9 +197,9 @@ for n, l in cloud.items():
 step = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
 for name, (o, segs, isbone) in objs.items():
     me = o.data; n = len(me.vertices); co = np.array([v.co for v in me.vertices]); s = name[-1]
-    if name.startswith('os_avant_bras'):
+    if name.startswith('bone_forearm'):
         t = step(-co[:, 2], -J['fore.' + s][2], -J['hand.' + s][2]); W = np.c_[1 - t, t]
-    elif name.startswith('pied'):
+    elif name.startswith('foot'):
         t = step(-co[:, 1], -J['toes.' + s][1] - .012, -J['toes.' + s][1] + .012); W = np.c_[1 - t, t]
     elif len(segs) == 1: W = np.ones((n, 1))
     else:
@@ -214,9 +214,9 @@ for name, (o, segs, isbone) in objs.items():
 
 # --- Corps continu ---
 import bmesh
-TORSO = 'abdominaux obliques pectoral trapeze_sup trapeze_moy trapeze_inf lombaires grand_dorsal cou rhomboides'.split()
+TORSO = 'abdominals obliques pectoral trapezius_upper trapezius_middle trapezius_lower lower_back latissimus neck rhomboids'.split()
 def cut(name, geo):     # les tendons s'arrêtent au poignet et à la cheville : la main et le pied ont leur propre volume
-    lim = J['hand.L'][2] + .012 if name.startswith('avant_bras') else J['foot.L'][2] + .035 if name.startswith('jambe_ant') else None
+    lim = J['hand.L'][2] + .012 if name.startswith('forearm') else J['foot.L'][2] + .035 if name.startswith('leg_anterior') else None
     return geo if lim is None else (geo[0], geo[1][(geo[0][geo[1]][:, :, 2] > lim).all(1)])
 def geo(o):
     me = o.data; me.calc_loop_triangles(); return np.array([v.co for v in me.vertices]), np.array([t.vertices for t in me.loop_triangles])
@@ -228,7 +228,7 @@ def hull(pts, k=1.0):   # remplit une cavité (ventre, bassin, cage) pour ne gar
 def blob(c, rad):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
     g = np.array([v.co for v in bm.verts]) * rad + c, np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free(); return g
-rib = geo(objs['os_thorax'][0])[0]; pel = geo(objs['os_bassin'][0])[0]
+rib = geo(objs['bone_thorax'][0])[0]; pel = geo(objs['bone_pelvis'][0])[0]
 waist = np.r_[rib[rib[:, 2] < rib[:, 2].min() + .10], pel[pel[:, 2] > pel[:, 2].max() - .05]]
 fill = [hull(rib, .97), hull(pel, .93), hull(waist, .86), blob(np.array([0, J['neck'][1] - .025, J['neck'][2] + .05]), [.043, .043, .09])]
 tips = [P(f'distal phalanx of {f}', 'L') for f in ('thumb', 'index finger', 'middle finger', 'ring finger', 'little finger')]
@@ -248,15 +248,15 @@ for n, (c, W, segs, u) in WEIGHTS.items():
     if np.ndim(w): WEIGHTS[n][0] = c + (swing(c, s) - c) * w[:, None]
 GEO = {n: (WEIGHTS[n][0], GEO[n][1]) for n in GEO}
 extra = [(swing(c, 'L'), t) for c, t in extra]
-new = {f'{a}.{s}': swing(J[f'{a}.{s}'], s) for a in ('fore', 'wrist', 'hand', 'doigts') for s in 'LR'}; J.update(new)
+new = {f'{a}.{s}': swing(J[f'{a}.{s}'], s) for a in ('fore', 'wrist', 'hand', 'fingertips') for s in 'LR'}; J.update(new)
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for n in PARENT: b = arm.data.edit_bones[n]; b.head = J[n]; b.tail = J[TIP[n]]
 bpy.ops.object.mode_set(mode='OBJECT'); arm['joints'] = json.dumps({k: [float(x) for x in v] for k, v in J.items()})
 fill += extra + [blob(J['foot.L'] + [0, .022, .075], [.015, .024, .075]), blob(J['neck'] + [.046, -.002, -.012], [.045, .029, .031])]
 pieces = [GEO[n] for n, (o, _, _) in objs.items() if not n.endswith('.R') or n[:-2] in TORSO]
 g = both(*pieces, *fill)
-me = bpy.data.meshes.new('corps'); me.from_pydata(g[0].tolist(), [], g[1].tolist()); me.update()
-body = bpy.data.objects.new('corps', me); bpy.context.scene.collection.objects.link(body)
+me = bpy.data.meshes.new('body'); me.from_pydata(g[0].tolist(), [], g[1].tolist()); me.update()
+body = bpy.data.objects.new('body', me); bpy.context.scene.collection.objects.link(body)
 bpy.context.view_layer.objects.active = body; body.select_set(True)
 def mod(kind, **k):
     m = body.modifiers.new('m', kind); [setattr(m, a, b) for a, b in k.items()]; bpy.ops.object.modifier_apply(modifier='m')
@@ -290,7 +290,7 @@ for i, nm in enumerate(names):
     pts.append(c[k]); own.append(np.full(k.sum(), i)); wts.append(full)
 pts, own, wts = map(np.concatenate, (pts, own, wts))
 tree = kdtree.KDTree(len(pts)); [tree.insert(p, i) for i, p in enumerate(pts)]; tree.balance()
-SHEET = [.008 if nm.startswith('trapeze') else .004 * bool(re.match('grand_dorsal|deltoide|pectoral|abdominaux|grand_fessier', nm)) for nm in names]   # muscles de surface, prioritaires
+SHEET = [.008 if nm.startswith('trapezius') else .004 * bool(re.match('latissimus|deltoid|pectoral|abdominals|gluteus_maximus', nm)) for nm in names]   # muscles de surface, prioritaires
 W = np.zeros((n, len(ALL))); lab = np.zeros(n, int)
 for i, c in enumerate(co):
     near = tree.find_n(c, 14); d = np.array([1 / (q[2] + .002) ** 2 for q in near[:6]]); W[i] = (wts[[q[1] for q in near[:6]]] * d[:, None]).sum(0) / d.sum(); lab[i] = own[min(near, key=lambda q: q[2] - SHEET[own[q[1]]])[1]]
@@ -307,16 +307,16 @@ nor = np.array([v.normal for v in me.vertices]); av = co
 for _ in range(5): av = nb(av)
 cav = ((av - co) * nor).sum(1)          # > 0 dans les creux, < 0 sur les bosses
 for _ in range(2): cav = nb(cav)
-at = me.attributes.new('creux', 'FLOAT', 'POINT'); at.data.foreach_set('value', np.clip(cav / .0012, -1, 1).astype(np.float32))
+at = me.attributes.new('cavity', 'FLOAT', 'POINT'); at.data.foreach_set('value', np.clip(cav / .0012, -1, 1).astype(np.float32))
 for o, _, _ in objs.values(): bpy.data.objects.remove(o)
 bpy.data.orphans_purge(do_recursive=True)
-md = body.modifiers.new('squelette', 'ARMATURE'); md.object = arm; md.use_deform_preserve_volume = True
+md = body.modifiers.new('skeleton', 'ARMATURE'); md.object = arm; md.use_deform_preserve_volume = True
 # Tronc et épaule en mélange linéaire (l'autre mode gonfle l'aisselle bras levés), membres en volume préservé
-lin = body.vertex_groups.new(name='lineaire'); far = [j for j, g in enumerate(ALL) if g[:-2] in ('fore', 'wrist', 'hand', 'fem', 'tib', 'foot', 'toes')]
+lin = body.vertex_groups.new(name='linear'); far = [j for j, g in enumerate(ALL) if g[:-2] in ('fore', 'wrist', 'hand', 'fem', 'tib', 'foot', 'toes')]
 for i, x in enumerate(1 - W[:, far].sum(1)):
     if x > .01: lin.add([i], float(x), 'REPLACE')
-md = body.modifiers.new('squelette_lineaire', 'ARMATURE'); md.object = arm; md.use_deform_preserve_volume = False; md.use_multi_modifier = True; md.vertex_group = 'lineaire'
-c = body.modifiers.new('lissage', 'CORRECTIVE_SMOOTH'); c.iterations = 12; c.factor = .5; c.use_only_smooth = False
+md = body.modifiers.new('skeleton_linear', 'ARMATURE'); md.object = arm; md.use_deform_preserve_volume = False; md.use_multi_modifier = True; md.vertex_group = 'linear'
+c = body.modifiers.new('smoothing', 'CORRECTIVE_SMOOTH'); c.iterations = 12; c.factor = .5; c.use_only_smooth = False
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=DST, compress=True)
 print('AVATAR', n, 'sommets;', len(best), 'par moitié; rayons', {k: round(v * 1000, 1) for k, v in radii.items()})

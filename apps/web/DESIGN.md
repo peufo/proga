@@ -185,7 +185,7 @@ Une seule famille, la police système. La hiérarchie vient de la taille, de la 
 
 L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), la même sur tous les écrans, centrée et bordée d'un filet au-delà. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Les écrans s'empilent, avec un retour en haut. La barre d'onglets viendra avec le deuxième onglet : pas d'onglet vide en attendant.
 
-L'arbre défile dans les deux sens et sort de la gouttière (voir la maquette `doc/maquettes/arbre-sport.html`).
+L'arbre défile dans les deux sens et sort de la gouttière (voir la maquette `doc/mockups/sport-tree.html`).
 
 La mise en page s'écrit en utilitaires Tailwind 4. Aucune bibliothèque de composants : éléments natifs (`<dialog>`, `<button>`) et composants Svelte 5 de `#lib/ui`.
 

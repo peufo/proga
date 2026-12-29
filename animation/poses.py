@@ -1,6 +1,6 @@
 """Met l'avatar en mouvement et le rend.
 
-blender -b avatar.blend -P poses.py -- pompe|lsit|handstand <dossier> [instants en s, ou "tout"] [début:fin d'images]
+blender -b avatar.blend -P poses.py -- pushup|lsit|handstand <dossier> [instants en s, ou "all"] [début:fin d'images]
 
 Repère : x vers la tête (pompe) ou vers l'avant, y à gauche, z vers le haut. Mètres et degrés.
 """
@@ -9,10 +9,10 @@ import numpy as np
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
 
 a = sys.argv[sys.argv.index("--") + 1:]
-NAME, OUT, WHEN = a[0], a[1], a[2] if len(a) > 2 else 'tout'
+NAME, OUT, WHEN = a[0], a[1], a[2] if len(a) > 2 else 'all'
 RANGE = [int(x) for x in a[3].split(':')] if len(a) > 3 else None
 FPS = 24
-arm = bpy.data.objects['squelette']
+arm = bpy.data.objects['skeleton']
 J = {k: V(v) for k, v in json.loads(arm['joints']).items()}
 BN = [b.name for b in arm.data.bones]; PAR = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
 X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1)); FRONT = -Y
@@ -32,16 +32,16 @@ def trunk(up, front):    # rotation qui amène (haut, avant) de repos vers (up, 
     return align(Z, FRONT, up, front)
 def d(deg): return V((math.cos(rad(deg)), 0, math.sin(rad(deg))))
 
-BODY = bpy.data.objects['corps']; NAMES = json.loads(BODY['muscles'])
+BODY = bpy.data.objects['body']; NAMES = json.loads(BODY['muscles'])
 def attr(name, kind):
     a = BODY.data.attributes[name].data; v = np.empty(len(a), kind); a.foreach_get('value', v); return v
 LAB = attr('muscle', np.int32); CO = np.array([v.co for v in BODY.data.vertices])
 SOLE = -float(CO[:, 2].min())       # épaisseur ajoutée sous le pied
 HANDV = {}
 for s, _ in SIDES:
-    co = CO[(LAB == NAMES.index('main.' + s)) & ((CO - np.array(J['hand.' + s])) @ np.array((J['doigts.' + s] - J['hand.' + s]).normalized()) > .012)]
+    co = CO[(LAB == NAMES.index('hand.' + s)) & ((CO - np.array(J['hand.' + s])) @ np.array((J['fingertips.' + s] - J['hand.' + s]).normalized()) > .012)]
     w, e = np.linalg.eigh(np.cov((co - co.mean(0)).T)); f, n = V(e[:, 2]), V(e[:, 0])
-    if f.dot(J['doigts.' + s] - J['hand.' + s]) < 0: f = -f
+    if f.dot(J['fingertips.' + s] - J['hand.' + s]) < 0: f = -f
     if n.y > 0: n = -n
     HANDV[s] = (co, f, n)
 def hand_rot(s, fingers, palm): return align(HANDV[s][1], HANDV[s][2], fingers, palm)
@@ -90,9 +90,9 @@ def legs(R, p, thigh, shank, foot, toes=None, spread=0):
         place(R, p, 'fem.' + s, rot(X, k * spread) @ thigh if spread else thigh)
         place(R, p, 'tib.' + s, shank); place(R, p, 'foot.' + s, foot); place(R, p, 'toes.' + s, toes or foot)
 
-MASS = [('head', 'sommet', 'head', .5, .081)] + [(f'{a}.{s}', f'{b}.{s}', f'{a}.{s}', f, m) for s in 'LR' for a, b, f, m in
-        (('hum', 'fore', .436, .028), ('fore', 'hand', .43, .016), ('hand', 'doigts', .4, .006),
-         ('fem', 'tib', .433, .1), ('tib', 'foot', .433, .0465), ('foot', 'orteils', .4, .0145))]
+MASS = [('head', 'crown', 'head', .5, .081)] + [(f'{a}.{s}', f'{b}.{s}', f'{a}.{s}', f, m) for s in 'LR' for a, b, f, m in
+        (('hum', 'fore', .436, .028), ('fore', 'hand', .43, .016), ('hand', 'fingertips', .4, .006),
+         ('fem', 'tib', .433, .1), ('tib', 'foot', .433, .0465), ('foot', 'toe_tips', .4, .0145))]
 def com(R, p):
     c = V((0, 0, 0)); m = 0
     for a, b, sg, f, w in MASS:
@@ -109,7 +109,7 @@ def solve(f, lo, hi):    # racine de f, croissante ou non
     return (lo + hi) / 2
 
 # --- Pompe : pied fixe, le corps pivote à la cheville ---
-def pompe(t, cfg=dict(y=.30, back=.10, low=.215, pole=(-1, .8, .25))):
+def pushup(t, cfg=dict(y=.30, back=.10, low=.215, pole=(-1, .8, .25))):
     k = track([(0, 0), (.4, 0), (1.9, 1), (2.2, 1), (3.4, 0), (3.7, 0)], t)
     foot = trunk(V((-math.cos(rad(20)), 0, -math.sin(rad(20)))) * -1, V((math.sin(rad(20)), 0, -math.cos(rad(20)))))
     toes = trunk(Z, X); ball = V((0, 0, J['toes.L'].z + SOLE)); ank = ball + foot @ (J['foot.L'] - J['toes.L'])
@@ -159,7 +159,7 @@ def handstand(t):
     hands = {s: hand_rot(s, V((1, g * .12, 0)), -Z) for s, g in SIDES}
     return support(build, hands, palm_height('L', hands['L']), .19, .055 + .004 * math.sin(t * math.tau / 3), (-.1, 1, 0), (-35, 35))
 
-POSE, DUR, KEY = {'pompe': (pompe, 3.7, (0, 2)), 'lsit': (lsit, 7.5, (0, 1.75, 4)), 'handstand': (handstand, 6, (0,))}[NAME]
+POSE, DUR, KEY = {'pushup': (pushup, 3.7, (0, 2)), 'lsit': (lsit, 7.5, (0, 1.75, 4)), 'handstand': (handstand, 6, (0,))}[NAME]
 
 ARMN = [b for b in BN]
 REST = {n: arm.data.bones[n].matrix_local.copy() for n in BN}
@@ -175,9 +175,9 @@ def apply(R, p, fr=None):
 def ang(u, v): return math.degrees(u.angle(v))
 def check(t):
     R, p = POSE(t); c = com(R, p); s = 'L'; ua = p['fore.L'] - p['hum.L']; fa = p['hand.L'] - p['fore.L']
-    r = dict(t=t, coude=180 - ang(ua, fa), bras_buste=ang(ua, p['pelvis'] - p['neck']), avant_bras_vert=ang(-fa, Z), pronation=twist['L'],
-             hanche=180 - ang(p['tib.L'] - p['fem.L'], p['lumbar'] - p['pelvis']) , com_vs_poignet_mm=(c.x - p['hand.L'].x) * 1000)
-    if NAME == 'pompe': r['charge_mains_pct'] = 100 * (c.x) / (p['hand.L'].x + .05)
+    r = dict(t=t, elbow=180 - ang(ua, fa), arm_torso=ang(ua, p['pelvis'] - p['neck']), forearm_vert=ang(-fa, Z), pronation=twist['L'],
+             hip=180 - ang(p['tib.L'] - p['fem.L'], p['lumbar'] - p['pelvis']) , com_vs_wrist_mm=(c.x - p['hand.L'].x) * 1000)
+    if NAME == 'pushup': r['hands_load_pct'] = 100 * (c.x) / (p['hand.L'].x + .05)
     print('POSE', json.dumps({k: round(v, 1) for k, v in r.items()}))
 
 # --- Scène ---
@@ -186,10 +186,10 @@ def mat(name, rgb, rough=.55, alpha=1):
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough; return m
-FLOOR, BLOC = mat('sol', (.80, .82, .82), .9), mat('bloc', (.16, .20, .21), .7)
-ROLES = {'pompe': ('pectoral triceps deltoide_ant', 'dentele abdominaux obliques'),
-         'lsit': ('flechisseurs_hanche quadriceps abdominaux triceps', 'trapeze_inf grand_dorsal pectoral obliques'),
-         'handstand': ('deltoide_ant deltoide_lat trapeze_sup triceps dentele', 'trapeze_moy trapeze_inf avant_bras_flech abdominaux obliques grand_fessier')}[NAME]
+FLOOR, BLOCK_MAT = mat('floor', (.80, .82, .82), .9), mat('block', (.16, .20, .21), .7)
+ROLES = {'pushup': ('pectoral triceps deltoid_anterior', 'serratus abdominals obliques'),
+         'lsit': ('hip_flexors quadriceps abdominals triceps', 'trapezius_lower latissimus pectoral obliques'),
+         'handstand': ('deltoid_anterior deltoid_lateral trapezius_upper triceps serratus', 'trapezius_middle trapezius_lower forearm_flexors abdominals obliques gluteus_maximus')}[NAME]
 # Teinte par sommet : muscles principaux et secondaires, bords adoucis, creux légèrement ombrés
 me = BODY.data; E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2)
 deg = np.bincount(E.ravel(), minlength=len(CO))[:, None]
@@ -197,13 +197,13 @@ ids = lambda k: np.isin(LAB, [i for i, n in enumerate(NAMES) if n.split('.')[0] 
 mask = np.c_[ids(0), ids(1)].astype(float)
 for _ in range(14):
     m = np.zeros_like(mask); np.add.at(m, E[:, 0], mask[E[:, 1]]); np.add.at(m, E[:, 1], mask[E[:, 0]]); mask = .4 * mask + .6 * m / deg
-mask = np.clip((mask - .35) / .3, 0, 1); cav = attr('creux', np.float32)[:, None]
-PEAU, MAIN, SEC = np.array([(.80, .62, .52), (.78, .075, .06), (.95, .42, .07)])
-rgb = PEAU + (SEC - PEAU) * mask[:, 1:]; rgb = rgb + (MAIN - rgb) * mask[:, :1]
+mask = np.clip((mask - .35) / .3, 0, 1); cav = attr('cavity', np.float32)[:, None]
+SKIN, MAIN, SEC = np.array([(.80, .62, .52), (.78, .075, .06), (.95, .42, .07)])
+rgb = SKIN + (SEC - SKIN) * mask[:, 1:]; rgb = rgb + (MAIN - rgb) * mask[:, :1]
 rgb = np.clip(rgb * (1 - .42 * np.clip(cav, 0, 1) + .06 * np.clip(-cav, 0, 1)), 0, 1)
-at = me.attributes.new('teinte', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.c_[rgb, np.ones(len(rgb))].astype(np.float32).ravel())
-skin = mat('peau', (1, 1, 1), .48); nt = skin.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'teinte'; nt.links.new(a.outputs['Color'], b.inputs['Base Color'])
+at = me.attributes.new('tint', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.c_[rgb, np.ones(len(rgb))].astype(np.float32).ravel())
+skin = mat('skin', (1, 1, 1), .48); nt = skin.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'tint'; nt.links.new(a.outputs['Color'], b.inputs['Base Color'])
 b.inputs['Coat Weight'].default_value = .15; b.inputs['Coat Roughness'].default_value = .4
 me.materials.clear(); me.materials.append(skin)
 print('SURFACE', {n: int((LAB == i).sum()) for i, n in enumerate(NAMES) if n.endswith('L') and n.split('.')[0] in ' '.join(ROLES).split()})
@@ -211,18 +211,18 @@ bpy.ops.mesh.primitive_plane_add(size=300); bpy.context.object.data.materials.ap
 if NAME == 'lsit':
     for g in (1, -1):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(.05, g * .25, BLOCK / 2)); o = bpy.context.object
-        o.scale = (.30, .15, BLOCK); o.data.materials.append(BLOC)
+        o.scale = (.30, .15, BLOCK); o.data.materials.append(BLOCK_MAT)
 HX = POSE(0)[1]['hand.L'].x
-VIEW = {'pompe': [((.85, 0, .36), (2.6, 4.2, 1.64), 2.1), ((.85, 0, .22), (4.6, 2.2, .5), 1.6)],
+VIEW = {'pushup': [((.85, 0, .36), (2.6, 4.2, 1.64), 2.1), ((.85, 0, .22), (4.6, 2.2, .5), 1.6)],
         'lsit': [((.38, 0, .46), (2.7, 4.4, 1.21), 1.95), ((.1, 0, .55), (-3.4, 3.6, 1.6), 1.5)],
         'handstand': [((0, 0, .95), (-3.4, 3.8, 1.5), 2.35), ((0, 0, .95), (4, 3.2, 1.5), 2.35)]}[NAME]
-CLOSE = {'pompe': [((HX, .28, .1), (HX + 1.5, 2.2, .9), .5), ((.05, .08, .08), (-1.6, 2, .7), .5)],
+CLOSE = {'pushup': [((HX, .28, .1), (HX + 1.5, 2.2, .9), .5), ((.05, .08, .08), (-1.6, 2, .7), .5)],
          'lsit': [((.03, .24, .28), (1.8, 2, 1.1), .5), ((0, 0, .85), (2, 2.4, 1.3), .7)],
-         'handstand': [((.03, .19, .08), (2, 1.6, .9), .5), ((0, 0, .55), (2.4, 3, .8), .9), ((0, 0, .55), (-2.4, 3, .8), .9)]}[NAME] if WHEN != 'tout' else []
+         'handstand': [((.03, .19, .08), (2, 1.6, .9), .5), ((0, 0, .55), (2.4, 3, .8), .9), ((0, 0, .55), (-2.4, 3, .8), .9)]}[NAME] if WHEN != 'all' else []
 cam = bpy.data.objects.new('camera', bpy.data.cameras.new('camera')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
 def look(v):
     t, e, s = V(v[0]), V(v[1]), v[2]; cam.location = e; cam.rotation_euler = (t - e).to_track_quat('-Z', 'Y').to_euler(); cam.data.ortho_scale = s
-CUES = {'pompe': ('Pompe', ['Tête, bassin et talons alignés', 'Coudes vers l’arrière, à 45° environ', 'Omoplates libres : serrées en bas, écartées en haut'],
+CUES = {'pushup': ('Pompe', ['Tête, bassin et talons alignés', 'Coudes vers l’arrière, à 45° environ', 'Omoplates libres : serrées en bas, écartées en haut'],
                   ['pectoraux, triceps, deltoïde antérieur'], ['dentelé, abdominaux, obliques']),
         'lsit': ('L-sit', ['Coudes verrouillés', 'Épaules basses, loin des oreilles', 'Jambes tendues, à l’horizontale'],
                  ['fléchisseurs de hanche, quadriceps,', 'abdominaux, triceps'], ['trapèze inférieur, grand dorsal,', 'pectoraux, obliques']),
@@ -230,10 +230,10 @@ CUES = {'pompe': ('Pompe', ['Tête, bassin et talons alignés', 'Coudes vers l�
                       ['deltoïdes, trapèze supérieur, triceps, dentelé'], ['abdominaux, obliques, fessiers, avant-bras'])}[NAME]
 def labels(scale, ratio):
     w, h = (scale, scale / ratio) if ratio > 1 else (scale * ratio, scale); u = min(w / 2.1, h / 1.5)
-    ink = {k: mat('texte_' + k, c, 1) for k, c in dict(n=(.02, .03, .03), p=(.55, .01, .01), s=(.50, .17, .01)).items()}
+    ink = {k: mat('text_' + k, c, 1) for k, c in dict(n=(.02, .03, .03), p=(.55, .01, .01), s=(.50, .17, .01)).items()}
     def text(body, y, size, m):
-        c = bpy.data.curves.new('texte', 'FONT'); c.body = body; c.size = size * u; c.materials.append(ink[m])
-        o = bpy.data.objects.new('texte', c); sc.collection.objects.link(o); o.parent = cam; o.location = (-w / 2 + .08 * u, y, -1); o.visible_shadow = False
+        c = bpy.data.curves.new('text', 'FONT'); c.body = body; c.size = size * u; c.materials.append(ink[m])
+        o = bpy.data.objects.new('text', c); sc.collection.objects.link(o); o.parent = cam; o.location = (-w / 2 + .08 * u, y, -1); o.visible_shadow = False
     y = h / 2 - .15 * u; text(CUES[0], y, .11, 'n')
     for i, c in enumerate(CUES[1]): text('–  ' + c, y - (.10 + i * .068) * u, .048, 'n')
     rows = [('Principaux : ' + CUES[2][0], 'p')] + [(c, 'p') for c in CUES[2][1:]] + [('Secondaires : ' + CUES[3][0], 's')] + [(c, 's') for c in CUES[3][1:]]
@@ -242,7 +242,7 @@ tgt = V(VIEW[0][0])
 for loc, e, size in (((2, 4, 6), 2.2, .25), ((-5, 3, 3), .7, .6)):
     l = bpy.data.lights.new('l', 'SUN'); l.energy = e; l.angle = size; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o)
     o.location = loc; o.rotation_euler = (tgt - V(loc)).to_track_quat('-Z', 'Y').to_euler()
-w = bpy.data.worlds.new('monde'); sc.world = w; w.use_nodes = True
+w = bpy.data.worlds.new('world'); sc.world = w; w.use_nodes = True
 bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.9, .93, .93, 1); bg.inputs[1].default_value = .55
 sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.view_settings.view_transform = 'Standard'
 sc.render.fps = FPS; sc.render.image_settings.file_format = 'PNG'
@@ -258,7 +258,7 @@ for t in KEY:
     check(t); apply(*POSE(t)); bpy.context.view_layer.update(); c, l = surface(); k = (l / L0)[GOOD]; far = E[GOOD][(k > 2.5) | (k < .25)][:, 0]
     z = np.unique([NAMES[i].split('.')[0] for i in LAB[far]], return_counts=True)
     print('ETIREMENT', t, 'point bas mm', round(c[:, 2].min() * 1000, 1), '; p1/p99', np.round(np.quantile(k, [.01, .99]), 2).tolist(), '; excès', dict(sorted(zip(z[0].tolist(), z[1].tolist()), key=lambda x: -x[1])[:6]))
-if WHEN != 'tout':
+if WHEN != 'all':
     for t in map(float, WHEN.split(',')):
         apply(*POSE(t)); bpy.context.view_layer.update()
         for i, v in enumerate(VIEW + CLOSE):
