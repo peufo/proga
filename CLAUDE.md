@@ -70,7 +70,7 @@ Les `load`, les remote functions et les handlers Hono sont de fines couches : va
 Il n'y a aucune form action : tous les formulaires, auth comprise, sont des remote forms.
 
 - **Où :** un `*.remote.ts` à côté de la page (`form(schéma, fn)`), avec un schéma Zod de `lib/server/web/schemas/`. La fonction lit l'utilisateur et les paramètres par `getRequestEvent()` (`ownerOf`), appelle le service, puis redirige ou renvoie un résultat. Une erreur du domaine devient une erreur du formulaire par `invalid(issue.champ('…') | '…')` ; `fail()` y est interdit. Un formulaire partagé par plusieurs pages vit dans `lib/remote/`.
-- **Retour standard (`lib/components/form/`) :** `SubmitButton` (envoi en cours), `TextField` / `SelectField` avec `field={form.fields.x}` (nom et erreur du champ), `FormIssues` (erreur globale), `FormSuccess` (succès sans redirection).
+- **Retour standard :** `SubmitButton` (envoi en cours), `FormIssues` (erreur globale) et `FormSuccess` (succès sans redirection) dans `lib/components/form/` ; `TextField` / `SelectField` avec `field={form.fields.x}` (nom et erreur du champ) dans `lib/ui/`.
 - **Typage de bout en bout :** pas d'`any` sur `fields` ni sur `result` ; un résultat se lit en le discriminant (`'x' in result`).
 - **JavaScript requis :** pas de repli serveur pour les étapes en deux temps.
 - **Envoi :** par défaut, un envoi réussi vide le formulaire et recharge les données de la page. Pour garder la saisie, passer par `form.enhance(async ({ submit }) => { await submit(); })` ; `submit().updates()` évite le rechargement.
@@ -136,7 +136,7 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
   - `createdAt` et `updatedAt`, avec suppression logique via `deletedAt` ;
   - tables et colonnes en snake_case via `@@map` / `@map` ;
   - mutations idempotentes : un `POST` rejoué avec le même `id` renvoie l'existant, `PUT` crée ou remplace, `DELETE` réussit même si c'est déjà supprimé.
-- **`bun run auth:schema` :** la CLI Better Auth réécrit les modèles d'auth dans `schema.prisma` avec ses propres conventions. Il faut ensuite réappliquer les `@map`/`@@map` en snake_case et `@default(uuid(7))`, puis lancer `db:migrate`.
+- **`bun run auth:schema` (depuis `apps/web`) :** la CLI Better Auth réécrit les modèles d'auth dans `schema.prisma` avec ses propres conventions. Il faut ensuite réappliquer les `@map`/`@@map` en snake_case et `@default(uuid(7))`, puis lancer `db:migrate`.
 - **`auth.ts` :** le plugin `sveltekitCookies` doit rester le dernier du tableau `plugins`.
 - **Paquets Better Auth :** `better-auth` et `auth` (la CLI) sont épinglés à la même version exacte.
 - **Cookies :** préfixe `proga` (`COOKIE_PREFIX`), car les cookies de `localhost` sont communs à tous les ports : avec le nom par défaut, Poj et Proga se déconnecteraient l'une l'autre.
@@ -161,13 +161,16 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
   - `worktree:setup` copie `apps/web/.env` depuis le checkout principal s'il manque. Il y écrit ensuite les bases du worktree (`proga_test_wt_<slug>`, `proga_sandbox_wt_<slug>`, d'après le nom du dossier) et un `ORIGIN` libre parmi 5483, 5493…, qu'aucun autre worktree n'utilise. On peut le relancer sans risque.
   - 5473, 5474 et 4473 restent réservés au checkout principal. Dans un worktree, Vite, le bac à sable et les tests refusent un `.env` non isolé et renvoient vers `worktree:setup`.
   - Restent partagés : la base de dev (`DATABASE_URL`, donc `db:migrate`), Postgres 5434 et la stack Docker (port 3100, une seule à la fois).
+  - Dans un worktree, `bun run dev` écrit donc dans la base de dev : y préférer `bun run sandbox`, et ne jamais lancer `db:reset`, qui la vide.
+  - Les cookies de `localhost` sont communs à tous les worktrees : se connecter dans l'un peut déconnecter l'autre.
+  - `.claude/launch.json` fige les ports 5473 et 5474, ceux du checkout principal : il ne convient pas à un worktree.
 - **Fichiers générés, jamais fusionnés à la main :**
   - `packages/api-contract/openapi.json` : résoudre d'abord les routes et les schémas Zod, prendre n'importe quel côté du JSON, puis `bun run api:export` ;
   - `bun.lock` : composer `package.json`, prendre le lock de `main`, puis `bun install`.
 - **Migrations :** si `main` et le worktree ont chacun ajouté une migration, le rebase ne signale aucun conflit. Il faut alors vérifier que l'ordre des horodatages correspond à l'ordre d'application voulu. Un conflit dans `schema.prisma` se compose en gardant les conventions (`@map` snake_case, `uuid(7)`, `deletedAt`).
 - **Vérifications supplémentaires selon les zones touchées :**
   - **`animation/`** : `python3 animation/movements/check.py`, et `--self-test` si le contrôle lui-même a changé ;
-  - **e2e Playwright** (`e2e/*.e2e.ts`, preview sur le port 4473, ou 4483, 4493… dans un worktree) : seulement si une spec couvre une zone où deux changements de comportement ont été fusionnés. Vérifier d'abord `lsof -i :<port du preview>` : un preview déjà lancé servirait un build périmé. Lancer ensuite `bunx playwright test --workers=1 --reporter=list <spec>` depuis `apps/web`.
+  - **e2e Playwright** (`e2e/*.e2e.ts`, preview sur le port 4473, ou 4483, 4493… dans un worktree) : seulement si une spec couvre une zone où deux changements de comportement ont été fusionnés. Vérifier d'abord `lsof -i :<port du preview>` : un preview déjà lancé fait échouer Playwright (port occupé). Lancer ensuite `bunx playwright test --workers=1 --reporter=list <spec>` depuis `apps/web`.
 - **Chaque checkout a sa base de test**, et chaque test vide les tables. Deux suites lancées en même temps depuis le même checkout produisent des échecs aléatoires : en cas d'échec inexplicable, vérifier `pgrep -fl vitest`. Une migration testée dans un worktree ne reste appliquée qu'à sa propre base.
 - **Après la suppression d'un worktree :** lancer `bun run worktree:prune`, depuis n'importe quel checkout. Il supprime les bases `proga_*_wt_*` dont le worktree n'apparaît plus dans `git worktree list`, et les bases `proga_e2e_<pid>` dont le lanceur Playwright ne tourne plus.
 - **Après l'intégration d'une migration :** lancer `bun run db:migrate` dans le checkout principal pour la base de dev. C'est à Jonas de le faire.
