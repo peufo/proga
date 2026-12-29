@@ -1,0 +1,38 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test } from '@playwright/test';
+import { open } from './helpers';
+
+// Premier lancement : sans aucun compte, la connexion renvoie vers l'inscription, et le
+// compte est créé. La base est vidée : ce spec passe après tous les autres
+// (projet `first-launch` de playwright.config.ts).
+
+test.beforeAll(() => {
+	execFileSync('bun', ['scripts/e2e.ts', 'empty'], {
+		cwd: new URL('..', import.meta.url),
+		stdio: 'inherit'
+	});
+});
+
+test('creates the first account', async ({ page }) => {
+	await open(page, '/login');
+	await expect(page).toHaveURL(/\/register$/);
+
+	await page.getByLabel('Nom').fill('Jonas');
+	// Acceptée par le navigateur, refusée par le schéma (pas de domaine de premier niveau).
+	await page.getByLabel('Email').fill('jonas@proga');
+	await page.getByLabel('Mot de passe').fill('motdepasse-jonas');
+	await page.getByRole('button', { name: 'Créer mon compte' }).click();
+	await expect(page.getByText('Adresse email invalide.')).toBeVisible();
+
+	await page.getByLabel('Email').fill('jonas@proga.local');
+	await page.getByRole('button', { name: 'Créer mon compte' }).click();
+	await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
+
+	// Le compte existe : l'inscription est fermée.
+	await page.getByRole('link', { name: 'Réglages et compte' }).click();
+	await expect(page.getByText('jonas@proga.local')).toBeVisible();
+	await page.getByRole('button', { name: 'Se déconnecter' }).click();
+	await expect(page).toHaveURL(/\/login$/);
+	await open(page, '/register');
+	await expect(page).toHaveURL(/\/login$/);
+});

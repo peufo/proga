@@ -1,0 +1,392 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "proga API",
+		"version": "1.0.0"
+	},
+	"servers": [
+		{
+			"url": "/",
+			"description": "Origine de l’app"
+		}
+	],
+	"components": {
+		"securitySchemes": {
+			"Bearer": {
+				"type": "http",
+				"scheme": "bearer",
+				"description": "Token renvoyé dans le header `set-auth-token` par `POST /api/auth/sign-in/email`."
+			},
+			"Cookie": {
+				"type": "apiKey",
+				"in": "cookie",
+				"name": "proga.session_token"
+			}
+		},
+		"schemas": {
+			"Me": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string",
+						"format": "email"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"email"
+				]
+			},
+			"Error": {
+				"type": "object",
+				"properties": {
+					"error": {
+						"type": "string",
+						"example": "not_found"
+					},
+					"message": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"error"
+				]
+			},
+			"AuthResponse": {
+				"type": "object",
+				"properties": {
+					"token": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"user": {
+						"$ref": "#/components/schemas/AuthUser"
+					}
+				},
+				"required": [
+					"user"
+				]
+			},
+			"AuthUser": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string",
+						"format": "email"
+					},
+					"emailVerified": {
+						"type": "boolean"
+					},
+					"image": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"email",
+					"emailVerified",
+					"createdAt",
+					"updatedAt"
+				]
+			},
+			"AuthError": {
+				"type": "object",
+				"properties": {
+					"code": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			},
+			"SignInEmail": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"type": "string",
+						"format": "email"
+					},
+					"password": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"email",
+					"password"
+				]
+			},
+			"SignUpEmail": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string",
+						"format": "email"
+					},
+					"password": {
+						"type": "string",
+						"minLength": 8
+					}
+				},
+				"required": [
+					"name",
+					"email",
+					"password"
+				]
+			}
+		},
+		"parameters": {}
+	},
+	"paths": {
+		"/api/v1/me": {
+			"get": {
+				"operationId": "getMe",
+				"tags": [
+					"Compte"
+				],
+				"security": [
+					{
+						"Bearer": []
+					},
+					{
+						"Cookie": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Compte connecté",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Me"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Non authentifié",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/sign-in/email": {
+			"post": {
+				"operationId": "signInEmail",
+				"tags": [
+					"Auth"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SignInEmail"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Connecté",
+						"headers": {
+							"set-auth-token": {
+								"description": "Token à envoyer ensuite dans `Authorization: Bearer <token>`.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthResponse"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Requête refusée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Identifiants invalides",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "Données invalides",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/sign-up/email": {
+			"post": {
+				"operationId": "signUpEmail",
+				"tags": [
+					"Auth"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SignUpEmail"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Compte créé et connecté",
+						"headers": {
+							"set-auth-token": {
+								"description": "Token à envoyer ensuite dans `Authorization: Bearer <token>`.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthResponse"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Requête refusée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Identifiants invalides",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "Données invalides",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthError"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/sign-out": {
+			"post": {
+				"operationId": "signOut",
+				"tags": [
+					"Auth"
+				],
+				"security": [
+					{
+						"Bearer": []
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Déconnecté",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"success"
+									]
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Non authentifié",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"webhooks": {}
+}

@@ -1,0 +1,35 @@
+import { expect, type Page } from '@playwright/test';
+import { SANDBOX_ACCOUNT } from '../src/lib/server/testing/sandbox-account';
+
+// Outils partagés des specs e2e. La base est chargée avec la seed du bac à sable
+// (`src/lib/server/testing/seed.ts`) : le compte `SANDBOX_ACCOUNT`.
+
+/**
+ * Ouvre `path` et attend que l'app ait démarré (SvelteKit marque alors l'entrée
+ * d'historique) et que plus rien ne charge : avant, un envoi partirait sans les remote
+ * functions, en rechargeant la page.
+ */
+export async function open(page: Page, path: string) {
+	await page.goto(path);
+	await waitForApp(page);
+}
+
+/** Attend que l'app ait démarré sur la page affichée (après une redirection, par exemple). */
+export async function waitForApp(page: Page) {
+	await page.waitForFunction(() => history.state !== null);
+	await page.waitForLoadState('networkidle');
+}
+
+/** Connexion au compte de la seed (formulaire `/login`). */
+export async function signIn(page: Page) {
+	await open(page, '/login');
+	await submitSignIn(page);
+	await expect(page).toHaveURL(/:\d+\/$/);
+}
+
+/** Envoie le formulaire de connexion affiché avec le compte de la seed. */
+export async function submitSignIn(page: Page, password: string = SANDBOX_ACCOUNT.password) {
+	await page.getByLabel('Email').fill(SANDBOX_ACCOUNT.email);
+	await page.getByLabel('Mot de passe').fill(password);
+	await page.getByRole('button', { name: 'Se connecter' }).click();
+}

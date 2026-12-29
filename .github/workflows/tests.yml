@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+# Un nouveau push annule les tests en cours sur la même branche.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: proga
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    # Les variables de `src/env.ts` sont exigées dès le chargement des modules serveur
+    # (svelte-check, export du contrat, tests) : toutes sont définies, même en factice.
+    # La suite crée et migre elle-même `proga_test` (vitest.global-setup.ts).
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/proga
+      DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/proga_test
+      ORIGIN: http://localhost:5473
+      BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # Même version que celle qui a écrit `bun.lock` (voir aussi le Dockerfile).
+          bun-version: 1.2.22
+      # `prepare` génère aussi le client Prisma (ignoré par git).
+      - run: bun install --frozen-lockfile
+      # Le projet Vitest `client` tourne dans Chromium.
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check
+      - run: bun run lint
+      - run: bun run test
+      # Le contrat OpenAPI versionné doit correspondre aux routes.
+      - run: bun run api:check

@@ -1,0 +1,208 @@
+---
+name: Proga
+description: Un suivi calme de l'entraînement au poids du corps, une étape à la fois.
+colors:
+  brand: 'oklch(0.511 0.086 186.4)'
+  mark: 'light-dark(oklch(0.511 0.086 186.4), oklch(0.97 0.005 95))'
+  canvas: 'light-dark(oklch(0.985 0.004 95), oklch(0.185 0.011 266))'
+  surface: 'light-dark(oklch(0.97 0.005 95), oklch(0.21 0.013 266))'
+  raised: 'light-dark(oklch(1 0 0), oklch(0.24 0.015 266))'
+  inset: 'light-dark(oklch(0.99 0.003 95), oklch(0.2 0.012 266))'
+  hover: 'light-dark(oklch(0.945 0.006 95), oklch(0.26 0.016 266))'
+  line: 'light-dark(oklch(0.91 0.007 95), oklch(0.29 0.015 266))'
+  line-strong: 'light-dark(oklch(0.845 0.009 95), oklch(0.365 0.016 266))'
+  ink: 'light-dark(oklch(0.252 0.018 266), oklch(0.97 0.005 95))'
+  ink-2: 'light-dark(oklch(0.44 0.016 266), oklch(0.8 0.008 95))'
+  ink-3: 'light-dark(oklch(0.52 0.016 266), oklch(0.67 0.01 95))'
+  accent: 'oklch(0.511 0.086 186.4)'
+  accent-hover: 'light-dark(oklch(0.46 0.078 186), oklch(0.55 0.092 186))'
+  on-accent: 'oklch(0.995 0.002 95)'
+  accent-text: 'light-dark(oklch(0.47 0.078 186), oklch(0.8 0.1 182))'
+  accent-soft: 'light-dark(oklch(0.95 0.025 186), oklch(0.27 0.04 186))'
+  warn: 'light-dark(oklch(0.5 0.11 70), oklch(0.83 0.12 82))'
+  warn-soft: 'light-dark(oklch(0.97 0.035 88), oklch(0.255 0.04 78))'
+  danger: 'light-dark(oklch(0.52 0.2 25), oklch(0.73 0.16 25))'
+  danger-soft: 'light-dark(oklch(0.962 0.024 25), oklch(0.255 0.05 25))'
+  focus: 'light-dark(oklch(0.53 0.09 186), oklch(0.74 0.11 184))'
+  selection: 'light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186))'
+  scrim: 'light-dark(oklch(0.2 0.01 265 / 0.32), oklch(0 0 0 / 0.6))'
+  level-0: 'light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266))'
+  level-1: 'light-dark(oklch(0.72 0.012 266), oklch(0.52 0.012 266))'
+  level-2: 'light-dark(oklch(0.52 0.016 266), oklch(0.72 0.009 95))'
+  level-3: 'light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95))'
+typography:
+  display:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '2.125rem'
+    fontWeight: 600
+    lineHeight: '2.5rem'
+    letterSpacing: '-0.025em'
+  display-wide:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '2.625rem'
+    fontWeight: 600
+    lineHeight: '3rem'
+    letterSpacing: '-0.025em'
+  headline:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '1.75rem'
+    fontWeight: 700
+    lineHeight: '2.125rem'
+    letterSpacing: '-0.025em'
+  title:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '1.4375rem'
+    fontWeight: 600
+    lineHeight: '1.875rem'
+    letterSpacing: '-0.025em'
+  title-sm:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '1.1875rem'
+    fontWeight: 600
+    lineHeight: '1.625rem'
+  body:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '1rem'
+    fontWeight: 400
+    lineHeight: '1.5rem'
+  body-sm:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '0.875rem'
+    fontWeight: 400
+    lineHeight: '1.25rem'
+  label:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif"
+    fontSize: '0.75rem'
+    fontWeight: 500
+    lineHeight: '1rem'
+    fontFeature: '"tnum" 1'
+  mono:
+    fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+    fontSize: '0.875rem'
+    lineHeight: '1.25rem'
+rounded:
+  sm: '0.375rem'
+  md: '0.5rem'
+  lg: '0.625rem'
+  xl: '0.875rem'
+  2xl: '1.25rem'
+  full: '9999px'
+spacing:
+  '0.5': '0.125rem'
+  '1': '0.25rem'
+  '1.5': '0.375rem'
+  '2': '0.5rem'
+  '3': '0.75rem'
+  '4': '1rem'
+  '5': '1.25rem'
+  '6': '1.5rem'
+  '8': '2rem'
+  '16': '4rem'
+components:
+  button-primary:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.on-accent}'
+    rounded: '{rounded.lg}'
+    padding: '0 0.875rem'
+    height: '2.5rem'
+  button-primary-hover:
+    backgroundColor: '{colors.accent-hover}'
+  button-primary-lg:
+    backgroundColor: '{colors.accent}'
+    textColor: '{colors.on-accent}'
+    rounded: '{rounded.xl}'
+    padding: '0 1.25rem'
+    height: '3rem'
+  button-secondary:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.lg}'
+    padding: '0 0.875rem'
+    height: '2.5rem'
+  button-secondary-hover:
+    backgroundColor: '{colors.hover}'
+  button-ghost:
+    textColor: '{colors.ink-2}'
+    rounded: '{rounded.lg}'
+    padding: '0 0.875rem'
+    height: '2.5rem'
+  button-ghost-hover:
+    backgroundColor: '{colors.hover}'
+    textColor: '{colors.ink}'
+  button-danger:
+    backgroundColor: '{colors.danger-soft}'
+    textColor: '{colors.danger}'
+    rounded: '{rounded.lg}'
+    padding: '0 0.875rem'
+    height: '2.5rem'
+  text-field:
+    backgroundColor: '{colors.inset}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.lg}'
+    padding: '0 0.75rem'
+    height: '2.75rem'
+  notice-info:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.xl}'
+    padding: '0.75rem 0.875rem'
+  sheet:
+    backgroundColor: '{colors.raised}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.2xl}'
+    padding: '1.25rem'
+  panel:
+    backgroundColor: '{colors.surface}'
+    rounded: '{rounded.2xl}'
+    padding: '1rem'
+---
+
+# Design System: Proga
+
+## Overview
+
+Point de départ provisoire, repris de Poj : le même système calme, au niveau de finition de Linear et de Things 3. Police système, neutres (papier chaud en clair, ardoise en sombre), paliers de surfaces plutôt qu'ombres, filets d'un pixel, et un seul accent teal. Le nom et l'icône sont provisoires aussi.
+
+Le clair et le sombre ont le même soin. Chaque couleur est une paire `light-dark()` conçue côte à côte. Le thème suit le système, et `data-theme="light|dark"` force un thème sur un sous-arbre.
+
+À éviter : le tableau de bord gamifié (trophées, confettis, badges, séries) et la table grise de back-office.
+
+## Colors
+
+- **Accent** (`accent`, `accent-hover`, `accent-text`, `accent-soft`, `on-accent`) : l'action principale, la sélection et ce qui est à faire. `accent-text` pour le texte teal sur fond neutre. Jamais décoratif, jamais un niveau de progression.
+- **États** (`warn`, `danger`, avec `-soft`) : avertissements et actions destructrices. `focus`, `selection` et `scrim` pour l'anneau clavier, le surlignage et le voile d'une feuille.
+- **Neutres :** `canvas` (page), `surface` (panneaux, notices), `raised` (feuilles, bouton secondaire), `inset` (champs), `hover`, `line`, `line-strong` ; `ink`, `ink-2`, `ink-3` pour le texte principal, secondaire et discret, tous au-dessus de 4,5:1.
+- **Progression** (`level-0` à `level-3`) : une rampe d'encre neutre, de rien à beaucoup, pour les courbes et les grilles d'activité.
+- **Marque** (`brand`, `mark`) : réservée au logo.
+
+Toute nouvelle couleur s'écrit en paire dans `src/lib/styles/tokens.css`. La palette par défaut de Tailwind est désactivée : une couleur qui n'est pas un token n'existe pas.
+
+## Typography
+
+Une seule famille, la police système. La hiérarchie vient de la taille, de la graisse (400 à 700) et d'un léger resserrement (`tracking-tight`) au-dessus de 19 px. Tout nombre qui se compare ou se met à jour est en chiffres tabulaires (`tabular-nums`).
+
+## Layout
+
+L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), la même sur tous les écrans, centrée et bordée d'un filet au-delà. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Les écrans s'empilent, avec un retour en haut. La barre d'onglets viendra avec le deuxième onglet : pas d'onglet vide en attendant.
+
+L'arbre défile dans les deux sens et sort de la gouttière (voir la maquette `doc/maquettes/arbre-sport.html`).
+
+La mise en page s'écrit en utilitaires Tailwind 4. Aucune bibliothèque de composants : éléments natifs (`<dialog>`, `<button>`) et composants Svelte 5 de `#lib/ui`.
+
+## Elevation & Depth
+
+Plat au repos. Deux ombres seulement : `shadow-raised` (bouton principal) et `shadow-overlay` (feuille modale). Les panneaux, les lignes et les champs restent plats.
+
+## Shapes
+
+Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour les boutons moyens et les champs, `xl` pour les grands boutons et les notices, `2xl` pour les panneaux et la feuille. Icônes au trait de 1,75 sur une grille de 24.
+
+## Components
+
+- **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
+- **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
+- **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
+- **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Réservée aux confirmations et aux choix qui protègent une action.
+- **Notice :** `info`, `warn`, `danger`, sans bordure.
+
+Mouvement : 150 à 220 ms, ease-out, pour les changements d'état seulement ; `prefers-reduced-motion` est respecté.

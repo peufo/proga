@@ -1,0 +1,81 @@
+# `db` : Postgres de dev (`bun run db:start`), qui héberge aussi les bases `proga_test` et
+# `proga_sandbox`, et leurs variantes `proga_*_wt_<slug>` pour chaque worktree. Le profil
+# `prod` lance en plus l'image de production sur sa propre base
+# `proga` (`bun run stack:up`, puis http://localhost:3100 ; `bun run stack:stop`).
+# Pas de `docker compose down` : il arrêterait aussi `db`.
+
+# Nom fixe : sans lui, Compose nommerait le projet d'après le dossier, et un worktree
+# (`.claude/worktrees/<nom>`) créerait ses propres conteneurs et son propre volume.
+name: proga
+
+services:
+  db:
+    image: postgres
+    restart: always
+    ports:
+      - 5434:5432
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: local
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # `up --wait db` (`dev`, `sandbox`, `db:start`) attend que Postgres accepte les connexions.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -q -U root -d local']
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  # Crée la base `proga` si elle manque. Un script de `docker-entrypoint-initdb.d` ne
+  # s'exécuterait que sur un volume neuf.
+  db-init:
+    image: postgres
+    profiles: [prod]
+    depends_on: [db]
+    environment:
+      PGHOST: db
+      PGUSER: root
+      PGPASSWORD: mysecretpassword
+      PGDATABASE: postgres
+    command:
+      - sh
+      - -c
+      - |
+        until pg_isready -q; do sleep 1; done
+        psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'proga'" | grep -q 1 \
+          || psql -c 'CREATE DATABASE proga'
+
+  app:
+    build:
+      context: .
+      # Sha affiché par l'image, exporté par `bun run stack:up` (`.git` est exclu du contexte).
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-local}
+    profiles: [prod]
+    ports:
+      # Port de `proxy`, qui partage le réseau de `app`.
+      - 3100:3100
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://root:mysecretpassword@db:5432/proga
+      ORIGIN: http://localhost:3100
+      PORT: 3101
+      # adapter-node suppose HTTPS faute de cet en-tête : sans lui, l'URL des requêtes
+      # ne correspondrait pas à `ORIGIN` (403 sur les formulaires, 404 sur /api/auth).
+      PROTOCOL_HEADER: x-forwarded-proto
+    depends_on:
+      db-init:
+        # `start` lance `prisma migrate deploy` immédiatement : la base doit exister.
+        condition: service_completed_successfully
+
+  # Tient le rôle du proxy de production, en HTTP. Il partage le réseau de `app` : l'app
+  # joint ainsi sa propre `ORIGIN` en passant par lui, comme en prod.
+  proxy:
+    image: caddy:2.11.2-alpine
+    profiles: [prod]
+    network_mode: service:app
+    command: caddy reverse-proxy --from :3100 --to localhost:3101
+
+volumes:
+  pgdata:

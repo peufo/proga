@@ -1,0 +1,26 @@
+{
+	"name": "proga",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"apps/web"
+	],
+	"scripts": {
+		"dev": "docker compose up -d --wait db && bun --filter @proga/web dev",
+		"build": "bun --filter @proga/web build",
+		"check": "bun --filter @proga/web check",
+		"lint": "bun --filter @proga/web lint",
+		"test": "bun --filter @proga/web test:unit --run",
+		"db:start": "docker compose up -d --wait db",
+		"db:migrate": "bun --filter @proga/web db:migrate",
+		"stack:up": "BUILD_COMMIT=$(git rev-parse --short HEAD) docker compose --profile prod up -d --build",
+		"stack:stop": "docker compose stop app proxy",
+		"sandbox": "docker compose up -d --wait db && bun --filter @proga/web sandbox",
+		"sandbox:reset": "bun --filter @proga/web sandbox:reset",
+		"sandbox:seed": "bun --filter @proga/web sandbox:seed",
+		"worktree:setup": "bun --filter @proga/web worktree:setup",
+		"worktree:prune": "bun --filter @proga/web worktree:prune",
+		"api:export": "bun --filter @proga/web api:export",
+		"api:check": "bun --filter @proga/web api:check"
+	}
+}
