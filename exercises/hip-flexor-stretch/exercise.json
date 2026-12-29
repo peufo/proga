@@ -3,6 +3,7 @@
 	"domain": "mobility",
 	"secondaryDomains": [],
 	"measure": "seconds",
+	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche"],
 	"cues": [
 		"Un genou au sol, l’autre pied devant, les deux genoux à angle droit",

@@ -59,6 +59,8 @@ export const exerciseSchema = z
 		domain: z.enum(DOMAINS),
 		secondaryDomains: unique(z.enum(DOMAINS)),
 		measure: z.enum(MEASURES),
+		/** Fait d'un côté puis de l'autre : une série couvre les deux et vaut le plus faible. */
+		oneSided: z.literal(true).optional(),
 		muscles: z.array(text).min(1),
 		cues: z.array(text).min(1),
 		sources,

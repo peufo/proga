@@ -3,6 +3,7 @@
 	"domain": "core",
 	"secondaryDomains": ["mobility"],
 	"measure": "reps",
+	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche", "abdominaux"],
 	"cues": [
 		"Dos droit, jambes tendues, mains au sol à côté des cuisses",

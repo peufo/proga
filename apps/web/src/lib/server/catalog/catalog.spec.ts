@@ -42,7 +42,7 @@ const stepProblems = (changes: Record<string, unknown>) =>
 describe('buildCatalog', () => {
 	it('indexes a valid bank and tree by id', () => {
 		const catalog = buildCatalog(
-			{ 'l-sit': exercise, 'push-up': { ...exercise, retired: true } },
+			{ 'l-sit': exercise, 'push-up': { ...exercise, retired: true, oneSided: true } },
 			{
 				steps: [
 					step('a'),
@@ -59,7 +59,11 @@ describe('buildCatalog', () => {
 			id: 'l-sit',
 			movementUrl: '/movement.json'
 		});
-		expect(catalog.exercises.get('push-up')).toMatchObject({ retired: true, movementUrl: null });
+		expect(catalog.exercises.get('push-up')).toMatchObject({
+			retired: true,
+			oneSided: true,
+			movementUrl: null
+		});
 		expect(catalog.steps.get('c')?.requires).toEqual(['a', 'b']);
 		expect(startingSteps(catalog).map(({ id }) => id)).toEqual(['a', 'd']);
 	});
@@ -78,7 +82,8 @@ describe('buildCatalog', () => {
 		['neither source nor estimate', { sources: [] }, 'sources'],
 		['no source and an incomplete estimate', { sources: [], estimated: ['cues'] }, 'sources'],
 		['an unknown estimated field', { estimated: ['muscle'] }, 'estimated.0'],
-		['retired set to false', { retired: false }, 'retired']
+		['retired set to false', { retired: false }, 'retired'],
+		['one side set to false', { oneSided: false }, 'oneSided']
 	])('refuses an exercise with %s', (_, changes, field) => {
 		expect(exerciseProblems(changes)).toEqual([
 			expect.stringContaining(`exercises/l-sit/exercise.json : ${field} : `)

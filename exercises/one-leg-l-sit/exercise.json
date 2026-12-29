@@ -3,6 +3,7 @@
 	"domain": "core",
 	"secondaryDomains": ["push"],
 	"measure": "seconds",
+	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "quadriceps", "triceps"],
 	"cues": [
 		"Mains sur des cales ou des barres basses stables",
