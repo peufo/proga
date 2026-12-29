@@ -4,25 +4,14 @@
 	import ExerciseAnimation from '#lib/components/animation/ExerciseAnimation.svelte';
 	import type { Movement } from '#lib/components/animation/movement.js';
 	import Button from '#lib/ui/Button.svelte';
-	import handstand from './handstand.json';
-	import lsit from './lsit.json';
-	import pushup from './pushup.json';
+	import handstand from '../../../../../../exercises/handstand/movement.json';
+	import lsit from '../../../../../../exercises/l-sit/movement.json';
+	import pushup from '../../../../../../exercises/push-up/movement.json';
 
-	// Page d'essai, en attendant l'écran Exercices. Les mouvements sont des copies de
-	// animation/movements/, à remplacer par la banque d'exercices.
+	// Page d'essai, en attendant l'écran Exercices.
 	type Exercise = { label: string; movement: Movement };
 
-	const first: Exercise = {
-		label: 'L-sit',
-		movement: {
-			...lsit,
-			// Les cales de `animation/poses.py`.
-			blocks: [
-				{ position: [0.05, 0.25, 0.1], size: [0.3, 0.15, 0.2] },
-				{ position: [0.05, -0.25, 0.1], size: [0.3, 0.15, 0.2] }
-			]
-		}
-	};
+	const first: Exercise = { label: 'L-sit', movement: lsit };
 	const exercises: Exercise[] = [
 		first,
 		{ label: 'Pompe', movement: pushup },

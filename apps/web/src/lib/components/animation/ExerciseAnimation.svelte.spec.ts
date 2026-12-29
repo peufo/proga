@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import pushup from '../../../routes/(app)/animations/pushup.json';
+import pushup from '../../../../../../exercises/push-up/movement.json';
 import ExerciseAnimation from './ExerciseAnimation.svelte';
 
 describe('ExerciseAnimation', () => {

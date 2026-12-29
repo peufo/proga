@@ -1,6 +1,6 @@
 # Licence et crédits de l'avatar
 
-L'avatar (`avatar.blend`, `avatar.glb`) et les mouvements sont dérivés d'Écorché et diffusés sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
+L'avatar (`avatar.blend`, `avatar.glb`) et les mouvements (`exercises/*/movement.json`) sont dérivés d'Écorché et diffusés sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
 
 > Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0. Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
 

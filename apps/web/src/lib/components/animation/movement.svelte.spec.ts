@@ -1,8 +1,8 @@
 import { AnimationMixer, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import handstand from '../../../routes/(app)/animations/handstand.json';
-import lsit from '../../../routes/(app)/animations/lsit.json';
-import pushup from '../../../routes/(app)/animations/pushup.json';
+import handstand from '../../../../../../exercises/handstand/movement.json';
+import lsit from '../../../../../../exercises/l-sit/movement.json';
+import pushup from '../../../../../../exercises/push-up/movement.json';
 import { findBone, toClip } from './movement.js';
 import { loadAvatar } from './player.js';
 
