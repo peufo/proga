@@ -1,5 +1,13 @@
+<script lang="ts" module>
+	/** Ce que la page lit d'un envoi en cours. */
+	export interface SentForm {
+		submit: () => Promise<boolean>;
+		fields: { allIssues: () => { message: string }[] | undefined };
+	}
+</script>
+
 <script lang="ts">
-	import FormIssues from '#lib/components/form/FormIssues.svelte';
+	import type { Snippet } from 'svelte';
 	import SubmitButton from '#lib/components/form/SubmitButton.svelte';
 	import { STATUS_LABELS, stepLabel } from '#lib/components/tree/labels.js';
 	import { formatDay } from '#lib/format/dates.js';
@@ -7,19 +15,29 @@
 	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import Notice from '#lib/ui/Notice.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { chooseGoal, declareStep, retractStep } from './tree.remote';
 
-	// Une étape de l'arbre : ce qu'elle demande, où on en est, et ce qu'on peut y changer. Ouverte
-	// dès son montage, elle se ferme après un envoi réussi. `step` et `tree` sont ceux du moment de
-	// l'ouverture : le contenu ne change pas pendant la fermeture.
-	type Props = { step: TreeStep; tree: TreeView };
+	// Une étape de l'arbre : ce qu'elle demande, où on en est, et ce qu'on peut y changer. `step` et
+	// `tree` sont ceux du moment de l'ouverture : le contenu ne change pas pendant la fermeture.
+	// La page suit les envois (`onsend`) : une réponse peut arriver après la fermeture. `notice` dit
+	// ceux qui ont échoué.
+	type Props = {
+		open: boolean;
+		step: TreeStep;
+		tree: TreeView;
+		onsend: (action: string, form: SentForm) => Promise<void>;
+		notice: Snippet;
+	};
 
-	let { step, tree }: Props = $props();
+	let { open = $bindable(), step, tree, onsend, notice }: Props = $props();
 
-	let open = $state(true);
-	let failed = $state(false);
+	const effectId = $props.id();
+
+	// Instances créées hors de `pending` : Svelte ne suit pas un état né dans le `$derived` qui le lit.
+	const forms = $derived([chooseGoal, declareStep, retractStep].map((form) => form.for(step.id)));
+	// Une seule action à la fois sur l'étape.
+	const pending = $derived(forms.some((form) => form.pending > 0));
 
 	const isGoal = $derived(step.id === tree.goalId);
 	const value = (amount: number) => formatValue(amount, step.measure);
@@ -41,18 +59,6 @@
 		if (step.wouldLose.length === 0) return 'Elle ne sera plus franchie.';
 		return `Elle ne sera plus franchie, ni ${quote(step.wouldLose)}.`;
 	});
-
-	// Sans réseau, `submit` lève une erreur : la feuille le dit. Un échec la rouvre si elle a été
-	// fermée entre-temps.
-	async function send({ submit }: { submit: () => Promise<boolean> }) {
-		failed = false;
-		try {
-			open = !(await submit());
-		} catch {
-			failed = true;
-			open = true;
-		}
-	}
 </script>
 
 {#snippet action(
@@ -62,10 +68,18 @@
 	effect?: string
 )}
 	{@const form = remote.for(step.id)}
-	<form {...form.enhance(send)} class="flex flex-col gap-1.5">
-		<FormIssues issues={form.fields.allIssues()} />
-		<SubmitButton remote={form} {variant} size="lg" block>{label}</SubmitButton>
-		{#if effect}<p class="text-sm text-ink-2">{effect}</p>{/if}
+	<form {...form.enhance((sent) => onsend(label, sent))} class="flex flex-col gap-1.5">
+		<SubmitButton
+			remote={form}
+			{variant}
+			size="lg"
+			block
+			disabled={pending}
+			aria-describedby={effect ? effectId : undefined}
+		>
+			{label}
+		</SubmitButton>
+		{#if effect}<p id={effectId} class="text-sm text-ink-2">{effect}</p>{/if}
 	</form>
 {/snippet}
 
@@ -98,9 +112,7 @@
 	</div>
 
 	<div class="flex flex-col gap-3">
-		{#if failed}
-			<Notice tone="danger">L’envoi n’a pas abouti. Vérifie ta connexion, puis réessaie.</Notice>
-		{/if}
+		{@render notice()}
 		{#if step.status !== 'passed'}
 			{#if !isGoal}{@render action(chooseGoal, 'Viser cette étape', 'primary')}{/if}
 			{@render action(

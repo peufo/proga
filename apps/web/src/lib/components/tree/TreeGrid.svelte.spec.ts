@@ -98,14 +98,19 @@ describe('TreeGrid', () => {
 			steps,
 			links: [],
 			goalId: null,
-			focusId: 'Étape 11.'
+			focusId: null
 		});
-		await expect.element(page.getByRole('button', { name: /^Étape 11\./ })).toBeInViewport();
 
-		const first = page.getByRole('button', { name: /^Étape 0\./ }).element();
-		assert.instanceOf(first, HTMLElement);
-		first.focus();
-		const { card, grid } = boxes(/^Étape 0\./);
-		expect(card.top - grid.top).toBeGreaterThan(28);
+		// L'étape 5 commence 10 px sous le haut de la grille : dans son cadre, mais sous les niveaux.
+		const card = page.getByRole('button', { name: /^Étape 5\./ }).element();
+		const scroller = card.closest('.overflow-auto');
+		assert.instanceOf(card, HTMLElement);
+		assert.exists(scroller);
+		const offset = () => card.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+		scroller.scrollTop += offset() - 10;
+		expect(offset()).toBeCloseTo(10, 0);
+
+		card.focus();
+		expect(offset()).toBeGreaterThan(28);
 	});
 });

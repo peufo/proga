@@ -82,26 +82,83 @@ test('keeps the sheet open and says so when the network is down', async ({ page,
 	await step(page, lsit10).click();
 	await context.setOffline(true);
 	await sheet(page).getByRole('button', { name: 'Viser cette étape' }).click();
-	await expect(sheet(page).getByText('L’envoi n’a pas abouti.')).toBeVisible();
+	await expect(sheet(page).getByText('L’envoi n’a pas abouti. Réessaie.')).toBeVisible();
 	await expect(page.getByText(/^Objectif\s: L‑sit \(30\ss\)$/)).toBeVisible();
 
-	// Le réseau revient : le même bouton suffit.
+	// La feuille fermée, la page le dit à son tour.
+	await sheet(page).getByRole('button', { name: 'Fermer' }).click();
+	await expect(sheet(page)).toBeHidden();
+	await expect(page.getByRole('alert')).toContainText('L’envoi n’a pas abouti. Réessaie.');
+	await step(page, lsit10).click();
+
+	// Le réseau revient : le même bouton suffit, et l'échec disparaît.
 	await context.setOffline(false);
 	await sheet(page).getByRole('button', { name: 'Viser cette étape' }).click();
 	await expect(sheet(page)).toBeHidden();
+	await expect(page.getByRole('alert')).toHaveCount(0);
 	await act(page, lsit30, 'Viser cette étape');
 });
 
-test('comes back with the error when it was closed before the answer', async ({ page }) => {
-	await step(page, lsit10).click();
+/** Retient les envois jusqu'à l'appel de la fonction rendue, qui les fait échouer. */
+async function holdThenFail(page: Page) {
+	let release = () => {};
+	const released = new Promise<void>((done) => (release = done));
 	await page.route('**/remote/**', async (route) => {
-		await new Promise((done) => setTimeout(done, 800));
+		await released;
 		await route.abort();
 	});
+	return release;
+}
+
+test('tells a failure while the sheet shows another step', async ({ page }) => {
+	const fail = await holdThenFail(page);
+	await step(page, lsit10).click();
 	await sheet(page).getByRole('button', { name: 'Viser cette étape' }).click();
 	await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 	await expect(sheet(page)).toBeHidden();
-	await expect(sheet(page).getByText('L’envoi n’a pas abouti.')).toBeVisible();
+
+	await step(page, oneLeg).click();
+	await expect(sheet(page).getByRole('button', { name: 'Viser cette étape' })).toBeEnabled();
+	fail();
+	const failure = /^Viser cette étape\s: L‑sit \(10\ss\)$/;
+	await expect(sheet(page).getByText(failure)).toBeVisible();
+
+	await sheet(page).getByRole('button', { name: 'Fermer' }).click();
+	await expect(sheet(page)).toBeHidden();
+	await expect(page.getByRole('alert').getByText(failure)).toBeVisible();
+	await page.getByRole('button', { name: 'Masquer' }).click();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('allows one action at a time on a step', async ({ page }) => {
+	const fail = await holdThenFail(page);
+	const choose = sheet(page).getByRole('button', { name: 'Viser cette étape' });
+	const declare = sheet(page).getByRole('button', { name: 'Je sais déjà le faire' });
+	await step(page, lsit10).click();
+	await choose.click();
+	await expect(declare).toBeDisabled();
+
+	// Rouverte sur la même étape, la feuille attend toujours la réponse.
+	await sheet(page).getByRole('button', { name: 'Fermer' }).click();
+	await expect(sheet(page)).toBeHidden();
+	await step(page, lsit10).click();
+	await expect(choose).toBeDisabled();
+	await expect(declare).toBeDisabled();
+
+	fail();
+	await expect(sheet(page).getByText('L’envoi n’a pas abouti. Réessaie.')).toBeVisible();
+	await expect(choose).toBeEnabled();
+	await expect(declare).toBeEnabled();
+	await expect(declare).toHaveAccessibleDescription(/^Franchit aussi «/);
+});
+
+test('allows one action at a time, whichever comes first', async ({ page }) => {
+	const fail = await holdThenFail(page);
+	await step(page, lsit10).click();
+	await sheet(page).getByRole('button', { name: 'Je sais déjà le faire' }).click();
+	await expect(sheet(page).getByRole('button', { name: 'Viser cette étape' })).toBeDisabled();
+	fail();
+	await expect(sheet(page).getByText('L’envoi n’a pas abouti. Réessaie.')).toBeVisible();
 });
 
 test('shows a step counted in repetitions', async ({ page }) => {
