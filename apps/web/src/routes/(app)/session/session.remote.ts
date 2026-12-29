@@ -1,0 +1,39 @@
+import { command, getRequestEvent, query } from '$app/server';
+import { ConflictError, NotFoundError, type SessionPlan } from '#lib/server/domain/index.js';
+import { ownerOf } from '#lib/server/web/guards.js';
+import { results, sessions } from '#lib/server/web/services.js';
+import { sessionResultSchema } from '#lib/server/web/schemas/results.js';
+
+export type SaveOutcome =
+	| { status: 'saved'; plan: SessionPlan }
+	/** Connexion expirée : à renvoyer une fois reconnecté. */
+	| { status: 'signed-out' }
+	/** Exercice retiré, ou résultat supprimé : renvoyer ne changera rien. */
+	| { status: 'refused' };
+
+/**
+ * Enregistre les séries d'un exercice et rend ce qui reste à faire. Une `command` plutôt qu'un
+ * `form` : l'envoi part tout seul après la dernière série, sans champ ni bouton d'envoi.
+ */
+export const saveResult = command(
+	sessionResultSchema,
+	async ({ session, ...input }): Promise<SaveOutcome> => {
+		// Pas de `ownerOf` : une `command` ne peut pas rediriger vers la connexion.
+		const { user } = getRequestEvent().locals;
+		if (!user) return { status: 'signed-out' };
+		try {
+			await results.save(user.id, { ...input, session: session ?? undefined });
+		} catch (error) {
+			if (error instanceof NotFoundError || error instanceof ConflictError) {
+				return { status: 'refused' };
+			}
+			throw error;
+		}
+		return { status: 'saved', plan: await sessions.plan(user.id) };
+	}
+);
+
+/** La session du jour, relue au retour sur la page. */
+export const readPlan = query((): Promise<SessionPlan> =>
+	sessions.plan(ownerOf(getRequestEvent()))
+);
