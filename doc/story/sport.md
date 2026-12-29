@@ -152,11 +152,11 @@ Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelt
 Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement les choix, que ces fichiers ne peuvent pas expliquer. Tout vient d'avis de coachs : aucune étude trouvée ne teste ces critères.
 
 - **Deux points de départ :** le L-sit talons au sol et la levée de jambe assis, que [FitCraft](https://getfitcraft.com/guides/l-sit) demande avant de tendre une jambe.
-- **Critères en une seule série**, comme décidé plus haut. FitCraft demande trois séries de la même durée, [Antranik](https://antranik.org/l-sit-tutorial/) une minute d'affilée à chaque étape.
+- **Critères en une seule série**, comme décidé plus haut. FitCraft demande trois séries de la même durée, [Antranik](https://antranik.org/l-sit-tutorial/) une minute d'affilée pour passer à l'étape suivante.
   - *L-sit groupé, 20 s :* FitCraft laisse essayer une jambe dès 15 s, [Fitness Volt](https://fitnessvolt.com/l-sit-exercise-guide/) attend 30 s.
   - *Une jambe, 10 s :* Fitness Volt se contente de 5 s, mais nous sautons l'étape « genoux mi-tendus » de FitCraft.
-  - *L-sit, 10, 20 puis 30 s :* 30 s est le seuil d'un L-sit solide chez Fitness Volt et Antranik.
-- **3 séries partout**, contre 4 à 6 chez FitCraft, qui compte trois jours par semaine et déconseille le L-sit quotidien. Nous visons chaque jour, donc moins de séries à la fois.
+  - *L-sit, 10, 20 puis 30 s :* 30 s est le seuil d'un L-sit solide chez Fitness Volt. Antranik, malgré sa minute par étape, dit aussi le L-sit maîtrisé quand on tient souvent 30 s.
+- **3 séries partout**, contre 4 à 6 chez FitCraft (3 au-delà de 20 s), qui compte trois jours par semaine et déconseille le L-sit quotidien. Nous visons chaque jour, donc moins de séries à la fois.
 - **Repos de 60 à 120 s**, d'après FitCraft. [Steven Low](https://stevenlow.org/the-fundamentals-of-bodyweight-strength-training/) conseille 3 à 7 minutes pour la force : trop long pour une session quotidienne.
 - **Difficultés estimées**, toutes.
 - **Étapes écartées**, pour rester court : un pied levé à la fois, genoux mi-tendus, L-sit mains à plat au sol.
