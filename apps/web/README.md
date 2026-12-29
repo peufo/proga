@@ -88,7 +88,7 @@ bun run dev
 | `bun run api:export`                          | exporte le contrat OpenAPI vers `packages/api-contract/openapi.json`      |
 | `bun run api:check`                           | échoue si le contrat versionné n'est plus à jour (à lancer en CI)         |
 
-> **`auth:schema`** réécrit les modèles d'auth avec les conventions de Better Auth (camelCase, `gen_random_uuid()`). Après l'avoir lancé, il faut remettre les `@map` / `@@map` en snake_case et `@default(uuid(7))` (voir le diff), puis lancer `db:migrate`.
+> **`auth:schema`** réécrit les modèles d'auth avec les conventions de Better Auth (camelCase, `gen_random_uuid()`). Après l'avoir lancé, il faut remettre les `@map` / `@@map` en snake_case et `@default(uuid(7))`, ainsi que les relations de `User` vers les modèles métier (voir le diff), puis lancer `db:migrate`.
 
 Les tests du domaine tournent contre une vraie base PostgreSQL (`DATABASE_URL_TEST`) : la base est créée si besoin et les migrations y sont appliquées automatiquement (`vitest.global-setup.ts`). Chaque spec obtient son client par `useTestDatabase()` (`src/lib/server/testing/db.ts`), qui vide toutes les tables avant chaque test.
 
@@ -97,7 +97,7 @@ Les tests du domaine tournent contre une vraie base PostgreSQL (`DATABASE_URL_TE
 `bun run sandbox` lance l'app sur [localhost:5474](http://localhost:5474) avec une base dédiée, `proga_sandbox` (`DATABASE_URL_SANDBOX`), recréée à chaque lancement. La base de dev et le `.env` ne sont pas touchés.
 
 - Compte : `sandbox@proga.local` / `sandbox-proga`.
-- Seed (`src/lib/server/testing/seed.ts`) : ce compte seulement, pour l'instant.
+- Seed (`src/lib/server/testing/seed.ts`) : ce compte, trois semaines de résultats finissant hier, et un objectif.
 - Garde-fou : la remise à zéro et la seed refusent toute base autre que `proga_sandbox` ou `proga_test` (et leurs variantes de worktree `_wt_<slug>`), ainsi que `DATABASE_URL`.
 
 ## API
