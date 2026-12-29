@@ -210,7 +210,7 @@ print('SURFACE', {n: int((LAB == i).sum()) for i, n in enumerate(NAMES) if n.end
 bpy.ops.mesh.primitive_plane_add(size=300); bpy.context.object.data.materials.append(FLOOR)
 if NAME == 'lsit':
     for g in (1, -1):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(.05, g * .25, BLOCK / 2)); o = bpy.context.object
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(.05, g * .25, BLOCK / 2)); o = bpy.context.object; o.name = 'block'      # export.py les reconnaît à ce nom
         o.scale = (.30, .15, BLOCK); o.data.materials.append(BLOCK_MAT)
 HX = POSE(0)[1]['hand.L'].x
 VIEW = {'pushup': [((.85, 0, .36), (2.6, 4.2, 1.64), 2.1), ((.85, 0, .22), (4.6, 2.2, .5), 1.6)],

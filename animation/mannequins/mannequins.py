@@ -1,7 +1,7 @@
 """Mannequins articulés : un corps en pièces rigides, une par os, posé avec les fichiers de mouvement.
 blender -b ../avatar.blend -P mannequins.py -- <variante> <dossier images> [t,pushup,lsit,handstand]
 Repère de modelage : corps en T, x vers sa gauche, -y vers l'avant, z vers le haut. Mètres."""
-import bpy, sys, os, json, math, tempfile
+import bpy, sys, os, json, math, glob, tempfile
 import numpy as np, openvdb as vdb
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
 a = sys.argv[sys.argv.index('--') + 1:]; KIND, OUT = a[0], a[1]; WHAT = (a[2] if len(a) > 2 else 't,pushup,lsit,handstand').split(',')
@@ -20,7 +20,7 @@ nm = json.loads(str(Z['names'])); mq = Z['co'][Z['lab'] == nm.index('hand.L')] -
 print('PAUME', PALM, 'SEMELLE', SOLE)
 KEYT = {'pushup': 2.05, 'lsit': 4.0, 'handstand': 0}
 def motion(kind):
-    D = json.load(open(os.path.join(ROOT, f'movements/{kind}.json'))); sys.path.insert(0, os.path.join(ROOT, 'movements')); import check
+    D = next(d for d in (json.load(open(f)) for f in glob.glob(os.path.join(ROOT, '../exercises/*/movement.json'))) if d['name'] == kind); sys.path.insert(0, os.path.join(ROOT, 'movements')); import check
     if e := check.check(D): print('REFUSÉ', kind, *e, sep='\n   - '); sys.stdout.flush(); os._exit(1)
     i = round(KEYT[kind] * D['fps'])
     for n, r in zip(D['bones'], D['rotations'][i]):

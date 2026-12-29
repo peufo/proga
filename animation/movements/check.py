@@ -1,8 +1,8 @@
 """Contrôle anatomique des mouvements : chaque articulation, à chaque image.
-python3 check.py [pushup.json ...] | --self-test   (code de sortie 1 si un mouvement est refusé)
+python3 check.py [movement.json ...] | --self-test   (tous ceux de exercises/ par défaut ; code de sortie 1 si un mouvement est refusé, ou s'il n'y en a aucun)
 Limites larges : elles refusent l'impossible, elles ne jugent pas la technique. Valeurs provisoires, à sourcer."""
 import json, math, os, sys, glob, copy
-HERE = os.path.dirname(os.path.abspath(__file__)); SK = json.load(open(HERE + '/skeleton.json')); J, PAR, REST, HANDS = SK['joints'], SK['parents'], SK['rest'], SK['hands']
+HERE = os.path.dirname(os.path.abspath(__file__)); EXERCISES = os.path.join(HERE, '..', '..', 'exercises'); SK = json.load(open(HERE + '/skeleton.json')); J, PAR, REST, HANDS = SK['joints'], SK['parents'], SK['rest'], SK['hands']
 
 def mul(a, b): w, x, y, z = a; W, X, Y, Z = b; return (w*W - x*X - y*Y - z*Z, w*X + x*W + y*Z - z*Y, w*Y - x*Z + y*W + z*X, w*Z + x*Y - y*X + z*W)
 inv = lambda q: (q[0], -q[1], -q[2], -q[3])
@@ -79,7 +79,7 @@ def check(D, details=False):
     return err
 def self_test():
     """Casse volontairement un mouvement : chaque défaut doit être refusé pour la bonne raison, et l'original accepté."""
-    base = json.load(open(HERE + '/pushup.json')); ok = not check(base); print('  accepté  mouvement d’origine' if ok else '  REFUSÉ   mouvement d’origine')
+    base = json.load(open(EXERCISES + '/push-up/movement.json')); ok = not check(base); print('  accepté  mouvement d’origine' if ok else '  REFUSÉ   mouvement d’origine')
     X, Z = (1, 0, 0), (0, 0, 1)
     cases = [('pied trop plié', 'foot.L', 90, X, 'cheville'), ('pied trop relevé', 'foot.L', -60, X, 'cheville'), ('pied tourné vers l’arrière', 'foot.R', 180, Z, 'cheville'), ('genou à l’envers', 'tib.R', -30, X, 'genou'), ('genou de travers', 'tib.L', 30, (0, 1, 0), 'genou'),
            ('coude à l’envers', 'fore.L', None, X, 'coude'), ('tête à l’envers', 'head', 90, X, 'tête'), ('cuisse derrière le dos', 'fem.L', 60, X, 'hanche'), ('main retournée', 'hand.R', 180, HANDS['fingers.R'], 'poignet'), ('avant-bras trop tordu', 'wrist.L', 60, sub(J['hand.L'], J['fore.L']), 'avant-bras'), ('buste cassé en arrière', 'lumbar', -60, X, 'lombaires')]
@@ -96,7 +96,8 @@ def self_test():
 if __name__ == '__main__':
     a = sys.argv[1:]
     if '--self-test' in a: sys.exit(not self_test())
-    passed = True
-    for f in [x for x in a if x[0] != '-'] or [x for x in sorted(glob.glob(HERE + '/*.json')) if not x.endswith('skeleton.json')]:
+    files = [x for x in a if x[0] != '-'] or sorted(glob.glob(EXERCISES + '/*/movement.json')); passed = bool(files)
+    if not files: print('REFUSÉ  aucun mouvement dans exercises/')
+    for f in files:
         D = json.load(open(f)); e = check(D, '-v' in a); passed &= not e; print(('OK      ' if not e else 'REFUSÉ  ') + D['name']); [print('   -', x) for x in e[:12]]; len(e) > 12 and print(f'   … {len(e) - 12} autres')
     sys.exit(not passed)

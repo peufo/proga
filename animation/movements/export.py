@@ -2,6 +2,7 @@
 import bpy,sys,os
 kind,out=sys.argv[-2:]
 B=bpy.data.objects['body'];A=bpy.data.objects['skeleton']
+r4=lambda v:[round(float(x),4) for x in v];blocks=[dict(position=r4(o.location),size=r4(o.dimensions)) for o in bpy.data.objects if o.name.split('.')[0]=='block']      # cales sous les mains
 for o in list(bpy.data.objects):
     if o not in(B,A):bpy.data.objects.remove(o)
 for m in [m for m in B.modifiers]:B.modifiers.remove(m)
@@ -24,7 +25,9 @@ else:
         loc=max(loc,max(b.location.length for b in A.pose.bones if b.name!='pelvis'))
     print('MVT',kind,len(q),'images; decalage max hors bassin mm',loc*1000)
     q=np.array(q);st=np.arange(0,len(q),2)   # une image sur deux : 12 par seconde
-    json.dump(dict(name=kind,fps=12,bones=names,pelvis=np.round(np.array(root)[st],4).tolist(),rotations=np.round(q[st],4).tolist()),open(out,'w'),separators=(',',':'))
+    D=dict(name=kind,fps=12,bones=names,pelvis=np.round(np.array(root)[st],4).tolist(),rotations=np.round(q[st],4).tolist())
+    if blocks:D['blocks']=blocks
+    json.dump(D,open(out,'w'),separators=(',',':'))
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import check      # un mouvement impossible n'est pas livré
     e=check.check(json.load(open(out)))
     if e:os.replace(out,out+'.rejected');print('REFUSÉ',*e,sep='\n   - ');sys.stdout.flush();os._exit(1)

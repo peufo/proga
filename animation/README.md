@@ -7,7 +7,7 @@ avatar.blend           corps articulé, source de tout le reste (squelette commu
 avatar.glb             le même, allégé (16 000 triangles)
 avatar.py              fabrique avatar.blend depuis Écorché
 poses.py               les mouvements : pushup, lsit, handstand
-movements/             un JSON par mouvement (position du bassin, rotation des os, 12 images/s)
+movements/             les outils des mouvements ; les fichiers sont dans ../exercises/<id>/movement.json
   export.py            écrit ces fichiers, et refuse un mouvement impossible
   check.py             contrôle anatomique
   skeleton.json        os au repos, lu par check.py (écrit par skeleton.py)
@@ -22,7 +22,7 @@ Depuis `animation/` :
 ```sh
 # Un mouvement : poses.py écrit avatar-<nom>.blend (ignoré par git), export.py en tire le JSON
 blender -b --factory-startup avatar.blend -P poses.py -- lsit /tmp all 1:0
-blender -b avatar-lsit.blend -P movements/export.py -- lsit movements/lsit.json
+blender -b avatar-lsit.blend -P movements/export.py -- lsit ../exercises/l-sit/movement.json
 
 # Le contrôle (code de sortie 1 si un mouvement est refusé), et son propre test
 python3 movements/check.py
@@ -33,6 +33,8 @@ blender -b avatar.blend -P mannequins/mannequins.py -- classic mannequins t,push
 ```
 
 Un nouveau mouvement déclare ses appuis au sol dans `SUPPORTS` (`movements/check.py`), sinon il est refusé. Tous les avatars gardent les mêmes proportions : c'est ce qui permet à un mouvement de servir à tous.
+
+Un fichier de mouvement contient la position du bassin et la rotation des os (12 images/s) et, au besoin, les cales sous les mains (`blocks` : centre et taille, en mètres, Z vers le haut). `export.py` les reconnaît à leur nom dans la scène, `block`. Le champ `name` est le nom du mouvement dans `poses.py`, pas l'identifiant de l'exercice.
 
 ## Refaire l'avatar
 
