@@ -3,12 +3,25 @@
 	"domain": "balance",
 	"secondaryDomains": ["push"],
 	"measure": "seconds",
-	"muscles": ["deltoïdes", "trapèze supérieur", "triceps", "dentelé"],
+	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
 	"cues": [
 		"Bras tendus, pousser le sol",
 		"Épaules vers les oreilles",
-		"Côtes rentrées, fessiers serrés"
+		"Fessiers et abdominaux serrés, sans cambrer",
+		"Corriger l’équilibre avec les doigts",
+		"Pour sortir : plier les bras, rentrer le menton et rouler. Apprendre d’abord la roulade au sol",
+		"Sans roulade sûre, s’aider d’un mur",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
 	],
-	"sources": [],
-	"estimated": ["muscles", "cues"]
+	"sources": [
+		{
+			"title": "Steven Low, The Handstand (extrait d’Overcoming Gravity)",
+			"url": "https://www.artofmanliness.com/strength/fitness/build-ability-full-handstand/"
+		},
+		{
+			"title": "Revue sur l’équilibre en handstand (muscles : deux études)",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12745452/"
+		}
+	],
+	"estimated": ["cues"]
 }

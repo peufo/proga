@@ -5,10 +5,21 @@
 	"measure": "seconds",
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "triceps"],
 	"cues": [
+		"Mains sur des cales ou des barres basses stables",
 		"Coudes verrouillés",
 		"Épaules basses, loin des oreilles",
-		"Genoux remontés vers la poitrine"
+		"Pieds décollés, genoux remontés vers la poitrine",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
 	],
-	"sources": [],
-	"estimated": ["muscles", "cues"]
+	"sources": [
+		{
+			"title": "FitCraft, L Sit",
+			"url": "https://getfitcraft.com/guides/l-sit"
+		},
+		{
+			"title": "Fitness Volt, L-Sit",
+			"url": "https://fitnessvolt.com/l-sit-exercise-guide/"
+		}
+	],
+	"estimated": ["muscles"]
 }

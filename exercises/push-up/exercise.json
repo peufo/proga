@@ -3,12 +3,18 @@
 	"domain": "push",
 	"secondaryDomains": ["core"],
 	"measure": "reps",
-	"muscles": ["pectoraux", "triceps", "deltoïde antérieur"],
+	"muscles": ["pectoraux", "triceps", "deltoïde antérieur", "dentelé"],
 	"cues": [
 		"Tête, bassin et talons alignés",
-		"Coudes vers l’arrière, à 45° environ",
-		"Omoplates libres : serrées en bas, écartées en haut"
+		"Coudes à 45° environ du corps",
+		"Descendre jusqu’à ce que la poitrine touche presque le sol",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
 	],
-	"sources": [],
-	"estimated": ["muscles", "cues"]
+	"sources": [
+		{
+			"title": "NASM, Push-Up",
+			"url": "https://www.nasm.org/resource-center/exercise-library/push-up"
+		}
+	],
+	"estimated": ["cues"]
 }

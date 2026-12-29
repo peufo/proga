@@ -1,0 +1,31 @@
+{
+	"name": "L-sit, une jambe tendue",
+	"domain": "core",
+	"secondaryDomains": ["push"],
+	"measure": "seconds",
+	"muscles": ["fléchisseurs de hanche", "abdominaux", "quadriceps", "triceps"],
+	"cues": [
+		"Mains sur des cales ou des barres basses stables",
+		"Partir groupé, puis tendre lentement une jambe à l’horizontale",
+		"L’autre genou reste vers la poitrine",
+		"Une série : une jambe, puis l’autre ; noter la plus faible",
+		"Entre les deux jambes, poser les pieds et souffler",
+		"Changer de jambe de départ à chaque série",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "FitCraft, L Sit",
+			"url": "https://getfitcraft.com/guides/l-sit"
+		},
+		{
+			"title": "Fitness Volt, L-Sit",
+			"url": "https://fitnessvolt.com/l-sit-exercise-guide/"
+		},
+		{
+			"title": "CrossFit, Gymnastics Course Seminar Guide (p. 35 du PDF)",
+			"url": "https://assets.crossfit.com/pdfs/seminars/SMERefs/Gymnastics/GymnasticsCourse_SeminarGuide.pdf"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

@@ -1,0 +1,26 @@
+{
+	"name": "Flexion avant assise",
+	"domain": "mobility",
+	"secondaryDomains": [],
+	"measure": "seconds",
+	"muscles": ["ischio-jambiers", "bas du dos"],
+	"cues": [
+		"Plier depuis les hanches, dos droit",
+		"Genoux un peu fléchis si besoin",
+		"Tenir 30 s environ"
+	],
+	"sources": [
+		{
+			"title": "Patient.info, Seated Forward Fold",
+			"url": "https://patient.info/video/seated-forward-fold"
+		},
+		{
+			"title": "Illinois Extension, Forward Fold (version debout)",
+			"url": "https://eat-move-save.extension.illinois.edu/move/exercise/forward-fold"
+		},
+		{
+			"title": "Bandy et al. 1997, durée des étirements (résumé)",
+			"url": "https://pubmed.ncbi.nlm.nih.gov/9327823/"
+		}
+	]
+}

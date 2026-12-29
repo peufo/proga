@@ -1,0 +1,24 @@
+{
+	"name": "Étirement de l’avant de la hanche",
+	"domain": "mobility",
+	"secondaryDomains": [],
+	"measure": "seconds",
+	"muscles": ["fléchisseurs de hanche"],
+	"cues": [
+		"Un genou au sol, l’autre pied devant, les deux genoux à angle droit",
+		"Avancer un peu le bassin, fessier serré, sans cambrer",
+		"Tenir 20 à 30 s",
+		"Une série : un côté, puis l’autre ; noter le plus court"
+	],
+	"sources": [
+		{
+			"title": "Illinois Extension, Hip Flexor Stretch",
+			"url": "https://eat-move-save.extension.illinois.edu/move/exercise/hip-flexor-stretch"
+		},
+		{
+			"title": "Healthline, Couch Stretch (variante, pied arrière surélevé)",
+			"url": "https://www.healthline.com/health/couch-stretch"
+		}
+	],
+	"estimated": ["cues"]
+}

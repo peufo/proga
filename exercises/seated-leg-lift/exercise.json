@@ -1,0 +1,23 @@
+{
+	"name": "Levée de jambe assis",
+	"domain": "core",
+	"secondaryDomains": ["mobility"],
+	"measure": "reps",
+	"muscles": ["fléchisseurs de hanche", "abdominaux"],
+	"cues": [
+		"Dos droit, jambes tendues, mains au sol à côté des cuisses",
+		"Lever un talon de quelques centimètres, marquer un arrêt",
+		"Une série : une jambe, puis l’autre ; noter la plus faible"
+	],
+	"sources": [
+		{
+			"title": "FitCraft, L Sit",
+			"url": "https://getfitcraft.com/guides/l-sit"
+		},
+		{
+			"title": "Gymnastic Bodies, Seated Pike Lift (à deux jambes)",
+			"url": "https://www.gymnasticbodies.com/exercises/seated-pike-lift"
+		}
+	],
+	"estimated": ["cues"]
+}
