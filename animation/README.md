@@ -34,6 +34,8 @@ blender -b avatar.blend -P mannequins/mannequins.py -- classic mannequins t,push
 
 Un nouveau mouvement déclare ses appuis au sol dans `SUPPORTS` (`movements/check.py`), sinon il est refusé. Tous les avatars gardent les mêmes proportions : c'est ce qui permet à un mouvement de servir à tous.
 
+Un mouvement refusé par `export.py` ne remplace pas le fichier existant : il est écrit dans le dossier temporaire du système, et son chemin s'affiche avec les défauts.
+
 Un fichier de mouvement contient la position du bassin et la rotation des os (12 images/s) et, au besoin, les cales sous les mains (`blocks` : centre et taille, en mètres, Z vers le haut). `export.py` les reconnaît à leur nom dans la scène, `block`. Le champ `name` est le nom du mouvement dans `poses.py`, pas l'identifiant de l'exercice.
 
 ## Refaire l'avatar

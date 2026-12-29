@@ -1,5 +1,6 @@
-import { assert, describe, expect, it } from 'vitest';
-import { buildCatalog, CatalogError, startingSteps } from './catalog';
+import { describe, expect, it } from 'vitest';
+import { catalogProblems } from '../testing/catalog';
+import { buildCatalog, startingSteps } from './catalog';
 import { movementSchema } from './schema';
 
 const exercise = {
@@ -23,20 +24,14 @@ function step(id: string, requires: string[] = [], changes: Record<string, unkno
 		rest: 90,
 		increment: 1,
 		sources: [],
-		estimated: ['criterion'],
+		estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest', 'increment'],
 		...changes
 	};
 }
 
 /** Problèmes signalés pour ces fichiers ; échoue s'ils sont acceptés. */
 function problemsOf(exercises: Record<string, unknown>, steps: unknown[]): string[] {
-	try {
-		buildCatalog(exercises, { steps });
-	} catch (error) {
-		assert.instanceOf(error, CatalogError);
-		return error.problems;
-	}
-	return assert.fail('The catalog was accepted');
+	return catalogProblems(() => buildCatalog(exercises, { steps }));
 }
 
 const exerciseProblems = (changes: Record<string, unknown>) =>
@@ -48,7 +43,14 @@ describe('buildCatalog', () => {
 	it('indexes a valid bank and tree by id', () => {
 		const catalog = buildCatalog(
 			{ 'l-sit': exercise, 'push-up': { ...exercise, retired: true } },
-			{ steps: [step('a'), step('b', ['a']), step('c', ['a', 'b']), step('d')] },
+			{
+				steps: [
+					step('a'),
+					step('b', ['a'], { criterion: 11 }),
+					step('c', ['a', 'b'], { criterion: 12 }),
+					step('d')
+				]
+			},
 			{ 'l-sit': '/movement.json' }
 		);
 
@@ -74,6 +76,7 @@ describe('buildCatalog', () => {
 			'sources.0.url'
 		],
 		['neither source nor estimate', { sources: [] }, 'sources'],
+		['no source and an incomplete estimate', { sources: [], estimated: ['cues'] }, 'sources'],
 		['an unknown estimated field', { estimated: ['muscle'] }, 'estimated.0'],
 		['retired set to false', { retired: false }, 'retired']
 	])('refuses an exercise with %s', (_, changes, field) => {
@@ -91,6 +94,11 @@ describe('buildCatalog', () => {
 		['a malformed id', { id: 'L sit' }, 'id'],
 		['the same required step twice', { requires: ['b', 'b'] }, 'requires'],
 		['neither source nor estimate', { estimated: undefined }, 'sources'],
+		[
+			'no source and an incomplete estimate',
+			{ estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest'] },
+			'sources'
+		],
 		['an unknown estimated field', { estimated: ['reps'] }, 'estimated.0']
 	])('refuses a step with %s', (_, changes, field) => {
 		expect(stepProblems(changes)).toEqual([
@@ -133,6 +141,20 @@ describe('buildCatalog', () => {
 			'tree.json : b utilise un exercice inconnu, ghost',
 			'tree.json : c utilise un exercice retiré, old'
 		]);
+	});
+
+	it('refuses a criterion that does not rise along the same exercise', () => {
+		const exercises = { 'l-sit': exercise, tuck: exercise };
+		const middle = step('b', ['a'], { exercise: 'tuck', criterion: 5 });
+
+		expect(problemsOf(exercises, [step('a'), middle, step('c', ['b'])])).toEqual([
+			'tree.json : c demande a, du même exercice : son critère (10) doit dépasser 10'
+		]);
+		expect(
+			buildCatalog(exercises, {
+				steps: [step('a'), middle, step('c', ['b'], { criterion: 11 })]
+			}).steps.size
+		).toBe(3);
 	});
 
 	it('refuses loops and shows their path', () => {

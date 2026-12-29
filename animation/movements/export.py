@@ -1,5 +1,5 @@
 """Sépare avatar et mouvement : blender -b avatar-<nom>.blend -P export.py -- avatar <sortie.glb> | <nom> <sortie.json>"""
-import bpy,sys,os
+import bpy,sys,os,tempfile
 kind,out=sys.argv[-2:]
 B=bpy.data.objects['body'];A=bpy.data.objects['skeleton']
 r4=lambda v:[round(float(x),4) for x in v];blocks=[dict(position=r4(o.location),size=r4(o.dimensions)) for o in bpy.data.objects if o.name.split('.')[0]=='block']      # cales sous les mains
@@ -27,8 +27,9 @@ else:
     q=np.array(q);st=np.arange(0,len(q),2)   # une image sur deux : 12 par seconde
     D=dict(name=kind,fps=12,bones=names,pelvis=np.round(np.array(root)[st],4).tolist(),rotations=np.round(q[st],4).tolist())
     if blocks:D['blocks']=blocks
-    json.dump(D,open(out,'w'),separators=(',',':'))
-    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import check      # un mouvement impossible n'est pas livré
-    e=check.check(json.load(open(out)))
-    if e:os.replace(out,out+'.rejected');print('REFUSÉ',*e,sep='\n   - ');sys.stdout.flush();os._exit(1)
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import check      # un mouvement impossible n'est pas livré : celui d'avant reste en place
+    e=check.check(D)
+    if e:out=os.path.join(tempfile.gettempdir(),kind+'-rejected.json')      # hors de exercises/, où il ferait échouer catalog:check
+    with open(out,'w') as f:json.dump(D,f,separators=(',',':'))
+    if e:print('REFUSÉ, écrit dans '+out,*e,sep='\n   - ');sys.stdout.flush();os._exit(1)
     print('CONTRÔLE OK')

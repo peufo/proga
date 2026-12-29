@@ -43,7 +43,7 @@ src/routes/
 
 `exercises/<id>/exercise.json`, `exercises/<id>/movement.json` (facultatif) et `tree.json` sont à la racine du dépôt. Vite les embarque au build : rien n'est lu sur le disque en production.
 
-- Format : `src/lib/server/catalog/schema.ts`. `bun run catalog:check` le contrôle, avec les liens de l'arbre.
+- Format : `src/lib/server/catalog/schema.ts`. `bun run catalog:check` le contrôle (`catalog/files.ts`), avec les liens de l'arbre.
 - `catalog/index.ts` (le catalogue de l'app) a besoin de Vite : il est réservé à la couche web par ESLint. Le domaine reçoit un `Catalog` en paramètre, et ses tests en fabriquent un avec `buildCatalog`.
 - `movementUrl` est l'adresse d'un fichier statique, lisible sans connexion.
 - En dev, un nouveau dossier d'exercice peut n'apparaître qu'après un redémarrage.

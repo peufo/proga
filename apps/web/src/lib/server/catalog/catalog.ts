@@ -40,7 +40,8 @@ export function parseFile<T>(
 
 /**
  * Valide et assemble la banque et l'arbre, ou lève une `CatalogError`. Les liens ne sont
- * contrôlés qu'une fois la forme de tous les fichiers correcte.
+ * contrôlés qu'une fois la forme de tous les fichiers correcte, et les critères qu'une fois les
+ * liens corrects.
  *
  * @param exerciseFiles contenu de chaque `exercise.json`, par nom de dossier
  * @param treeFile contenu de `tree.json`
@@ -63,14 +64,17 @@ export function buildCatalog(
 	if (!tree || problems.length > 0) throw new CatalogError(problems);
 
 	const steps = new Map(tree.steps.map((step) => [step.id, step]));
+	const treeError = (found: string[]) =>
+		new CatalogError(found.map((problem) => `tree.json : ${problem}`));
 	const linkProblems = [
 		...duplicates(tree.steps.map((step) => step.id)).map((id) => `étape en double : ${id}`),
 		...tree.steps.flatMap((step) => stepLinkProblems(step, exercises, steps)),
 		...findLoops(steps).map((loop) => `boucle : ${loop.join(' → ')}`)
 	];
-	if (linkProblems.length > 0) {
-		throw new CatalogError(linkProblems.map((problem) => `tree.json : ${problem}`));
-	}
+	if (linkProblems.length > 0) throw treeError(linkProblems);
+
+	const risingProblems = tree.steps.flatMap((step) => criterionProblems(step, steps));
+	if (risingProblems.length > 0) throw treeError(risingProblems);
 	return { exercises, steps };
 }
 
@@ -95,6 +99,23 @@ function stepLinkProblems(
 	if (!exercise) problems.push(`${step.id} utilise un exercice inconnu, ${step.exercise}`);
 	if (exercise?.retired) problems.push(`${step.id} utilise un exercice retiré, ${step.exercise}`);
 	return problems;
+}
+
+/**
+ * Deux étapes du même exercice, l'une demandant l'autre, directement ou non : le critère doit
+ * monter. Sinon, franchir la première franchirait déjà la seconde.
+ */
+function criterionProblems(step: Step, steps: Catalog['steps']): string[] {
+	// Un `Set` parcourt aussi ce qu'on lui ajoute en route : on remonte ainsi tout le chemin.
+	const required = new Set(step.requires);
+	for (const id of required) for (const next of steps.get(id)?.requires ?? []) required.add(next);
+	return [...steps.values()]
+		.filter(({ id }) => required.has(id))
+		.filter(({ exercise, criterion }) => exercise === step.exercise && criterion >= step.criterion)
+		.map(
+			({ id, criterion }) =>
+				`${step.id} demande ${id}, du même exercice : son critère (${step.criterion}) doit dépasser ${criterion}`
+		);
 }
 
 /** Boucles de l'arbre, chacune avec son trajet, d'une étape à celle qu'elle demande. */

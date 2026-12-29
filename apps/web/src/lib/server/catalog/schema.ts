@@ -27,11 +27,30 @@ function unique<T extends z.ZodType>(item: T) {
 		.refine((items) => new Set(items).size === items.length, 'Valeur en double dans la liste.');
 }
 
-/** Sans source, une fiche ou une étape dit au moins ce qui est estimé. */
-function isSourced(value: { sources: unknown[]; estimated?: unknown[] }) {
-	return value.sources.length > 0 || Boolean(value.estimated?.length);
+/** Champs qui peuvent être estimés, sans source. */
+const EXERCISE_ESTIMABLE = ['muscles', 'cues'] as const;
+const STEP_ESTIMABLE = [
+	'criterion',
+	'difficulty',
+	'requires',
+	'sets',
+	'rest',
+	'increment'
+] as const;
+
+/**
+ * Arguments de `refine` : sans source, une fiche ou une étape est entièrement estimée, et cite
+ * donc tous les champs de `estimable`.
+ */
+function sourcedOrEstimated(estimable: readonly string[]) {
+	const check = ({ sources, estimated = [] }: { sources: unknown[]; estimated?: string[] }) =>
+		sources.length > 0 || estimable.every((field) => estimated.includes(field));
+	const refusal = {
+		path: ['sources'],
+		error: `Sans source, \`estimated\` cite tous ces champs : ${estimable.join(', ')}.`
+	};
+	return [check, refusal] as const;
 }
-const unsourced = { path: ['sources'], error: 'Sans source, indique les champs dans `estimated`.' };
 
 /** `exercises/<id>/exercise.json`. */
 export const exerciseSchema = z
@@ -44,7 +63,7 @@ export const exerciseSchema = z
 		cues: z.array(text).min(1),
 		sources,
 		/** Champs estimés, sans source. */
-		estimated: unique(z.enum(['muscles', 'cues'])).optional(),
+		estimated: unique(z.enum(EXERCISE_ESTIMABLE)).optional(),
 		/** Retiré de la banque ; le dossier reste, car des résultats peuvent s'y référer. */
 		retired: z.literal(true).optional()
 	})
@@ -52,7 +71,7 @@ export const exerciseSchema = z
 		path: ['secondaryDomains'],
 		error: 'Le domaine principal ne se répète pas ici.'
 	})
-	.refine(isSourced, unsourced);
+	.refine(...sourcedOrEstimated(EXERCISE_ESTIMABLE));
 
 const stepSchema = z
 	.strictObject({
@@ -70,11 +89,9 @@ const stepSchema = z
 		increment: count,
 		sources,
 		/** Champs estimés, sans source. */
-		estimated: unique(
-			z.enum(['criterion', 'difficulty', 'requires', 'sets', 'rest', 'increment'])
-		).optional()
+		estimated: unique(z.enum(STEP_ESTIMABLE)).optional()
 	})
-	.refine(isSourced, unsourced);
+	.refine(...sourcedOrEstimated(STEP_ESTIMABLE));
 
 /** `tree.json`. */
 export const treeSchema = z.strictObject({ steps: z.array(stepSchema).min(1) });

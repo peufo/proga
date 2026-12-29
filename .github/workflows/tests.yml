@@ -49,6 +49,9 @@ jobs:
       - run: bun run lint
       # La banque d'exercices et l'arbre (`exercises/`, `tree.json`).
       - run: bun run catalog:check
+      # L'anatomie des mouvements, et le contrôle lui-même (Python seul, sans dépendance).
+      - run: python3 animation/movements/check.py
+      - run: python3 animation/movements/check.py --self-test
       - run: bun run test
       # Le contrat OpenAPI versionné doit correspondre aux routes.
       - run: bun run api:check

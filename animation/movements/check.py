@@ -99,5 +99,5 @@ if __name__ == '__main__':
     files = [x for x in a if x[0] != '-'] or sorted(glob.glob(EXERCISES + '/*/movement.json')); passed = bool(files)
     if not files: print('REFUSÉ  aucun mouvement dans exercises/')
     for f in files:
-        D = json.load(open(f)); e = check(D, '-v' in a); passed &= not e; print(('OK      ' if not e else 'REFUSÉ  ') + D['name']); [print('   -', x) for x in e[:12]]; len(e) > 12 and print(f'   … {len(e) - 12} autres')
+        D = json.load(open(f)); e = check(D, '-v' in a); passed &= not e; print(('OK      ' if not e else 'REFUSÉ  ') + f"{os.path.relpath(f)} ({D['name']})"); [print('   -', x) for x in e[:12]]; len(e) > 12 and print(f'   … {len(e) - 12} autres')
     sys.exit(not passed)
