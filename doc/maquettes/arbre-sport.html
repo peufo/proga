@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquette sport : un grand arbre, une banque, un objectif</title>
+<!--
+  Maquette jetable : données fictives, aucun lien avec le code de l'application.
+  Couleurs, tailles et rayons recopiés de apps/web/src/lib/styles/tokens.css.
+  Adresse : #home, #objectif, #arbre, #exercices, #exercice/<id>, #seance.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --brand: oklch(0.511 0.086 186.4);
+  --mark: light-dark(oklch(0.511 0.086 186.4), oklch(0.97 0.005 95));
+  --canvas: light-dark(oklch(0.985 0.004 95), oklch(0.185 0.011 266));
+  --surface: light-dark(oklch(0.97 0.005 95), oklch(0.21 0.013 266));
+  --raised: light-dark(oklch(1 0 0), oklch(0.24 0.015 266));
+  --inset: light-dark(oklch(0.99 0.003 95), oklch(0.2 0.012 266));
+  --hover: light-dark(oklch(0.945 0.006 95), oklch(0.26 0.016 266));
+  --line: light-dark(oklch(0.91 0.007 95), oklch(0.29 0.015 266));
+  --line-strong: light-dark(oklch(0.845 0.009 95), oklch(0.365 0.016 266));
+  --ink: light-dark(oklch(0.252 0.018 266), oklch(0.97 0.005 95));
+  --ink-2: light-dark(oklch(0.44 0.016 266), oklch(0.8 0.008 95));
+  --ink-3: light-dark(oklch(0.52 0.016 266), oklch(0.67 0.01 95));
+  --accent: var(--brand);
+  --accent-hover: light-dark(oklch(0.46 0.078 186), oklch(0.55 0.092 186));
+  --on-accent: oklch(0.995 0.002 95);
+  --accent-text: light-dark(oklch(0.47 0.078 186), oklch(0.8 0.1 182));
+  --accent-soft: light-dark(oklch(0.95 0.025 186), oklch(0.27 0.04 186));
+  --again: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.14 25));
+  --again-soft: light-dark(oklch(0.962 0.024 25), oklch(0.255 0.05 25));
+  --hard: light-dark(oklch(0.52 0.12 60), oklch(0.81 0.12 75));
+  --hard-soft: light-dark(oklch(0.966 0.03 80), oklch(0.26 0.042 70));
+  --good: light-dark(oklch(0.5 0.12 155), oklch(0.78 0.13 155));
+  --good-soft: light-dark(oklch(0.96 0.03 155), oklch(0.25 0.04 155));
+  --easy: light-dark(oklch(0.5 0.13 240), oklch(0.77 0.11 235));
+  --easy-soft: light-dark(oklch(0.96 0.024 240), oklch(0.26 0.045 240));
+  --danger: light-dark(oklch(0.52 0.2 25), oklch(0.73 0.16 25));
+  --focus: light-dark(oklch(0.53 0.09 186), oklch(0.74 0.11 184));
+  --scrim: light-dark(oklch(0.2 0.01 265 / 0.32), oklch(0 0 0 / 0.6));
+  --level-0: light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266));
+  --level-1: light-dark(oklch(0.72 0.012 266), oklch(0.52 0.012 266));
+  --level-3: light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95));
+  --shadow-raised: 0 1px 2px light-dark(oklch(0.25 0.02 265 / 0.06), oklch(0 0 0 / 0.3)), 0 2px 8px -2px light-dark(oklch(0.25 0.02 265 / 0.08), oklch(0 0 0 / 0.35));
+  --shadow-overlay: 0 8px 24px -6px light-dark(oklch(0.25 0.02 265 / 0.14), oklch(0 0 0 / 0.5)), 0 24px 48px -12px light-dark(oklch(0.25 0.02 265 / 0.12), oklch(0 0 0 / 0.45));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme='light'] { color-scheme: light; color: var(--ink); }
+[data-theme='dark'] { color-scheme: dark; color: var(--ink); }
+
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; accent-color: var(--accent); }
+body {
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--canvas); color: var(--ink);
+  font: 1rem/1.5rem system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+ul, ol { list-style: none; }
+a, button { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.375rem; }
+h1:focus { outline: none; }
+svg { flex-shrink: 0; display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ───── Barre de la maquette (hors de l'application) ───── */
+.mock {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem; padding-top: calc(0.5rem + env(safe-area-inset-top));
+  background: oklch(0.252 0.018 266); border-bottom: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.25rem;
+}
+.mock .tool { height: 2.25rem; border: 1px solid var(--line-strong); border-radius: 0.625rem; padding: 0 0.625rem; }
+.mock .tool:hover { background: oklch(0.31 0.016 266); }
+
+/* ───── Cadre de l'application ───── */
+.stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.app { position: relative; width: 100%; max-width: 30rem; height: 100%; background: var(--canvas); overflow: hidden; }
+.shell { display: flex; flex-direction: column; height: 100%; }
+main { position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.col { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0.75rem 1rem 2.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.col.home { max-width: 54rem; gap: 2rem; }
+.col.narrow { max-width: 36rem; }
+
+/* Barre d'onglets (téléphone) */
+.tabs { order: 2; flex: none; border-top: 1px solid var(--line); background: var(--canvas); padding-bottom: env(safe-area-inset-bottom); }
+.tabs ul { display: flex; height: 4rem; max-width: 30rem; margin: 0 auto; }
+.tabs li { flex: 1; min-width: 0; position: relative; }
+.tabs a { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.6875rem; line-height: 1rem; font-weight: 500; color: var(--ink-3); transition: color 150ms; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current] { color: var(--accent-text); }
+.tabs .ico { position: relative; }
+/* Barre de navigation d'un écran empilé, d'une création ou d'une séance */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; margin: -0.25rem 0 -0.75rem; background: var(--canvas); }
+.bar a, .bar button { display: inline-flex; align-items: center; gap: 0.125rem; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 500; color: var(--accent-text); }
+.bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.bar .left { margin-left: -0.375rem; }
+.bar .strong { font-weight: 600; }
+
+.round { margin-left: auto; }
+
+.round { width: 2.75rem; height: 2.75rem; border-radius: 99px; display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.round:hover { background: var(--hover); color: var(--ink); }
+
+/* ───── Éléments ───── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.75rem; padding: 0 1rem; border-radius: 0.625rem; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; border: 1px solid var(--line-strong); background: var(--raised); transition: background-color 150ms, transform 150ms var(--ease); }
+.btn:hover { background: var(--hover); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-raised); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost { background: none; border-color: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.block { width: 100%; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; }
+h1 { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.025em; }
+h1 .count { margin-left: 0.25rem; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+h2 { font-size: 1.1875rem; line-height: 1.625rem; font-weight: 600; }
+h3 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.sub { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-2); }
+.fine { font-size: 0.75rem; line-height: 1rem; color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums; }
+.panel { background: var(--surface); border-radius: 1.25rem; padding: 1rem; }
+.stack { display: flex; flex-direction: column; }
+.two { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+
+/* État du jour */
+.today { display: flex; flex-direction: column; gap: 0.75rem; }
+.today .top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.today h2 a, .prog h3 a { display: inline-flex; align-items: center; gap: 0.125rem; min-height: 2.75rem; margin: -0.5625rem 0; }
+.today h2 a:hover, .prog h3 a:hover { color: var(--accent-text); }
+.today h2 svg, .prog h3 svg { color: var(--ink-3); }
+.state { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--ink-2); }
+.state.todo { color: var(--accent-text); }
+.state.done { color: var(--ink); }
+.today .body { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.today .btn { flex: none; }
+.rows a, .rows button { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; width: 100%; text-align: left; }
+.rows svg { color: var(--ink-3); }
+.rows .val { margin-left: auto; font-size: 0.875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rows .val + svg { margin-left: -0.5rem; }
+.rows a:hover, .rows button:hover { color: var(--accent-text); }
+.rows > * + * { border-top: 1px solid var(--line); }
+
+/* Progression : une courbe par activité, d'où l'on vient et où l'on va */
+.progress { display: flex; flex-direction: column; gap: 2rem; }
+.prog { display: flex; flex-direction: column; gap: 0.5rem; }
+.prog .title { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.curve { width: 100%; height: auto; overflow: visible; font-variant-numeric: tabular-nums; }
+.curve text { font-size: 12px; fill: var(--ink-3); }
+.curve .big { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.curve .goal { fill: var(--ink-2); font-weight: 500; }
+.curve .axis { stroke: var(--line); }
+.curve .day { stroke: var(--line-strong); }
+.curve .past, .curve .next { fill: none; stroke: var(--level-3); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.curve .next { stroke: var(--level-1); stroke-width: 1.75; stroke-dasharray: 1 6; }
+.curve circle { stroke: var(--canvas); stroke-width: 2; fill: var(--level-3); }
+.curve .was { fill: var(--level-1); }
+.curve .aim { fill: var(--canvas); stroke: var(--level-1); }
+
+/* Grilles d'activité, un seul axe de semaines */
+.grids { position: relative; display: flex; }
+.days { flex: none; padding-right: 0.375rem; }
+.weeks { direction: rtl; min-width: 0; overflow-x: auto; padding-bottom: 0.625rem; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.weeks > div { direction: ltr; width: max-content; }
+.g { display: grid; grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; grid-template-rows: repeat(7, 11px); }
+.days .g { grid-auto-columns: auto; }
+.days span, .months span { font-size: 0.625rem; line-height: 11px; color: var(--ink-3); }
+.months { display: grid; grid-auto-flow: column; grid-auto-columns: 11px; column-gap: 3px; height: 1rem; }
+.months span { white-space: nowrap; overflow: visible; }
+.gt { height: 1.75rem; display: flex; align-items: center; }
+.weeks .gt { visibility: hidden; }
+.gt.abs { position: absolute; left: 0; right: 0; gap: 0.75rem; justify-content: space-between; font-size: 0.875rem; font-weight: 600; pointer-events: none; }
+.gt.abs .read { font-weight: 400; font-size: 0.75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.c { border-radius: 2px; background: var(--line); }
+.c1 { background: color-mix(in oklab, var(--ink) 20%, transparent); }
+.c2 { background: color-mix(in oklab, var(--ink) 40%, transparent); }
+.c3 { background: color-mix(in oklab, var(--ink) 65%, transparent); }
+.c4 { background: color-mix(in oklab, var(--ink) 90%, transparent); }
+.cf { background: none; border: 1px solid var(--line); }
+.c.on { outline: 2px solid var(--focus); outline-offset: 0; }
+
+/* Listes, champs, puces */
+.search { position: relative; display: block; }
+.search svg { position: absolute; left: 0.75rem; top: 0.8125rem; color: var(--ink-3); pointer-events: none; }
+.search input { width: 100%; height: 2.75rem; padding: 0 0.75rem 0 2.5rem; border: 1px solid transparent; border-radius: 0.875rem; background: var(--surface); }
+.search input::placeholder { color: var(--ink-3); opacity: 1; }
+.search input:focus { border-color: var(--accent); outline: 3px solid color-mix(in oklab, var(--accent) 20%, transparent); outline-offset: 0; }
+[hidden] { display: none !important; }
+.list > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.list > li:last-child { border-bottom: 0; }
+.list .end { margin-left: auto; text-align: right; flex: none; }
+.chip { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.375rem; border-radius: 0.5rem; background: var(--surface); color: var(--ink-2); font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip.due { background: var(--accent-soft); color: var(--accent-text); }
+.filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.filters button { height: 2.75rem; padding: 0 0.875rem; border-radius: 99px; background: var(--surface); font-size: 0.875rem; font-weight: 500; color: var(--ink-2); }
+.filters button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.field { display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.875rem; font-weight: 500; }
+.field input, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; background: var(--inset); border: 1px solid var(--line-strong); border-radius: 0.625rem; font-size: 1rem; font-weight: 400; resize: vertical; }
+.field :focus { border-color: var(--accent); outline: 3px solid color-mix(in oklab, var(--accent) 20%, transparent); outline-offset: 0; }
+details summary { cursor: pointer; font-size: 0.875rem; color: var(--ink-2); padding: 0.75rem 0; min-height: 2.75rem; }
+details summary:hover { color: var(--ink); }
+.steps li { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; padding: 0.375rem 0; font-size: 0.9375rem; color: var(--ink-3); }
+.steps li.cur { color: var(--ink); font-weight: 600; }
+.steps li.past { color: var(--ink-2); }
+
+/* Séance */
+.focus { min-height: 100%; display: flex; flex-direction: column; width: 100%; padding: 0.75rem 1rem 1.25rem; gap: 1rem; }
+.set { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.set button { width: 2.75rem; height: 2.75rem; border-radius: 0.625rem; border: 1px solid var(--line-strong); background: var(--raised); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.set button[aria-pressed='true'] { background: var(--level-3); border-color: transparent; color: var(--canvas); }
+
+/* Feuilles et message */
+dialog { margin: auto; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; border: 0; border-radius: 1.25rem; background: var(--raised); color: var(--ink); padding: 1.25rem; box-shadow: var(--shadow-overlay); }
+dialog::backdrop { background: var(--scrim); }
+dialog .stack { gap: 0.875rem; }
+dialog dt { font-weight: 600; font-size: 0.875rem; }
+dialog dd { font-size: 0.875rem; line-height: 1.3125rem; color: var(--ink-2); margin-bottom: 0.625rem; }
+::selection { background: light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186)); color: var(--ink); }
+input, textarea { caret-color: var(--accent); }
+main { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.finish { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0; background: var(--canvas); }
+.toast { position: absolute; left: 50%; bottom: 5.25rem; transform: translate(-50%, 0.5rem); max-width: calc(100% - 2rem); width: max-content; padding: 0.625rem 0.875rem; border-radius: 0.875rem; background: var(--raised); border: 1px solid var(--line); box-shadow: var(--shadow-overlay); font-size: 0.875rem; opacity: 0; pointer-events: none; transition: opacity 180ms, transform 180ms var(--ease); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 30.0625rem) { .app { border: solid var(--line); border-width: 0 1px; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; } }
+
+/* ───── Silhouettes : elles tiennent la place de l'avatar 3D ───── */
+.fig { width: 100%; height: 100%; }
+.fig .limb { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.fig .head { fill: currentColor; }
+.fig .back { opacity: 0.45; }
+.fig .prop { stroke: currentColor; stroke-width: 2; opacity: 0.35; fill: none; stroke-linecap: round; }
+.thumb { flex: none; width: 3.5rem; height: 3.5rem; padding: 0.25rem; border-radius: 0.875rem; background: var(--surface); color: var(--level-3); }
+.stagebox { position: relative; height: 17rem; border-radius: 1.25rem; background: var(--surface); color: var(--level-3); display: flex; justify-content: center; padding: 0.75rem; }
+.stagebox .round { position: absolute; right: 0.5rem; bottom: 0.5rem; background: var(--raised); box-shadow: var(--shadow-raised); }
+
+/* ───── Arbre : une grille. À droite, plus difficile ; de haut en bas, les catégories ───── */
+main.fixed { overflow: hidden; display: flex; flex-direction: column; }
+.maphead { flex: none; padding: 0.75rem 1rem 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; border-bottom: 1px solid var(--line); }
+.maphead .editbar { margin-bottom: 0; }
+.maptools { display: flex; align-items: center; gap: 0.25rem; }
+.maptools button { white-space: nowrap; }
+.picker { display: flex; gap: 0.5rem; overflow-x: auto; margin: 0 -1rem; padding: 0.25rem 1rem; scrollbar-width: none; }
+.picker button { flex: none; }
+.gridwrap { position: relative; flex: 1; min-height: 0; }
+.scroller { height: 100%; overflow: auto; overscroll-behavior: contain; scroll-padding: 4.75rem 1.5rem 1.5rem 1.75rem; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.sheetgrid { position: relative; }
+.levels { position: sticky; top: 0; z-index: 4; height: 1.75rem; background: var(--canvas); border-bottom: 1px solid var(--line); }
+.levels span { position: absolute; top: 0; line-height: 1.75rem; text-align: center; font-size: 0.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sheetgrid svg.links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.links .l { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.links .opt { stroke-dasharray: 2 5; stroke-linecap: round; }
+.links .way { stroke: var(--accent-text); stroke-width: 2.5; }
+.links .way.done { stroke: var(--level-3); }
+.cat { position: relative; }
+.cat h2 { position: sticky; top: 1.75rem; z-index: 3; height: 1.5rem; font-size: 0.9375rem; line-height: 1.5rem; pointer-events: none; }
+.cat h2 span { position: sticky; left: 0.75rem; display: inline-block; padding: 0 0.5rem; border-radius: 0.5rem; background: var(--canvas); }
+.node { position: absolute; z-index: 1; padding: 0.25rem 0.1875rem; border-radius: 0.75rem; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 0.75rem; line-height: 0.9375rem; color: var(--ink); background: var(--raised); border: 1px solid var(--line-strong); transition: background-color 150ms; }
+.node:hover { background: var(--hover); }
+.node .pic { width: 2.5rem; height: 2.5rem; flex: none; }
+.node .name { flex: 1; display: flex; align-items: center; font-weight: 500; text-wrap: balance; }
+.node .crit { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.node.ok { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
+.node.now.on { border: 2.5px solid var(--accent-text); padding: calc(0.25rem - 1.5px) calc(0.1875rem - 1.5px); }
+.node.now.on .name { font-weight: 600; } .node.now.on .crit { color: var(--accent-text); font-weight: 500; }
+.node.later { background: var(--canvas); border-style: dashed; color: var(--ink-3); }
+.node.later.on { color: var(--ink-2); }
+.node.goal { background: var(--accent-soft); border: 1.5px solid var(--accent-text); color: var(--ink); }
+.node.found { outline: 2px solid var(--focus); outline-offset: 2px; }
+.node .mark { position: absolute; left: 0.375rem; top: 0.375rem; color: var(--ink-3); }
+.node.goal .mark { color: var(--accent-text); }
+.controls { position: absolute; z-index: 5; right: 0.75rem; bottom: 0.75rem; }
+.controls .round { background: var(--raised); border: 1px solid var(--line); box-shadow: var(--shadow-raised); }
+.editbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; margin: -0.75rem -1rem 0; padding: 0 1rem; background: var(--canvas); border-bottom: 1px solid var(--line); }
+.editbar button { min-height: 2.75rem; font-size: 0.9375rem; font-weight: 500; color: var(--accent-text); }
+.editbar button:disabled { color: var(--ink-3); cursor: default; }
+.editbar .strong { font-weight: 600; }
+
+/* ───── Feuille du bas ───── */
+dialog.sheet { margin: auto auto 0; width: min(30rem, 100vw); max-width: none; max-height: 86dvh; border-radius: 1.25rem 1.25rem 0 0; padding: 1rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.sheet .top { display: flex; align-items: center; gap: 0.75rem; }
+.sheet .top .round { margin: -0.25rem -0.5rem auto auto; }
+.meter { height: 0.5rem; border-radius: 99px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--level-3); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 0.625rem; background: var(--inset); }
+.stepper button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--ink-2); }
+.stepper button:hover { color: var(--ink); }
+.stepper output { min-width: 3.75rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; }
+.checks label { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; border-top: 1px solid var(--line); }
+.checks input, .line input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
+.checks label:has(:disabled) { color: var(--ink-3); }
+.pick button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 4rem; text-align: left; border-top: 1px solid var(--line); }
+.pick button:hover p:first-child, .exo:hover p:first-child { color: var(--accent-text); }
+.exo { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
+.btn.ghost.txt { color: var(--danger); }
+.way li { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; gap: 0.5rem; }
+.way li + li { border-top: 1px solid var(--line); }
+.way button { display: contents; text-align: left; }
+.way li { min-height: 3rem; position: relative; }
+.way .hit { position: absolute; inset: 0; display: block; width: 100%; }
+.way .cur { font-weight: 600; } .way .after { color: var(--ink-3); }
+.cues { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.125rem; list-style: disc; }
+.cues li::marker { color: var(--ink-3); }
+a.link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 0.2em; }
+</style>
+</head>
+<body>
+<header class="mock" data-theme="dark" aria-label="Commandes de la maquette">
+  <button class="tool" id="reset">Tout remettre à zéro</button>
+  <button class="tool" id="theme">Thème : auto</button>
+  <button class="tool" id="about">Notes</button>
+</header>
+<div class="stage"><div class="app" id="app"></div></div>
+<dialog id="notes" aria-labelledby="notes-t"></dialog>
+<dialog id="sheet" class="sheet" aria-labelledby="sheet-t"></dialog>
+
+<script>
+'use strict';
+const PATHS = {
+  home: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2.5 2.5 4.5-4.5"/>',
+  tree: '<circle cx="12" cy="4.5" r="2.25"/><circle cx="6" cy="19.5" r="2.25"/><circle cx="18" cy="19.5" r="2.25"/><path d="M12 6.75V12M6 17.25V15a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2.25"/>',
+  sport: '<circle cx="12" cy="17" r="2.25"/><path d="M6 21v-6l6-4 6 4v6M12 11V7.5L7 3M12 7.5 17 3"/>',
+  here: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  flag: '<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>', ring: '<circle cx="12" cy="12" r="8.5"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>'
+};
+const icon = (n, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
+
+/* ═════ LES DONNÉES : quatre choses séparées ═════
+   1. EX     la banque. Un exercice = un dossier. Il ne sait rien de l'arbre.
+   2. D.steps  l'arbre, un seul. Une étape = un exercice + un critère + une difficulté + les étapes d'avant. Sa ligne n'est pas enregistrée.
+   3. LOG    les résultats, rattachés à l'exercice, jamais à une étape.
+   4. D.goal l'objectif : une étape.
+   Tout le reste (franchi, en cours, chemin, courbe, lignes) se calcule. */
+
+// Pose : angles en degrés [avant-bras, bras, tronc, cuisse, tibia, tête, cuisse 2, tibia 2], en partant de la main. 0 = droite, 90 = haut.
+const P = {
+  plank: [90, 90, -21, -21, -21], down: [62, 170, -10, -10, -10], hollow: [-14, -14, -8, 14, 14, 150],
+  lean: [116, 116, -17, -17, -17], leanDown: [80, 178, -9, -9, -9], frog: [90, 118, 22, -128, 2, 170],
+  tuck: [114, 114, 4, -142, -4], adv: [118, 118, 0, -84, 4], straddle: [120, 120, 0, 13, 13, 180, -13, -13], full: [122, 122, 0, 0, 0],
+  tuckDown: [75, 172, 4, -142, -4], hand: [90, 90, 90, 90, 90], handDown: [62, 118, 84, 90, 90, 245], pike: [48, 48, 44, -68, -68, 236], pikeDown: [30, 95, 58, -62, -62, 236],
+  oneLeg: [90, 90, 90, 90, 90, 270, 58, 58], support: [90, 90, -90, -90, -90], knees: [90, 90, -86, 18, -96], lone: [90, 90, -88, 0, 0, 92, 24, -104], lsit: [90, 90, -88, 0, 0], vsit: [96, 96, -62, 48, 48, 100],
+  walk: [68, 80, -90, -70, -95, 90, -110, -125], stand: [180, 180, -90, -90, -90, 90], squat: [180, 180, -118, -8, -105, 62], deep: [200, 170, -105, 20, -118, 80],
+  lunge: [80, 80, -90, -12, -90, 90, -105, -170], split: [80, 80, -90, -12, -90, 90, -112, 165], pistol: [180, 180, -118, -2, -112, 62, 12, 8], shrimp: [180, 180, -112, -15, -100, 64, -75, -165],
+  fold: [90, 90, 28, -90, -90, 240], bridge: [80, 80, 20, -45, -90, 250], reach: [-90, -90, -90, -90, -90, 90], pancake: [178, 172, -158, 0, 0, 20],
+  row: [-90, -90, -14, -14, -14, 165], rowUp: [-105, 80, -24, -24, -24, 156], levTuck: [-115, -115, 0, 128, -8, 180], levOne: [-118, -118, 0, 0, 0, 180, 128, -8], lever: [-120, -120, 0, 0, 0, 180],
+  dip: [112, 35, -76, -90, -100, 88], wallPush: [0, 0, -76, -76, -76, 104], incline: [90, 90, -35, -35, -35], inclineDown: [60, 170, -26, -26, -26], elbows: [0, 90, -10, -10, -10], flag: [0, 0, 35, 35, 35, 180], oneArm: [90, 90, 90, 128, 128, 270, 52, 52],
+  hang: [-90, -90, -90, -90, -90], pull: [-108, 62, -82, -96, -96, 96]
+};
+const VIDEO = 'https://www.youtube.com/watch?v=OmKfROtB45Q';
+// n : nom, f : famille, u : unité, p : poses (deux = mouvement), prop : appui, m : muscles, c : points d'attention
+const EX = {
+  marche: { n: 'Marcher', f: 'Départ', u: 'min', p: ['walk'], m: 'Tout le corps', c: ['Le point de départ : tout le monde y est.'] },
+  chaise: { n: 'Se lever d\'une chaise', f: 'Jambes', u: 'rép.', p: ['stand', 'squat'], fix: 1, m: 'Quadriceps, fessiers', c: ['Sans s\'aider des mains.'] },
+  squat: { n: 'Squat', f: 'Jambes', u: 'rép.', p: ['stand', 'squat'], fix: 1, m: 'Quadriceps, fessiers', c: ['Talons au sol.', 'Genoux dans l\'axe des pieds.'] },
+  fentes: { n: 'Fentes', f: 'Jambes', u: 'rép.', p: ['lunge'], m: 'Quadriceps, fessiers', c: ['Buste droit.'] },
+  bulgare: { n: 'Squat bulgare', f: 'Jambes', u: 'rép.', p: ['split'], m: 'Quadriceps, fessiers', c: ['Pied arrière posé en hauteur.'] },
+  'pistol-aide': { n: 'Pistol assisté', f: 'Jambes', u: 'rép.', p: ['pistol'], prop: 'post', m: 'Quadriceps, fessiers', c: ['S\'aider de la main le moins possible.'] },
+  pistol: { n: 'Pistol squat', f: 'Jambes', u: 'rép.', p: ['pistol'], m: 'Quadriceps, fessiers', c: ['Talon au sol, jambe libre tendue.'] },
+  crevette: { n: 'Squat crevette', f: 'Jambes', u: 'rép.', p: ['shrimp'], m: 'Quadriceps, fessiers', c: ['Le genou arrière descend près du sol.'] },
+  flexion: { n: 'Flexion avant', f: 'Souplesse', u: 's', p: ['fold'], m: 'Arrière des cuisses', c: ['Plier aux hanches, pas au dos.'] },
+  'squat-profond': { n: 'Squat profond tenu', f: 'Souplesse', u: 's', p: ['deep'], m: 'Chevilles, hanches', c: ['Talons au sol, dos long.'] },
+  pancake: { n: 'Pancake', f: 'Souplesse', u: 's', p: ['pancake'], m: 'Adducteurs, arrière des cuisses', c: ['Jambes écartées, basculer le bassin.'] },
+  pont: { n: 'Pont', f: 'Souplesse', u: 's', p: ['bridge'], m: 'Épaules, dos', c: ['Pousser les épaules au-dessus des mains.'] },
+  'pont-debout': { n: 'Pont depuis debout', f: 'Souplesse', u: 'rép.', p: ['reach', 'bridge'], fix: 1, m: 'Épaules, dos, hanches', c: ['Avancer le bassin avant de descendre.'] },
+  ventral: { n: 'Gainage ventral', f: 'Gainage', u: 's', p: ['elbows'], m: 'Abdominaux', c: ['Bassin ni haut, ni creusé.'] },
+  dragon: { n: 'Drapeau au sol', f: 'Gainage', u: 'rép.', p: ['flag'], m: 'Abdominaux', c: ['Corps droit, seules les épaules touchent.'] },
+  'pompes-mur': { n: 'Pompes au mur', f: 'Poussée', u: 'rép.', p: ['wallPush'], prop: 'wallh', m: 'Pectoraux, triceps', c: ['Corps droit, coudes près du corps.'] },
+  inclinees: { n: 'Pompes inclinées', f: 'Poussée', u: 'rép.', p: ['incline', 'inclineDown'], prop: 'step', m: 'Pectoraux, triceps', c: ['Plus l\'appui est haut, plus c\'est facile.'] },
+  dips: { n: 'Dips', f: 'Poussée', u: 'rép.', p: ['support', 'dip'], prop: 'para', m: 'Triceps, pectoraux', c: ['Épaules basses en haut du mouvement.'] },
+  'pompes-archer': { n: 'Pompes archer', f: 'Poussée', u: 'rép.', p: ['plank', 'down'], m: 'Pectoraux, triceps', c: ['Un bras plie, l\'autre reste tendu sur le côté.'] },
+  'pompe-un-bras': { n: 'Pompe à un bras', f: 'Poussée', u: 'rép.', p: ['plank', 'down'], m: 'Pectoraux, triceps, obliques', c: ['Pieds écartés, bassin de face.'] },
+  suspension: { n: 'Suspension', f: 'Tirage', u: 's', p: ['hang'], prop: 'bar', m: 'Avant-bras, épaules', c: ['Bras tendus, épaules actives.'] },
+  horizontal: { n: 'Tirage horizontal', f: 'Tirage', u: 'rép.', p: ['row', 'rowUp'], prop: 'bar', m: 'Dos, biceps', c: ['Corps droit, poitrine vers la barre.'] },
+  negatives: { n: 'Tractions négatives', f: 'Tirage', u: 'rép.', p: ['pull', 'hang'], prop: 'bar', m: 'Dos, biceps', c: ['Descendre le plus lentement possible.'] },
+  'tractions-archer': { n: 'Tractions archer', f: 'Tirage', u: 'rép.', p: ['hang', 'pull'], prop: 'bar', m: 'Dos, biceps', c: ['Un bras tire, l\'autre reste tendu.'] },
+  'traction-un-bras': { n: 'Traction à un bras', f: 'Tirage', u: 'rép.', p: ['hang', 'pull'], prop: 'bar', m: 'Dos, biceps', c: ['Contrôler la rotation du corps.'] },
+  'levier-groupe': { n: 'Front lever groupé', f: 'Tirage', u: 's', p: ['levTuck'], prop: 'bar', m: 'Dos, abdominaux', c: ['Bras tendus, dos à l\'horizontale.'] },
+  'levier-une': { n: 'Front lever une jambe', f: 'Tirage', u: 's', p: ['levOne'], prop: 'bar', m: 'Dos, abdominaux', c: ['Changer de jambe à chaque série.'] },
+  levier: { n: 'Front lever', f: 'Tirage', u: 's', p: ['lever'], prop: 'bar', m: 'Dos, abdominaux, fessiers', c: ['Corps droit, à l\'horizontale.'] },
+  'muscle-up': { n: 'Muscle-up', f: 'Tirage', u: 'rép.', p: ['pull'], prop: 'bar', m: 'Dos, pectoraux, triceps', c: ['Tirer haut, puis passer les épaules au-dessus de la barre.'] },
+  'equilibre-un-bras': { n: 'Équilibre à un bras', f: 'Équilibre', u: 's', p: ['oneArm'], m: 'Épaules, obliques', c: ['Déplacer le poids avant de lever la main.'] },
+  pompes: { n: 'Pompes', f: 'Poussée', u: 'rép.', p: ['plank', 'down'], m: 'Pectoraux, triceps, épaules', c: ['Corps droit de la tête aux talons.', 'Coudes près du corps à la descente.'] },
+  creux: { n: 'Gainage creux', f: 'Gainage', u: 's', p: ['hollow'], m: 'Abdominaux, hanches', c: ['Bas du dos plaqué au sol.', 'Bras et jambes tendus, décollés du sol.'] },
+  penche: { n: 'Appui penché', f: 'Poussée', u: 's', p: ['lean'], m: 'Épaules, avant-bras', c: ['Épaules en avant des mains.', 'Bras tendus, haut du dos arrondi.'], src: 1 },
+  grenouille: { n: 'Grenouille', f: 'Équilibre', u: 's', p: ['frog'], m: 'Épaules, avant-bras', c: ['Genoux posés sur les bras.', 'Regard devant les mains.'] },
+  'pompes-penchees': { n: 'Pompes penchées', f: 'Poussée', u: 'rép.', p: ['lean', 'leanDown'], m: 'Épaules, pectoraux, triceps', c: ['Garder les épaules en avant pendant tout le mouvement.'], src: 1 },
+  groupee: { n: 'Planche groupée', f: 'Poussée', u: 's', p: ['tuck'], m: 'Épaules, abdominaux', c: ['Genoux contre la poitrine.', 'Bras tendus, bassin à hauteur des épaules.'], src: 1 },
+  'groupee-avancee': { n: 'Groupée avancée', f: 'Poussée', u: 's', p: ['adv'], m: 'Épaules, bas du dos', c: ['Dos plat, cuisses à la verticale.'], src: 1 },
+  'pompes-groupees': { n: 'Pompes groupées', f: 'Poussée', u: 'rép.', p: ['tuck', 'tuckDown'], m: 'Épaules, triceps', c: ['Les pieds ne touchent jamais le sol.'] },
+  ecartee: { n: 'Jambes écartées', f: 'Poussée', u: 's', p: ['straddle'], m: 'Épaules, dos, fessiers', c: ['Plus les jambes sont écartées, plus c\'est facile.'], src: 1 },
+  descente: { n: 'Descente de l\'équilibre', f: 'Équilibre', u: 'rép.', p: ['hand', 'adv'], m: 'Épaules, dos', c: ['Descendre lentement, bras tendus.'], src: 1 },
+  planche: { n: 'Planche complète', f: 'Poussée', u: 's', p: ['full'], m: 'Épaules, dos, fessiers', c: ['Corps horizontal, jambes serrées.'], src: 1 },
+  carpee: { n: 'Position carpée', f: 'Équilibre', u: 's', p: ['pike'], m: 'Épaules', c: ['Bras et dos alignés.'] },
+  'pompes-carpees': { n: 'Pompes carpées', f: 'Poussée', u: 'rép.', p: ['pike', 'pikeDown'], m: 'Épaules, triceps', c: ['La tête descend devant les mains.'] },
+  'ventre-mur': { n: 'Ventre au mur', f: 'Équilibre', u: 's', p: ['hand'], prop: 'wall', m: 'Épaules, gainage', c: ['Seuls les orteils touchent le mur.'] },
+  'un-pied': { n: 'Un pied décollé', f: 'Équilibre', u: 's', p: ['oneLeg'], prop: 'wall', m: 'Épaules, gainage', c: ['Corriger avec les doigts, pas avec le dos.'] },
+  equilibre: { n: 'Équilibre libre', f: 'Équilibre', u: 's', p: ['hand'], m: 'Épaules, avant-bras', c: ['Pousser le sol, épaules vers les oreilles.'] },
+  'pompes-equilibre': { n: 'Pompes en équilibre', f: 'Poussée', u: 'rép.', p: ['hand', 'handDown'], m: 'Épaules, triceps', c: ['Descendre en avançant légèrement les épaules.'] },
+  appui: { n: 'Appui bras tendus', f: 'Gainage', u: 's', p: ['support'], prop: 'para', m: 'Triceps, bas des trapèzes', c: ['Épaules basses, coudes verrouillés.'] },
+  genoux: { n: 'Genoux groupés', f: 'Gainage', u: 's', p: ['knees'], prop: 'para', m: 'Abdominaux', c: ['Genoux au-dessus des hanches.'] },
+  'une-jambe': { n: 'Une jambe tendue', f: 'Gainage', u: 's', p: ['lone'], prop: 'para', m: 'Abdominaux, quadriceps', c: ['Changer de jambe à chaque série.'] },
+  lsit: { n: 'L-sit', f: 'Gainage', u: 's', p: ['lsit'], prop: 'para', m: 'Abdominaux, quadriceps, triceps', c: ['Jambes tendues à l\'horizontale.', 'Épaules basses.'] },
+  vsit: { n: 'V-sit', f: 'Gainage', u: 's', p: ['vsit'], m: 'Abdominaux, triceps', c: ['Bassin poussé vers l\'avant.'] },
+  tractions: { n: 'Tractions', f: 'Tirage', u: 'rép.', p: ['hang', 'pull'], prop: 'bar', m: 'Dos, biceps', c: ['Partir bras tendus.', 'Menton au-dessus de la barre.'] }
+};
+const st = (id, ex, crit, after = [], opt = false, lvl = 1) => ({ id, ex, crit, after, opt, lvl });
+// Difficulté choisie à la main quand l'ordre des étapes ne suffit pas à la donner.
+const LVL = { fentes: 4, bulgare: 5, 'pistol-aide': 7, pistol: 8, crevette: 8, 'squat-profond': 3, pancake: 6, pont: 5, 'pont-debout': 9, dragon: 9, vsit: 9, dips: 5, 'pompes-archer': 6, 'pompe-un-bras': 9, 'pompes-carpees': 5, negatives: 4, tractions: 5, 'levier-groupe': 7, 'levier-une': 9, levier: 10, 'tractions-archer': 8, 'traction-un-bras': 11, 'muscle-up': 7, 'equilibre-un-bras': 11 };
+const SEED = JSON.stringify({
+  steps: [
+    st('marche', 'marche', 10),
+    st('chaise', 'chaise', 10, ['marche']), st('squat', 'squat', 20, ['chaise']), st('fentes', 'fentes', 12, ['squat']), st('bulgare', 'bulgare', 10, ['fentes']), st('pistol-aide', 'pistol-aide', 8, ['bulgare', 'squat-profond']), st('pistol', 'pistol', 5, ['pistol-aide']), st('crevette', 'crevette', 5, ['bulgare']),
+    st('flexion', 'flexion', 30, ['marche']), st('squat-profond', 'squat-profond', 60, ['chaise', 'flexion']), st('pancake', 'pancake', 30, ['flexion']), st('pont', 'pont', 20, ['flexion', 'inclinees']), st('pont-debout', 'pont-debout', 3, ['pont', 'squat-profond']),
+    st('ventral', 'ventral', 60, ['marche']), st('creux', 'creux', 45, ['ventral']), st('genoux', 'genoux', 20, ['appui', 'creux']), st('une-jambe', 'une-jambe', 20, ['genoux']), st('lsit', 'lsit', 10, ['une-jambe']), st('vsit', 'vsit', 5, ['lsit', 'pancake']), st('dragon', 'dragon', 5, ['creux']),
+    st('pompes-mur', 'pompes-mur', 20, ['marche']), st('inclinees', 'inclinees', 15, ['pompes-mur']), st('pompes', 'pompes', 25, ['inclinees', 'ventral']), st('appui', 'appui', 30, ['inclinees']), st('dips', 'dips', 10, ['appui', 'pompes']), st('pompes-archer', 'pompes-archer', 8, ['pompes']), st('pompe-un-bras', 'pompe-un-bras', 3, ['pompes-archer']),
+    st('penche', 'penche', 30, ['pompes', 'creux']), st('pompes-penchees', 'pompes-penchees', 10, ['penche']), st('groupee', 'groupee', 15, ['penche', 'grenouille', 'lsit']), st('groupee-avancee', 'groupee-avancee', 15, ['pompes-penchees', 'groupee']), st('pompes-groupees', 'pompes-groupees', 5, ['groupee']), st('ecartee', 'ecartee', 8, ['groupee-avancee']), st('planche', 'planche', 5, ['ecartee', 'descente']),
+    st('carpee', 'carpee', 45, ['inclinees', 'flexion']), st('grenouille', 'grenouille', 30, ['carpee']), st('pompes-carpees', 'pompes-carpees', 10, ['carpee', 'pompes']), st('ventre-mur', 'ventre-mur', 45, ['carpee', 'pompes']), st('un-pied', 'un-pied', 20, ['ventre-mur']), st('equilibre-10', 'equilibre', 10, ['un-pied']), st('equilibre-30', 'equilibre', 30, ['equilibre-10']), st('pompes-equilibre', 'pompes-equilibre', 3, ['pompes-carpees', 'equilibre-30']), st('equilibre-un-bras', 'equilibre-un-bras', 5, ['equilibre-30']), st('descente', 'descente', 3, ['equilibre-10', 'groupee-avancee'], true),
+    st('suspension', 'suspension', 30, ['marche']), st('horizontal', 'horizontal', 12, ['suspension']), st('negatives', 'negatives', 5, ['horizontal']), st('tractions', 'tractions', 8, ['negatives']), st('tractions-archer', 'tractions-archer', 5, ['tractions']), st('traction-un-bras', 'traction-un-bras', 1, ['tractions-archer']), st('levier-groupe', 'levier-groupe', 15, ['tractions', 'creux']), st('levier-une', 'levier-une', 10, ['levier-groupe']), st('levier', 'levier', 5, ['levier-une']), st('muscle-up', 'muscle-up', 1, ['tractions', 'dips'])
+  ].map((s) => ({ ...s, lvl: LVL[s.id] || 1 })),
+  goal: 'planche'
+});
+// Meilleur résultat, semaine par semaine, sur douze semaines. Exercice absent : jamais fait.
+const flat = (n) => Array(13).fill(n);
+const LOG0 = JSON.stringify({
+  marche: flat(60), chaise: flat(20), squat: flat(30), flexion: flat(40), 'pompes-mur': flat(30), inclinees: flat(20), suspension: flat(45), horizontal: flat(14), negatives: flat(6), ventral: [40, 45, 50, 60, 60, 60, 70, 70, 75, 80, 80, 90, 90],
+  fentes: [0, 0, 0, 6, 8, 8, 10, 10, 12, 12, 14, 14, 14], bulgare: [0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 5, 6, 6], 'squat-profond': [10, 10, 15, 20, 20, 25, 25, 30, 30, 35, 35, 40, 40], pancake: [0, 0, 0, 0, 5, 5, 8, 10, 10, 12, 12, 15, 15], dips: [0, 0, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8],
+  pompes: [16, 18, 20, 21, 22, 24, 25, 26, 28, 28, 30, 31, 32], creux: [20, 25, 30, 30, 35, 40, 45, 45, 50, 55, 55, 60, 60], lsit: [3, 3, 4, 5, 6, 6, 7, 7, 7, 8, 9, 11, 12],
+  penche: [0, 0, 10, 12, 15, 18, 20, 22, 25, 28, 30, 35, 40], grenouille: [0, 0, 0, 8, 10, 14, 18, 20, 22, 26, 30, 32, 35], 'pompes-penchees': [0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 5, 6, 7],
+  groupee: [0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 7, 9, 11], carpee: [30, 40, 45, 50, 50, 50, 55, 55, 60, 60, 60, 60, 60], 'pompes-carpees': [3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8, 8],
+  'ventre-mur': [0, 10, 15, 20, 25, 30, 30, 35, 38, 40, 42, 45, 48], 'un-pied': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 8], appui: [20, 30, 35, 40, 40, 45, 45, 50, 50, 50, 55, 55, 60],
+  genoux: [8, 10, 12, 15, 18, 20, 22, 25, 25, 28, 30, 30, 30], 'une-jambe': [0, 4, 6, 8, 10, 12, 14, 15, 17, 18, 20, 21, 22], tractions: [4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8]
+});
+
+/* ───── État ───── */
+const S = { screen: 'home', arg: '', back: {}, pos: null, only: false, edit: false, undo: [], fam: 'Tous', done: false, vals: {}, sets: {}, theme: 0, play: true };
+let D, LOG;
+function reset() { D = JSON.parse(SEED); LOG = JSON.parse(LOG0); Object.assign(S, { pos: null, only: false, edit: false, undo: [], done: false, vals: {}, sets: {} }); }
+reset();
+const $ = (s) => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const plural = (n, one, many = one + 's') => `${n} ${n > 1 ? many : one}`;
+const now = new Date(2026, 11, 28, 12);
+const fmt = (d, o) => new Intl.DateTimeFormat('fr-FR', o).format(d);
+const list = (a) => new Intl.ListFormat('fr').format(a);
+const low = (s) => (/^[LV]-/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+
+/* ═════ LES RÈGLES : tout se déduit des quatre données ═════ */
+const stepOf = (id) => D.steps.find((s) => s.id === id);
+const ROOT = 'marche';
+const best = (ex, w = 12) => LOG[ex]?.[w] ?? 0;
+const val = (n, ex) => `${n} ${EX[ex].u}`;
+const passed = (s) => best(s.ex) >= s.crit;
+const missing = (s) => s.after.map(stepOf).filter((a) => !a.opt && !passed(a));
+const stateOf = (s) => (passed(s) ? 'ok' : missing(s).length ? 'later' : 'now');
+const nextOf = (id) => D.steps.filter((s) => s.after.includes(id));
+function above(id, out = new Set()) { nextOf(id).forEach((s) => { if (!out.has(s.id)) { out.add(s.id); above(s.id, out); } }); return out; }
+// Le chemin : l'étape visée et toutes les étapes obligatoires qui y mènent, dans l'ordre.
+function pathTo(id) {
+  const seen = new Set(), out = [];
+  (function walk(x) { if (seen.has(x)) return; seen.add(x); const s = stepOf(x); s.after.forEach((a) => { if (!stepOf(a).opt) walk(a); }); out.push(s); })(id);
+  return out;
+}
+const tops = () => D.steps.filter((s) => !nextOf(s.id).length);
+const goal = () => { const s = D.goal && stepOf(D.goal); return s ? { s, path: pathTo(s.id) } : null; };
+const current = (g) => g.path.filter((s) => stateOf(s) === 'now');
+const rank = (p, w) => p.reduce((n, s) => n + Math.min(1, best(s.ex, w) / s.crit), 0);
+
+/* ───── Silhouettes ───── */
+const LEN = [15, 15, 27, 21, 22];
+function joints(a) {
+  const go = ([x, y], deg, l) => [x + l * Math.cos(deg * Math.PI / 180), y - l * Math.sin(deg * Math.PI / 180)];
+  const hand = [0, 0], elbow = go(hand, a[0], LEN[0]), sh = go(elbow, a[1], LEN[1]), hip = go(sh, a[2], LEN[2]), knee = go(hip, a[3], LEN[3]), foot = go(knee, a[4], LEN[4]);
+  const head = go(sh, a[5] ?? a[2] + 180, 13), k2 = a.length > 6 ? go(hip, a[6], LEN[3]) : null, f2 = k2 && go(k2, a[7], LEN[4]);
+  return { hand, elbow, sh, hip, knee, foot, head, k2, f2 };
+}
+const pts = (j) => Object.values(j).filter(Boolean);
+function draw(e, t = 0, box) {
+  const J = (a) => { const j = joints(a); if (!e.fix) return j; const [x, y] = j.foot; return Object.fromEntries(Object.entries(j).map(([k, p]) => [k, p && [p[0] - x, p[1] - y]])); };
+  const poses = e.p.map((k) => { const a = [...P[k]]; if (a.length < 6) a.push(a[2] + 180); return a; });
+  const mix = poses[1] ? poses[0].map((v, i) => { let d = poses[1][i] - v; if (Math.abs(d) > 180) d -= Math.sign(d) * 360; return v + d * t; }) : poses[0];
+  // Le cadre se règle sur les poses de départ et d'arrivée, pour que l'appui ne bouge pas.
+  const all = poses.flatMap((a) => pts(J(a))), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), first = pts(J(poses[0]));
+  const G = 110, dx = 60 - (Math.min(...xs) + Math.max(...xs)) / 2;
+  // Cadre carré ajusté à la silhouette, posé sur le sol.
+  if (box) { const top = Math.min(...ys) + (e.prop === 'bar' ? 14 : (e.prop === 'para' ? G - 8 : G - 3) - Math.max(...first.map((p) => p[1]))) - 7, h = (e.prop === 'bar' ? 120 : G) - top, size = Math.max(78, Math.max(...xs) - Math.min(...xs) + 18, h + 8); return `${60 - size / 2} ${top - (size - h) * 0.6} ${size} ${size}`; }
+  const floor = Math.max(...first.map((p) => p[1])), dy = e.prop === 'bar' ? 14 : (e.prop === 'para' ? G - 8 : G - 3) - floor;
+  const j = J(mix), at = (p) => `${(p[0] + dx).toFixed(1)} ${(p[1] + dy).toFixed(1)}`, h = [j.hand[0] + dx, j.hand[1] + dy];
+  const limb = (w, ...p) => `<path class="limb" stroke-width="${w}" d="M${p.map(at).join('L')}"/>`;
+  const prop = { bar: `<path class="prop" d="M${h[0] - 26} ${h[1] - 3}h52"/>`, para: `<path class="prop" d="M${h[0] - 9} ${h[1] + 3}h18M${h[0]} ${h[1] + 3}V${G}"/>`, step: `<path class="prop" d="M${h[0] - 9} ${h[1] + 3}h18M${h[0]} ${h[1] + 3}V${G}"/>`, post: `<path class="prop" d="M${h[0] + 3} 30V${G}"/>`, wallh: `<path class="prop" d="M${h[0] - 4} 4V${G}"/>`, wall: `<path class="prop" d="M${Math.max(...xs) + dx + 7} 4V${G}"/>` }[e.prop] || '';
+  return `${e.prop === 'bar' ? '' : `<path class="prop" d="M8 ${G}h104"/>`}${prop}${j.k2 ? `<g class="back">${limb(7.5, j.hip, j.k2, j.f2)}</g>` : ''}${limb(7.5, j.hip, j.knee, j.foot)}${limb(11, j.sh, j.hip)}${limb(5.5, j.hand, j.elbow, j.sh)}<circle class="head" cx="${at(j.head).split(' ')[0]}" cy="${at(j.head).split(' ')[1]}" r="6.5"/>`;
+}
+const fig = (ex, live = '') => `<svg class="fig" viewBox="${live ? '0 0 120 120' : draw(EX[ex], 0, true)}" aria-hidden="true" ${live}>${draw(EX[ex], EX[ex].fix && !live ? 1 : 0)}</svg>`;
+
+/* ───── Placement : la colonne vient de la difficulté, la ligne se calcule ───── */
+const CATS = ['Tirage', 'Gainage', 'Poussée', 'Équilibre', 'Souplesse', 'Jambes'];
+const CW = 96, CH = 94, GX = 23, GY = 12, LEFT = 28, HEAD = 34, AXIS = 28;
+const colX = (c) => LEFT + (Math.max(1, c) - 1) * (CW + GX);
+function layout(steps) {
+  const has = new Set(steps.map((s) => s.id)), before = (s) => s.after.filter((a) => has.has(a)), at = new Map(), tall = {};
+  // Une étape est toujours à droite de celles qu'elle demande, quelle que soit la difficulté choisie.
+  const col = {}, dig = (s) => col[s.id] ??= s.id === ROOT ? 0 : Math.max(s.lvl, 1 + Math.max(0, ...s.after.map((a) => dig(stepOf(a)))));
+  const reach = (s) => tall[s.id] ??= 1 + Math.max(0, ...nextOf(s.id).filter((n) => EX[n.ex].f === EX[s.ex].f).map(reach));
+  const groups = CATS.map((name) => {
+    const rows = [];
+    steps.filter((s) => s.id !== ROOT && EX[s.ex].f === name).sort((a, b) => dig(a) - dig(b) || reach(b) - reach(a)).forEach((s) => {
+      // Une étape prolonge la ligne d'une étape qu'elle demande ; sinon elle ouvre une ligne.
+      const row = rows.find((q) => before(s).includes(q[q.length - 1].id) && col[q[q.length - 1].id] < col[s.id]);
+      if (row) row.push(s); else rows.push([s]);
+    });
+    return { name, rows };
+  }).filter((g) => g.rows.length);
+  // Ordre des lignes dans chaque catégorie : celui qui raccourcit le plus les liens.
+  const edges = steps.flatMap((s) => before(s).filter((a) => a !== ROOT).map((a) => [a, s.id]));
+  const cost = () => { const y = {}; let n = 0; groups.forEach((g) => { n += 0.4; g.rows.forEach((q) => { q.forEach((s) => { y[s.id] = n; }); n++; }); }); // À liens équivalents, la progression qui part du plus facile passe en premier.
+    return edges.reduce((t, [a, b]) => t + Math.abs(y[a] - y[b]), 0) + groups.reduce((t, g) => t + g.rows.reduce((u, q, i) => u + (col[q[0].id] === 1 ? i * 2 : 0), 0), 0); };
+  const sortRows = () => {
+    for (let pass = 0, best = cost(), better = true; better && pass < 12; pass++) {
+      better = false;
+      groups.forEach((g) => { for (let i = 0; i < g.rows.length; i++) for (let j = 0; j < g.rows.length; j++) { if (i === j) continue; const old = [...g.rows], [q] = g.rows.splice(i, 1); g.rows.splice(j, 0, q); const c = cost(); if (c < best - 1e-6) { best = c; better = true; } else g.rows = old; } });
+    }
+  };
+  sortRows();
+  // Deux courtes progressions partagent une ligne si une colonne vide les sépare et que les liens n'en souffrent pas.
+  const span = (q) => [col[q[0].id], col[q[q.length - 1].id]], apart = (a, b) => { const [p, q] = [span(a), span(b)]; return p[1] + 2 <= q[0] || q[1] + 2 <= p[0]; };
+  groups.forEach((g) => {
+    for (;;) {
+      const now = cost(); let top = null;
+      g.rows.forEach((a, i) => g.rows.forEach((b, j) => { if (j <= i || !apart(a, b)) return; [i, j].forEach((k) => { const old = g.rows, both = [...a, ...b].sort((x, z) => col[x.id] - col[z.id]); g.rows = old.map((q, n) => (n === k ? both : q)).filter((_, n) => n !== i + j - k); const c = cost(); if (c <= now + 2 && (!top || c < top.c)) top = { c, rows: g.rows }; g.rows = old; }); }));
+      if (!top) break; g.rows = top.rows;
+    }
+  });
+  sortRows();
+  let y = AXIS; const root = has.has(ROOT) ? stepOf(ROOT) : null;
+  if (root) { at.set(ROOT, { s: root, col: 0, x: LEFT, y: y + 12, row: -1 }); y += CH + 24; }
+  let n = 0;
+  groups.forEach((g) => { g.top = y; g.rows.forEach((q, i) => { q.forEach((s) => at.set(s.id, { s, col: col[s.id], x: colX(col[s.id]), y: y + HEAD + i * (CH + GY), row: n })); n++; }); g.height = HEAD + g.rows.length * (CH + GY) + 8; y += g.height; });
+  return { at, groups, edges: steps.flatMap((s) => before(s).map((a) => [at.get(a), at.get(s.id)])), cols: Math.max(...[...at.values()].map((p) => p.col)), height: y + 72, cost: cost() };
+}
+// Trait à angles droits, coins arrondis.
+function wire(p) {
+  const q = p.filter((a, i) => !i || a[0] !== p[i - 1][0] || a[1] !== p[i - 1][1]); let d = `M${q[0]}`;
+  for (let i = 1; i < q.length - 1; i++) { const [a, b, c] = [q[i - 1], q[i], q[i + 1]], u = Math.hypot(b[0] - a[0], b[1] - a[1]), v = Math.hypot(c[0] - b[0], c[1] - b[1]), k = Math.min(8, u / 2, v / 2); d += `L${b[0] - (b[0] - a[0]) / u * k} ${b[1] - (b[1] - a[1]) / u * k}Q${b} ${b[0] + (c[0] - b[0]) / v * k} ${b[1] + (c[1] - b[1]) / v * k}`; }
+  return `${d}L${q[q.length - 1]}`;
+}
+function wires({ at, edges }) {
+  const taken = new Set([...at.values()].map((p) => `${p.row}:${p.col}`)), lanes = {};
+  const free = (row, a, b) => { for (let c = a + 1; c < b; c++) if (taken.has(`${row}:${c}`)) return false; return true; };
+  // Dans un même couloir, deux liens qui n'ont rien à voir ne se superposent pas.
+  const lane = (c, owner, y0, y1) => { const l = lanes[c] ??= [], lo = Math.min(y0, y1), hi = Math.max(y0, y1); let i = 0; while (l.some((q) => q.i === i && q.owner !== owner && q.lo < hi + 6 && q.hi > lo - 6)) i++; l.push({ i, owner, lo, hi }); const x = c ? colX(c) + CW + 5 : 6; return x + (i % 4) * 5.5; };
+  return [...edges].sort((p, q) => Math.abs(p[1].row - p[0].row) - Math.abs(q[1].row - q[0].row)).map(([a, b]) => {
+    const y0 = a.y + CH / 2, y1 = b.y + CH / 2, x0 = a.col ? a.x + CW : a.x, x1 = b.x, c0 = a.col, c1 = b.col - 1; let p;
+    if (a.row === b.row && free(a.row, a.col, b.col)) p = [[x0, y0], [x1, y1]];
+    else if (c0 === c1 || free(b.row, c0, b.col)) { const x = lane(c0, c0 === c1 && c0 ? b.s.id : a.s.id, y0, y1); p = [[x0, y0], [x, y0], [x, y1], [x1, y1]]; }
+    else if (a.col && free(a.row, a.col, b.col)) { const x = lane(c1, b.s.id, y0, y1); p = [[x0, y0], [x, y0], [x, y1], [x1, y1]]; }
+    else { const m = b.y - GY / 2, x = lane(c0, a.s.id, y0, m), z = lane(c1, b.s.id, m, y1); p = [[x0, y0], [x, y0], [x, m], [z, m], [z, y1], [x1, y1]]; }
+    return { a: a.s, b: b.s, d: wire(p) };
+  });
+}
+let L; // le dernier placement, pour le défilement
+function gridView() {
+  const g = goal(), way = new Set(g ? g.path.map((s) => s.id) : []), only = S.only && g && !S.edit;
+  L = layout(only ? g.path : D.steps); const width = colX(L.cols) + CW + 24;
+  const links = wires(L).map((w) => ({ ...w, on: way.has(w.a.id) && way.has(w.b.id) })).sort((a, b) => a.on - b.on || passed(a.b) - passed(b.b)).map((w) => `<path class="l ${w.on ? 'way' : ''} ${w.on && passed(w.b) ? 'done' : ''} ${w.a.opt || w.b.opt ? 'opt' : ''}" d="${w.d}"/>`).join('');
+  const card = (p, top) => {
+    const s = p.s, k = stateOf(s), isGoal = g?.s === s, on = way.has(s.id) || !g;
+    return `<button class="node ${k} ${on ? 'on' : ''} ${isGoal ? 'goal' : ''}" style="left:${p.x}px;top:${p.y - top}px;width:${CW}px;height:${CH}px" data-step="${s.id}">${isGoal ? `<span class="mark">${icon('flag', 15)}</span>` : k === 'ok' ? `<span class="mark">${icon('check', 15)}</span>` : ''}<span class="pic">${fig(s.ex)}</span><span class="name">${EX[s.ex].n}</span><span class="crit">${s.opt ? 'facultatif' : k === 'now' && best(s.ex) ? `${best(s.ex)} sur ${val(s.crit, s.ex)}` : val(s.crit, s.ex)}</span><span class="sr">, niveau ${p.col}, ${isGoal ? 'objectif, ' : ''}${{ ok: 'franchie', now: on ? 'en cours' : 'accessible', later: 'plus tard' }[k]}</span></button>`;
+  };
+  const root = L.at.get(ROOT);
+  return `<div class="gridwrap"><div class="scroller" data-grid tabindex="0" role="group" aria-label="Arbre : catégories de haut en bas, difficulté de gauche à droite"><div class="sheetgrid" style="width:${width}px;height:${L.height}px">
+    <svg class="links" width="${width}" height="${L.height}" aria-hidden="true">${links}</svg>
+    <div class="levels" aria-hidden="true">${Array.from({ length: L.cols }, (_, i) => `<span style="left:${colX(i + 1)}px;width:${CW}px">Niveau ${i + 1}</span>`).join('')}</div>
+    ${root ? `<div class="cat" style="height:${CH + 24}px">${card(root, AXIS)}</div>` : ''}
+    ${L.groups.map((q) => `<section class="cat" style="height:${q.height}px"><h2><span>${q.name}</span></h2>${q.rows.flat().map((s) => card(L.at.get(s.id), q.top)).join('')}</section>`).join('')}
+  </div></div>${g ? `<div class="controls"><button class="round" data-here aria-label="Aller aux étapes en cours">${icon('here', 22)}</button></div>` : ''}</div>`;
+}
+
+/* ───── Défilement : celui du navigateur, sans zoom ───── */
+const still = matchMedia('(prefers-reduced-motion: reduce)'), gridEl = () => $('[data-grid]');
+function scrollTo2(x, y, smooth = true) { gridEl()?.scrollTo({ left: x, top: y, behavior: smooth && !still.matches ? 'smooth' : 'auto' }); }
+// Amène des étapes à l'écran, centrées ; si elles n'y tiennent pas toutes, la plus avancée l'emporte.
+function reveal(ids, smooth) {
+  const m = gridEl(), p = ids.map((id) => L.at.get(id)).filter(Boolean).sort((a, b) => b.col - a.col); if (!m || !p.length) return;
+  const seen = [p[0]], top = AXIS + HEAD, w = m.clientWidth, h = m.clientHeight - top, box = (q) => [Math.min(...q.map((a) => a.x)), Math.max(...q.map((a) => a.x)) + CW, Math.min(...q.map((a) => a.y)), Math.max(...q.map((a) => a.y)) + CH];
+  p.slice(1).forEach((a) => { const b = box([...seen, a]); if (b[1] - b[0] <= w - 24 && b[3] - b[2] <= h - 24) seen.push(a); });
+  const b = box(seen); scrollTo2((b[0] + b[1] - w) / 2, (b[2] + b[3] - h) / 2 - top, smooth);
+}
+const here = (smooth) => { const g = goal(); if (g) reveal((current(g).length ? current(g) : [g.s]).map((s) => s.id), smooth); };
+// Une catégorie s'ouvre sur ce qu'il y reste à faire, pas sur ses étapes les plus faciles.
+function toCat(name) { const q = L.groups.find((x) => x.name === name); if (!q) return; const todo = q.rows.flat().filter((s) => !passed(s)).map((s) => L.at.get(s.id).col); scrollTo2(todo.length ? Math.max(0, colX(Math.min(...todo) - 1) - LEFT) : 0, q.top - AXIS); }
+function mark(id) { reveal([id], false); const n = $(`[data-step="${id}"]`); n?.classList.add('found'); setTimeout(() => n?.classList.remove('found'), 1800); }
+
+/* ───── Courbe : nombre d'étapes du chemin, semaine par semaine ───── */
+function curve({ points, goal: top, wasLabel, nowLabel, goalLabel, label }) {
+  const X0 = 6, XN = 208, XG = 330, TOP = 30, BASE = 138, min = Math.min(...points) * 0.6;
+  const x = (i) => X0 + (XN - X0) * i / 12, y = (v) => BASE - 8 - (BASE - 8 - TOP) * (v - min) / (top - min), last = points[12], was = points[9];
+  const months = [10, 11].map((m) => `<text x="${x(12 - (now - new Date(2026, m, 1, 12)) / 6048e5)}" y="156" text-anchor="middle">${fmt(new Date(2026, m, 1), { month: 'short' })}</text>`).join('');
+  return `<svg class="curve" viewBox="0 0 343 160" role="img" aria-label="${label}"><path class="axis" d="M0 ${BASE}H343"/><path class="day" d="M${XN} ${y(last) + 8}V${BASE}"/>
+    <path class="next" d="M${XN} ${y(last)}L${XG} ${y(top)}"/><path class="past" d="M${points.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}"/>
+    <circle class="was" cx="${x(9)}" cy="${y(was)}" r="5"/><circle cx="${XN}" cy="${y(last)}" r="6"/><circle class="aim" cx="${XG}" cy="${y(top)}" r="5"/>
+    <text x="${x(9) - 8}" y="${y(was) - 24}" text-anchor="end">Il y a 3 semaines</text><text x="${x(9) - 8}" y="${y(was) - 9}" text-anchor="end">${wasLabel}</text>
+    <text class="big" x="${XN + 10}" y="${y(last) + 19}">${nowLabel[0]}</text><text x="${XN + 10}" y="${y(last) + 34}">${nowLabel[1]}</text>
+    <text class="goal" x="343" y="${y(top) - 13}" text-anchor="end">${goalLabel}</text><text x="0" y="156">oct.</text>${months}<text x="${XN}" y="156" text-anchor="middle">aujourd'hui</text><text x="343" y="156" text-anchor="end">objectif</text></svg>`;
+}
+const doneAt = (p, w) => p.filter((s) => best(s.ex, w) >= s.crit).length;
+function goalCurve(g) {
+  if (g.path.every(passed)) return `<p class="state done">${icon('check', 16)}Objectif atteint</p>`;
+  const points = Array.from({ length: 13 }, (_, w) => rank(g.path, w)), n = g.path.length, a = doneAt(g.path, 9), b = doneAt(g.path, 12);
+  if (!points[12]) return `<p class="sub">Pas encore commencé : la courbe apparaît après la première séance.</p>`;
+  return curve({ points, goal: n, wasLabel: plural(a, 'étape'), nowLabel: [plural(b, 'étape'), `sur ${n}`], goalLabel: EX[g.s.ex].n, label: `${plural(a, 'étape franchie', 'étapes franchies')} il y a 3 semaines, ${b} aujourd'hui, ${n} pour ${EX[g.s.ex].n}` });
+}
+
+/* ───── Activité ───── */
+function rand(d) { let x = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) * 2654435761 % 4294967296; x = (x ^ (x >>> 15)) * 2246822519 % 4294967296; return Math.abs(x) / 4294967296; }
+function grid() {
+  const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7) - 52 * 7);
+  const days = Array.from({ length: 371 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); const r = rand(d), t = d.toDateString() === now.toDateString(); return { d, future: d > now && !t, n: t ? (S.done ? 12 : 0) : d >= new Date(2026, 8, 7) && d < now && [1, 3, 5].includes(d.getDay()) && r > 0.12 ? 10 + Math.round(r * 9) : 0 }; });
+  const months = Array.from({ length: 53 }, (_, w) => { const f = days.slice(w * 7, w * 7 + 7).find((y) => y.d.getDate() === 1 && !y.future); return `<span>${f ? fmt(f.d, { month: 'short' }) : ''}</span>`; }).join('');
+  const n = days.filter((x) => x.n).length;
+  return `<p class="sub num">${plural(n, 'séance')} depuis septembre</p><div class="grids"><div class="days" aria-hidden="true"><div style="height:1rem"></div><div class="g">${['lun.', '', 'mer.', '', 'ven.', '', ''].map((x) => `<span>${x}</span>`).join('')}</div></div>
+    <div class="weeks" tabindex="0" role="group" aria-label="Activité semaine par semaine, défilable"><div><div class="months" aria-hidden="true">${months}</div><div class="g" role="img" aria-label="${n} séances">${days.map((x) => `<i class="c ${x.future ? 'cf' : 'c' + (x.n ? (x.n < 12 ? 1 : x.n < 15 ? 2 : x.n < 18 ? 3 : 4) : 0)}"></i>`).join('')}</div></div></div></div>`;
+}
+
+/* ───── Écrans ───── */
+const SCREENS = { home: { t: "Aujourd'hui" }, arbre: { t: 'Arbre' }, exercices: { t: 'Exercices' }, objectif: { t: 'Objectif', up: 'home' }, exercice: { t: 'Exercice', up: 'exercices' }, seance: { t: 'Séance', full: true } };
+const TABS = [['home', "Aujourd'hui", 'home'], ['arbre', 'Arbre', 'tree'], ['exercices', 'Exercices', 'sport']];
+const upOf = (s) => S.back[s] || SCREENS[s].up, root = (s) => (upOf(s) ? root(upOf(s)) : s);
+const head = (t, right = '') => `<div class="head"><h1 tabindex="-1">${t}</h1>${right}</div>`;
+const back = () => `<nav class="bar" aria-label="Retour"><a class="left" href="#${upOf(S.screen)}">${icon('left', 20)}${SCREENS[upOf(S.screen)].t}</a></nav>`;
+const chip = (k, off) => `<span class="state ${k === 'now' ? 'todo' : k === 'ok' ? 'done' : ''}">${icon({ ok: 'check', now: 'ring', later: 'minus' }[k], 16)}${{ ok: 'Franchie', now: off ? 'Accessible' : 'En cours', later: 'Plus tard' }[k]}</span>`;
+const thumb = (ex) => `<span class="thumb">${fig(ex)}</span>`;
+const meter = (s) => `<div class="meter" role="img" aria-label="${best(s.ex)} sur ${val(s.crit, s.ex)}"><i style="width:${Math.min(100, best(s.ex) / s.crit * 100)}%"></i></div>`;
+// Séance fictive : les étapes en cours du chemin, plus un exercice d'entretien.
+function session() {
+  const g = goal(), items = g ? current(g).slice(-3).map((s) => ({ ex: s.ex, v: Math.max(1, Math.round((best(s.ex) || s.crit * 0.5) * 0.9)) })) : [];
+  if (!items.some((i) => i.ex === 'tractions')) items.push({ ex: 'tractions', v: 6 });
+  return items;
+}
+
+const V = {
+  home: () => {
+    const g = goal(), items = S.done ? [] : session(), cur = g ? current(g).slice(-3) : [];
+    return `<div class="col home"><div>${head("Aujourd'hui")}<p class="sub">${fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <section class="panel today"><div class="top"><h2>Séance du lundi</h2><span class="state ${S.done ? 'done' : 'todo'}">${icon(S.done ? 'check' : 'ring', 16)}${S.done ? 'Fait' : 'À faire'}</span></div>
+      <div class="body"><p class="${S.done ? 'sub' : ''}">${S.done ? 'Prochaine séance mercredi' : list(items.map((i, k) => (k ? low(EX[i.ex].n) : EX[i.ex].n)))}</p>${S.done ? '' : '<a class="btn primary" href="#seance">Commencer</a>'}</div></section>
+    ${g ? `<section class="prog"><div class="title"><h3><a href="#objectif">${EX[g.s.ex].n}${icon('right', 16)}</a></h3><span class="fine">Objectif</span></div>${goalCurve(g)}
+      ${cur.length ? `<div class="stack" style="gap:0.75rem;margin-top:0.5rem">${cur.map((s) => `<div class="stack" style="gap:0.375rem"><div class="top" style="display:flex;justify-content:space-between"><p>${EX[s.ex].n}</p><p class="sub num">${best(s.ex)} sur ${val(s.crit, s.ex)}</p></div>${meter(s)}</div>`).join('')}</div>` : ''}</section>`
+      : `<section class="stack" style="gap:0.75rem"><h2>Objectif</h2><p class="sub">Aucun pour l'instant. Ouvre l'arbre et touche la compétence à viser.</p><a class="btn" href="#arbre">Choisir dans l'arbre</a></section>`}
+    <section class="stack" style="gap:0.5rem"><h2>Activité</h2>${grid()}</section></div>`;
+  },
+  objectif: () => {
+    const g = goal(); if (!g) return `<div class="col">${back()}${head('Objectif')}<p class="sub">Aucun objectif choisi.</p><a class="btn" href="#arbre">Choisir dans l'arbre</a></div>`;
+    const left = (p) => p.filter((s) => !passed(s)).length, near = tops().filter((s) => s !== g.s && !passed(s)).map((s) => ({ s, n: left(pathTo(s.id)) })).sort((a, b) => a.n - b.n).slice(0, 3);
+    const line = (s) => { const k = stateOf(s); return `<li class="${k === 'now' ? 'cur' : k === 'later' ? 'after' : ''}"><span>${k === 'ok' ? icon('check', 16) : k === 'now' ? icon('ring', 16) : ''}</span><span>${EX[s.ex].n}</span><span class="num sub">${k === 'now' ? `${best(s.ex)} sur ` : ''}${val(s.crit, s.ex)}</span><button class="hit" data-openstep="${s.id}" aria-label="${esc(EX[s.ex].n)}, détail de l'étape"></button></li>`; };
+    const of = (k) => g.path.filter((s) => stateOf(s) === k), ok = of('ok');
+    return `<div class="col">${back()}${head(EX[g.s.ex].n)}<section class="stack" style="gap:0.75rem">${goalCurve(g)}<button class="btn" data-see="way">Voir le chemin dans l'arbre</button></section>
+      <section><h2>Ce qu'il reste</h2><ol class="way">${[...of('now'), ...of('later')].map(line).join('') || '<li><span></span><span>Rien, tout est franchi.</span></li>'}</ol>${ok.length ? `<details><summary>${plural(ok.length, 'étape déjà franchie', 'étapes déjà franchies')}</summary><ol class="way">${ok.map(line).join('')}</ol></details>` : ''}</section>
+      <section><h2>Les figures les plus proches</h2><p class="sub">Changer d'objectif garde tous tes résultats.</p><ul class="list">${near.map((o) => `<li>${thumb(o.s.ex)}<div><p>${EX[o.s.ex].n}</p><p class="sub num">${plural(o.n, 'étape à franchir', 'étapes à franchir')}</p></div><button class="btn end" data-aim="${o.s.id}" aria-label="Viser : ${esc(EX[o.s.ex].n)}">Viser</button></li>`).join('')}</ul><a class="btn block" href="#arbre">Choisir dans l'arbre</a></section></div>`;
+  },
+  arbre: () => {
+    const g = goal(), left = g ? g.path.filter((s) => !passed(s)).length : 0;
+    return `<div class="maphead">${S.edit ? `<div class="editbar"><button data-undo ${S.undo.length ? '' : 'disabled'}>Annuler</button><button class="strong" data-done>Terminé</button></div><h1 class="sr" tabindex="-1">Modifier l'arbre</h1><p class="sub">Touche une étape pour la régler ou en ajouter une à côté.</p>`
+      : `${head('Arbre', `<span class="maptools">${g ? `<span class="filters"><button data-only aria-pressed="${S.only}">Chemin seul</button></span>` : ''}<button class="btn ghost" data-edit>Modifier</button></span>`)}<p class="sub num">${g ? `${EX[g.s.ex].n} : ${left ? plural(left, 'étape restante', 'étapes restantes') : 'objectif atteint'}` : 'Touche une étape pour la viser.'}</p>`}
+      <div class="picker filters" style="flex-wrap:nowrap" role="group" aria-label="Aller à une catégorie">${CATS.map((z) => `<button data-cat="${z}">${z}</button>`).join('')}</div></div>${gridView()}`;
+  },
+  exercices: () => {
+    const fams = ['Tous', ...new Set(Object.values(EX).map((e) => e.f))], ids = Object.keys(EX).filter((k) => S.fam === 'Tous' || EX[k].f === S.fam).sort((a, b) => EX[a].n.localeCompare(EX[b].n, 'fr'));
+    return `<div class="col" style="gap:1rem">${head(`Exercices <span class="count">${Object.keys(EX).length}</span>`)}
+      <label class="search"><span class="sr">Rechercher un exercice</span>${icon('search')}<input type="search" placeholder="Rechercher un exercice" autocomplete="off" data-search></label>
+      <div class="picker filters" style="flex-wrap:nowrap" role="group" aria-label="Famille">${fams.map((f) => `<button data-fam="${f}" aria-pressed="${S.fam === f}">${f}</button>`).join('')}</div>
+      <ul class="list">${ids.map((k) => `<li data-item><a class="exo" href="#exercice/${k}">${thumb(k)}<div><p>${EX[k].n}</p><p class="sub num">${best(k) ? `Record : ${val(best(k), k)}` : 'Jamais fait'}</p></div></a></li>`).join('')}</ul>
+      <p class="sub" data-empty hidden>Aucun exercice ne correspond.</p></div>`;
+  },
+  exercice: () => {
+    const k = S.arg, e = EX[k], uses = D.steps.filter((s) => s.ex === k), names = (a) => list([...new Set(a.map((s) => EX[s.ex].n).filter((n) => n !== e.n))].map(low)), from = names(uses.flatMap((s) => s.after.map(stepOf))), to = names(uses.flatMap((s) => nextOf(s.id)));
+    return `<div class="col">${back()}${head(e.n)}<div class="stagebox">${fig(k, 'data-live')}${e.p[1] ? `<button class="round" data-play aria-label="${S.play ? 'Mettre en pause' : 'Lire le mouvement'}">${icon(S.play ? 'pause' : 'play', 20)}</button>` : ''}</div>
+      <section class="stack" style="gap:0.5rem"><h2>Points d'attention</h2><ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul></section>
+      <section><div class="rows"><p class="line"><span>Muscles</span><span class="sub" style="text-align:right">${e.m}</span></p><p class="line"><span>Mesure</span><span class="sub">${e.u === 's' ? 'Durée tenue' : 'Répétitions'}</span></p><p class="line"><span>Record</span><span class="sub num">${best(k) ? val(best(k), k) : 'Jamais fait'}</span></p></div></section>
+      <section class="stack" style="gap:0.75rem"><h2>Dans l'arbre</h2>${uses.length ? `<div>${from ? `<p class="sub">Vient après : ${from}.</p>` : ''}${to ? `<p class="sub">Mène à : ${to}.</p>` : ''}</div><button class="btn" data-see="${uses[0].id}">Voir dans l'arbre</button>` : '<p class="sub">Pas encore placé.</p>'}</section>
+      <section><h2>Source</h2>${e.src ? `<p class="sub">Méthode reformulée d'après <a class="link" href="${VIDEO}" target="_blank" rel="noreferrer">une vidéo de Chris Heria</a>.</p>` : '<p class="sub">À compléter.</p>'}</section></div>`;
+  },
+  seance: () => {
+    const items = session(), n = Object.values(S.sets).flat().filter((x) => x).length;
+    return `<div class="focus" style="padding-bottom:0"><div class="bar"><a href="#home">Quitter</a><span class="sub num">${plural(n, 'série')} sur ${items.length * 3}</span></div><div>${head('Séance du lundi')}<p class="sub">Règle la valeur, puis touche la série quand elle est faite.</p></div>
+      <ul class="list">${items.map((i) => { const v = S.vals[i.ex] ??= i.v; return `<li style="flex-wrap:wrap">${thumb(i.ex)}<div style="flex:1"><h3>${EX[i.ex].n}</h3><p class="sub num">Record : ${best(i.ex) ? val(best(i.ex), i.ex) : 'aucun'}</p></div><div class="line" style="width:100%"><span class="stepper"><button data-v="${i.ex}" data-by="-1" aria-label="Moins">${icon('minus')}</button><output>${val(v, i.ex)}</output><button data-v="${i.ex}" data-by="1" aria-label="Plus">${icon('plus')}</button></span><div class="set">${[0, 1, 2].map((s) => { const x = S.sets[i.ex]?.[s]; return `<button data-set="${i.ex}/${s}" aria-pressed="${Boolean(x)}" aria-label="${esc(EX[i.ex].n)}, série ${s + 1}">${x || s + 1}</button>`; }).join('')}</div></div></li>`; }).join('')}</ul>
+      <div class="finish"><button class="btn primary block" data-finish>Terminer la séance</button></div></div>`;
+  }
+};
+
+/* ───── Feuilles ───── */
+function open(html, focus) { sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; (focus ? $(focus) : $('#sheet-t'))?.focus(); }
+const sheetTop = (title, sub, ex) => `<div class="top">${ex ? thumb(ex) : ''}<div><h2 id="sheet-t" tabindex="-1" style="outline:none">${title}</h2>${sub}</div><button class="round" data-close aria-label="Fermer">${icon('x', 20)}</button></div>`;
+const what = (s) => (EX[s.ex].u !== 'rép.' ? `Tenir ${val(s.crit, s.ex)}` : `Faire ${plural(s.crit, 'répétition')}`);
+function viewStep(s) {
+  const k = stateOf(s), g = goal(), isGoal = g && g.s === s, miss = missing(s), p = pathTo(s.id), next = nextOf(s.id);
+  open(`${sheetTop(EX[s.ex].n, chip(k, g && !g.path.includes(s)), s.ex)}
+    <div class="stack" style="gap:0.5rem"><p class="line" style="min-height:0"><span>${what(s)}</span><span class="sub num">Record : ${best(s.ex) ? val(best(s.ex), s.ex) : 'aucun'}</span></p>${meter(s)}</div>
+    ${k === 'later' ? `<p class="sub">Avant : ${list(miss.map((m) => low(EX[m.ex].n)))}.</p>` : ''}${next.length ? `<p class="sub">Mène à : ${list(next.map((m) => low(EX[m.ex].n)))}.</p>` : '<p class="sub">Une figure : rien après, pour l\'instant.</p>'}${s.opt ? '<p class="sub">Facultative : elle aide, mais le chemin ne l\'exige pas.</p>' : ''}
+    ${isGoal ? `<p class="state todo">${icon('flag', 16)}C'est ton objectif</p>` : k === 'ok' ? '' : `<button class="btn primary block" data-aim="${s.id}">Viser cette étape${p.length > 1 ? `, ${plural(p.filter((x) => !passed(x)).length, 'étape à franchir', 'étapes à franchir')}` : ''}</button>`}
+    <a class="btn block" href="#exercice/${s.ex}" data-goexo>Voir l'exercice</a>`);
+}
+// La difficulté la plus basse possible : juste à droite de ce que l'étape demande.
+const least = (s) => 1 + Math.max(0, ...s.after.map((a) => L.at.get(a).col));
+function editStep(id) {
+  const s = stepOf(id), no = above(id), root = id === ROOT;
+  open(`${sheetTop(EX[s.ex].n, `<p class="sub">${root ? 'Le départ de l\'arbre' : EX[s.ex].f}</p>`, s.ex)}
+    <div class="line"><span>Exercice</span><button class="btn" data-swap="${id}">Remplacer</button></div>
+    <div class="line"><span>Critère pour passer</span><span class="stepper"><button data-crit="${id}" data-by="-1" aria-label="Moins">${icon('minus')}</button><output>${val(s.crit, s.ex)}</output><button data-crit="${id}" data-by="1" aria-label="Plus">${icon('plus')}</button></span></div>
+    ${root ? '' : `<div class="line"><span>Difficulté</span><span class="stepper"><button data-lvl="${id}" data-by="-1" aria-label="Plus facile" ${L.at.get(id).col <= least(s) ? 'disabled' : ''}>${icon('minus')}</button><output>Niveau ${L.at.get(id).col}</output><button data-lvl="${id}" data-by="1" aria-label="Plus difficile">${icon('plus')}</button></span></div>
+    <label class="line">Facultative<input type="checkbox" data-opt="${id}" ${s.opt ? 'checked' : ''}></label>
+    <div><h3>Vient après</h3><div class="checks">${D.steps.filter((x) => x !== s && !no.has(x.id)).sort((a, b) => s.after.includes(b.id) - s.after.includes(a.id) || EX[a.ex].n.localeCompare(EX[b.ex].n, 'fr')).map((x) => `<label><input type="checkbox" data-after="${id}/${x.id}" ${s.after.includes(x.id) ? 'checked' : ''}>${EX[x.ex].n}${D.steps.filter((y) => y.ex === x.ex).length > 1 ? `, ${val(x.crit, x.ex)}` : ''}</label>`).join('')}</div></div>`}
+    <div style="display:grid;gap:0.5rem;grid-template-columns:${root ? '1fr' : '1fr 1fr'}">${root ? '' : `<button class="btn" data-prev="${id}">${icon('plus')}Étape avant</button>`}<button class="btn" data-next="${id}">${icon('plus')}Étape après</button></div>
+    ${root ? '' : `<div><button class="btn ghost block txt" data-remove="${id}">Retirer de l'arbre</button><p class="fine" style="text-align:center">L'exercice et tes résultats restent.</p></div>`}`);
+}
+let picked;
+function pick(title, fn) {
+  picked = fn;
+  open(`${sheetTop(title, '')}<label class="search"><span class="sr">Rechercher un exercice</span>${icon('search')}<input type="search" placeholder="Rechercher un exercice" autocomplete="off" data-search></label>
+    <div class="pick">${Object.keys(EX).sort((a, b) => EX[a].n.localeCompare(EX[b].n, 'fr')).map((k) => `<button data-pick="${k}" data-item>${thumb(k)}<div><p>${EX[k].n}</p><p class="sub">${EX[k].f}</p></div></button>`).join('')}</div><p class="sub" data-empty hidden>Aucun exercice ne correspond. Un nouvel exercice s'ajoute à la banque, avec son dossier.</p>`);
+}
+
+/* ───── Modifier un arbre : chaque opération est annulable ───── */
+function change(fn) { S.undo.push(JSON.stringify(D)); fn(); render(true); }
+// La grille se réorganise après une modification : l'étape touchée reste à l'écran.
+const show = (id) => { S.only = false; mark(id); };
+let uid = 0;
+const add = (ex, after) => { const s = st(`n${++uid}`, ex, EX[ex].u === 's' ? 10 : 5, after); D.steps.push(s); return s; };
+// Un lien direct devenu inutile (déjà couvert par un autre) disparaît.
+function tidy(s) { s.after = [...new Set(s.after)].filter((a) => !s.after.some((b) => b !== a && above(a).has(b))); if (!s.after.length) s.after = [ROOT]; }
+
+/* ───── Rendu et navigation ───── */
+const tabs = () => `<nav class="tabs" aria-label="Navigation principale"><ul>${TABS.map(([s, t, i]) => `<li><a href="#${s}" ${root(S.screen) === s ? 'aria-current="page"' : ''}>${icon(i, 22)}${t}</a></li>`).join('')}</ul></nav>`;
+function render(keep) {
+  const top = keep ? $('#app main')?.scrollTop : 0, chips = keep ? $('.picker')?.scrollLeft : 0, map = S.screen === 'arbre';
+  app.innerHTML = `<div class="shell">${SCREENS[S.screen].full || S.edit ? '' : tabs()}<main class="${map ? 'fixed' : ''}">${V[S.screen]()}</main></div><div class="toast" role="status"></div>`;
+  $('#app main').scrollTop = top || 0; if ($('.picker')) $('.picker').scrollLeft = chips || 0;
+  if (map) { if (S.pos) scrollTo2(...S.pos, false); else if (goal()) here(false); const m = gridEl(); m.addEventListener('scroll', () => { if (m.isConnected) S.pos = [m.scrollLeft, m.scrollTop]; }, { passive: true }); }
+  document.title = `${SCREENS[S.screen].t} · maquette sport`;
+}
+function route() {
+  const [s, arg = ''] = location.hash.slice(1).split('/'), next = SCREENS[s] && (s !== 'exercice' || EX[arg]) ? s : 'home', prev = S.screen;
+  if (next === 'exercice' && prev !== 'exercice') S.back.exercice = prev === 'seance' ? 'exercices' : prev;
+  if (next !== 'arbre') { S.edit = false; S.undo = []; }
+  S.screen = next; S.arg = arg; if (sheet.open) sheet.close(); render();
+  if (next === 'arbre' && S.aimAt) { const a = S.aimAt; S.aimAt = null; if (a === 'way') { S.only = true; S.pos = null; render(); } else { if (S.only && !L.at.has(a)) { S.only = false; render(); } mark(a); } }
+}
+let timer;
+function toast(text) { const t = $('.toast'); t.textContent = text; t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 2600); }
+addEventListener('hashchange', () => { route(); $('#app h1')?.focus({ preventScroll: true }); });
+const goto = (h) => { if (location.hash === '#' + h) route(); else location.hash = h; };
+
+function finish() {
+  const g = goal(), before = g ? g.path.filter(passed) : [], ready = g ? g.path.filter((s) => stateOf(s) === 'now') : [], up = [];
+  Object.entries(S.sets).forEach(([ex, v]) => { const m = Math.max(0, ...v.filter(Boolean)); if (m > best(ex)) { (LOG[ex] ??= Array(13).fill(0))[12] = m; up.push(ex); } });
+  S.done = true; S.sets = {}; S.vals = {}; goto('home');
+  if (!up.length) return;
+  const won = g ? g.path.filter((s) => passed(s) && !before.includes(s)) : [], opened = g ? g.path.filter((s) => stateOf(s) === 'now' && !ready.includes(s)) : [];
+  setTimeout(() => open(`${sheetTop(won.length ? plural(won.length, 'étape franchie', 'étapes franchies') : 'Nouveaux records', '')}<div class="rows">${up.map((ex) => `<p class="line"><span>${EX[ex].n}</span><span class="sub num">${val(best(ex), ex)}</span></p>`).join('')}</div>
+    ${opened.length ? `<p>La suite : ${list(opened.map((s) => low(EX[s.ex].n)))}.</p>` : ''}<button class="btn block" data-see="${won[0]?.id || up.map((ex) => D.steps.find((s) => s.ex === ex)?.id).find(Boolean) || 'way'}">Voir dans l'arbre</button>`), 60);
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-goexo]')) { sheet.close(); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'theme') { S.theme = (S.theme + 1) % 3; const v = ['', 'light', 'dark'][S.theme]; if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; b.textContent = 'Thème : ' + ['auto', 'clair', 'sombre'][S.theme]; }
+  else if (b.id === 'reset') { reset(); goto('home'); render(); toast('Données de départ rétablies.'); }
+  else if (b.id === 'about') {
+    $('#notes').innerHTML = `<div class="stack"><h2 id="notes-t">Notes sur la maquette</h2><dl><dt>Ce qui marche vraiment</dt><dd>Modifier l'arbre, changer d'objectif et finir une séance recalculent les étapes, le chemin et la courbe. Rien n'est gardé au rechargement.</dd>
+      <dt>Ce qui est fictif</dt><dd>Les résultats, les critères, l'ordre des étapes et le contenu de la séance. Ce n'est pas un programme.</dd>
+      <dt>La grille</dt><dd>La colonne vient de la difficulté de l'étape, qui se règle. La ligne se calcule : une progression tient sur une ligne, et les lignes liées se rapprochent.</dd>
+      <dt>Les silhouettes</dt><dd>Elles tiennent la place de l'avatar 3D, préparé dans une autre session.</dd>
+      <dt>Ajouter un exercice</dt><dd>Absent exprès : un exercice est un dossier, avec sa fiche et son mouvement. Il se crée hors de l'app et apparaît dans la banque.</dd></dl><button class="btn block" data-close>Fermer</button></div>`;
+    $('#notes').showModal();
+  }
+  else if ('close' in d) b.closest('dialog').close();
+  else if (d.cat) { if (S.only && !L.groups.some((q) => q.name === d.cat)) { S.only = false; render(true); } toCat(d.cat); }
+  else if ('only' in d) { S.only = !S.only; S.pos = null; render(); $('[data-only]').focus({ preventScroll: true }); }
+  else if ('here' in d) here();
+  else if (d.fam) { S.fam = d.fam; render(true); }
+  else if (d.step) S.edit ? editStep(d.step) : viewStep(stepOf(d.step));
+  else if (d.openstep) viewStep(stepOf(d.openstep));
+  else if (d.aim) { D.goal = d.aim; if (sheet.open) sheet.close(); render(S.screen === 'arbre'); toast(`Objectif : ${low(EX[goal().s.ex].n)}.`); }
+  else if (d.see) { if (sheet.open) sheet.close(); S.aimAt = d.see; goto('arbre'); }
+  else if ('edit' in d) { S.edit = true; S.undo = []; render(true); }
+  else if ('done' in d) { S.edit = false; S.undo = []; render(true); }
+  else if ('undo' in d) { D = JSON.parse(S.undo.pop()); render(true); }
+  else if (d.next) pick(`Après ${low(EX[stepOf(d.next).ex].n)}`, (ex) => { let n; change(() => { n = add(ex, [d.next]); }); show(n.id); editStep(n.id); });
+  else if (d.prev) pick(`Avant ${low(EX[stepOf(d.prev).ex].n)}`, (ex) => { let n; change(() => { const s = stepOf(d.prev); n = add(ex, s.after); s.after = [n.id]; }); show(n.id); editStep(n.id); });
+  else if (d.lvl) { change(() => { const s = stepOf(d.lvl); s.lvl = Math.max(least(s), L.at.get(s.id).col + Number(d.by)); }); show(d.lvl); const top = sheet.scrollTop; editStep(d.lvl); sheet.scrollTop = top; (sheet.querySelector(`[data-lvl][data-by="${d.by}"]:not(:disabled)`) || sheet.querySelector('[data-lvl]:not(:disabled)')).focus(); }
+  else if (d.swap) pick('Remplacer par', (ex) => { change(() => { const s = stepOf(d.swap); if (EX[s.ex].u !== EX[ex].u) s.crit = EX[ex].u === 's' ? 10 : 5; s.ex = ex; }); show(d.swap); editStep(d.swap); });
+  else if (d.pick) picked(d.pick);
+  else if (d.crit) { change(() => { const s = stepOf(d.crit); const by = EX[s.ex].u === 's' && s.crit + Number(d.by) >= 20 ? 5 : 1; s.crit = Math.max(1, s.crit + Number(d.by) * by); }); const top = sheet.scrollTop; editStep(d.crit); sheet.scrollTop = top; sheet.querySelector(`[data-crit][data-by="${d.by}"]`).focus(); }
+  else if (d.remove) { const was = goal(); change(() => { const s = stepOf(d.remove); D.steps = D.steps.filter((x) => x !== s); D.steps.forEach((x) => { if (x.after.includes(s.id)) { x.after = x.after.flatMap((a) => (a === s.id ? s.after : [a])); tidy(x); } }); if (was && !goal()) D.goal = null; }); sheet.close(); if (was && !D.goal) toast('C\'était ton objectif : choisis-en un autre.'); }
+  else if (d.v) { S.vals[d.v] = Math.max(1, S.vals[d.v] + Number(d.by)); render(true); $(`[data-v="${d.v}"][data-by="${d.by}"]`).focus(); }
+  else if (d.set) { const [ex, i] = d.set.split('/'); const a = S.sets[ex] ??= [0, 0, 0]; a[i] = a[i] ? 0 : S.vals[ex]; render(true); $(`[data-set="${d.set}"]`).focus(); }
+  else if ('finish' in d) finish();
+  else if ('play' in d) { S.play = !S.play; render(true); $('[data-play]').focus(); }
+});
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset;
+  if (d.after) { const [id, a] = d.after.split('/'); change(() => { const s = stepOf(id); s.after = e.target.checked ? [...s.after, a] : s.after.filter((x) => x !== a); if (!s.after.length) s.after = [ROOT]; }); show(id); }
+  else if (d.opt) change(() => { stepOf(d.opt).opt = e.target.checked; });
+});
+document.addEventListener('input', (e) => {
+  if (!('search' in e.target.dataset)) return;
+  const box = e.target.closest('dialog, main'), q = e.target.value.trim().toLowerCase(); let n = 0;
+  box.querySelectorAll('[data-item]').forEach((c) => { c.hidden = !c.textContent.toLowerCase().includes(q); n += !c.hidden; });
+  box.querySelector('[data-empty]').hidden = n > 0;
+});
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+// Mouvement : va-et-vient entre les deux poses de l'exercice affiché.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.play = false;
+let clock = 0, last = 0;
+requestAnimationFrame(function tick(ts) {
+  const live = $('[data-live]'), e = EX[S.arg];
+  if (live && e?.p[1] && S.play) { clock += Math.min(50, ts - last); live.innerHTML = draw(e, (1 - Math.cos(clock / 1400 * Math.PI)) / 2); }
+  last = ts; requestAnimationFrame(tick);
+});
+route();
+</script>
+</body>
+</html>
