@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, calendarDate } from '#lib/server/domain/index.js';
 import { fieldErrors } from '#lib/server/testing/schemas.js';
-import { resultSchema, targetSchema } from './results';
+import { resultSchema, sessionResultSchema, targetSchema } from './results';
 
 const errors = (changes: Record<string, unknown>) =>
 	fieldErrors(resultSchema, { date: '2026-07-05', sets: [6, 6, 4], ...changes });
@@ -60,5 +60,32 @@ describe('targetSchema', () => {
 		for (const target of [0, 3601, 1.5, null]) {
 			expect(targetSchema.safeParse(target).success).toBe(false);
 		}
+	});
+});
+
+describe('sessionResultSchema', () => {
+	const input = {
+		id: '019b6a7e-1111-7111-8111-111111111111',
+		exerciseId: 'l-sit',
+		date: '2026-07-05',
+		sets: [6, 6],
+		session: { target: 6, feedback: 'good', light: false }
+	};
+	const refused = (changes: Record<string, unknown>) =>
+		Object.keys(fieldErrors(sessionResultSchema, { ...input, ...changes }));
+
+	it('accepts a finished exercise, an unfinished one and a first set', () => {
+		expect(refused({})).toEqual([]);
+		expect(refused({ session: { ...input.session, feedback: null } })).toEqual([]);
+		expect(refused({ session: null })).toEqual([]);
+	});
+
+	it('refuses a tampered id, exercise, day, set or feedback', () => {
+		expect(refused({ id: '1' })).toEqual(['id']);
+		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
+		expect(refused({ date: '2999-01-01' })).toEqual(['date']);
+		expect(refused({ sets: [] })).toEqual(['sets']);
+		expect(refused({ session: { ...input.session, feedback: 'great' } })).toHaveLength(1);
+		expect(refused({ session: { ...input.session, target: 0 } })).toHaveLength(1);
 	});
 });

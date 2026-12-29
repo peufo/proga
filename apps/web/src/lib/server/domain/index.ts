@@ -8,3 +8,6 @@ export type * from './results/types';
 export * from './progress/progress';
 export * from './progress/progress.service';
 export * from './progress/streak';
+export * from './session/dosage';
+export * from './session/plan';
+export * from './session/session.service';

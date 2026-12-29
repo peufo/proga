@@ -20,8 +20,8 @@ interface SeedResult {
 /**
  * Trois semaines finissant hier, sans résultat il y a 5 et 12 jours (jours tolérés). Les deux points
  * de départ du chemin du L-sit atteignent leur critère, puis le L-sit groupé est en cours. La
- * première série d'un exercice sert à se situer ; elle, les séries au critère et les pompes sont
- * notées hors session.
+ * première série d'un exercice sert à se situer ; elle et les pompes sont notées hors session. Un
+ * essai au critère n'a pas de retour.
  */
 const RESULTS: SeedResult[] = [
 	{ daysAgo: 21, exerciseId: 'foot-supported-l-sit', sets: [18] },
@@ -69,14 +69,14 @@ const RESULTS: SeedResult[] = [
 		light: true
 	},
 	{ daysAgo: 14, exerciseId: 'push-up', sets: [15, 12, 10] },
-	{ daysAgo: 13, exerciseId: 'foot-supported-l-sit', sets: [30] },
+	{ daysAgo: 13, exerciseId: 'foot-supported-l-sit', sets: [30], target: 30 },
 	{ daysAgo: 13, exerciseId: 'seated-leg-lift', sets: [7, 7, 7], target: 7, feedback: 'good' },
 	{ daysAgo: 11, exerciseId: 'tuck-l-sit', sets: [9] },
 	{ daysAgo: 11, exerciseId: 'seated-leg-lift', sets: [8, 8, 8], target: 8, feedback: 'good' },
 	{ daysAgo: 10, exerciseId: 'tuck-l-sit', sets: [6, 6, 6], target: 6, feedback: 'easy' },
 	{ daysAgo: 10, exerciseId: 'seated-leg-lift', sets: [9, 9, 9], target: 9, feedback: 'good' },
 	{ daysAgo: 9, exerciseId: 'push-up', sets: [15, 15, 12] },
-	{ daysAgo: 8, exerciseId: 'seated-leg-lift', sets: [10] },
+	{ daysAgo: 8, exerciseId: 'seated-leg-lift', sets: [10], target: 10 },
 	{ daysAgo: 8, exerciseId: 'tuck-l-sit', sets: [8, 8, 8], target: 8, feedback: 'easy' },
 	{ daysAgo: 7, exerciseId: 'push-up', sets: [16, 14, 12] },
 	{ daysAgo: 6, exerciseId: 'tuck-l-sit', sets: [10, 10, 8], target: 10, feedback: 'failure' },

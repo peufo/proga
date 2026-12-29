@@ -38,9 +38,9 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 
 | Donnée | Contenu | Où |
 | --- | --- | --- |
-| **Exercice** | nom, domaine principal, domaines secondaires, mesure (secondes ou répétitions), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
+| **Exercice** | nom, domaine principal, domaines secondaires, mesure (secondes ou répétitions), s'il se fait d'un côté puis de l'autre (`oneSided`), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
 | **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, une difficulté, un nombre de séries, un repos, un cran de progression, les étapes d'avant. Les étapes facultatives viendront plus tard. | un fichier versionné |
-| **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec, ou aucun si elle a été interrompue) et si elle était légère. Jamais rattaché à une étape. | base |
+| **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec, ou aucun pour un exercice interrompu et un essai au critère) et si elle était légère. Jamais rattaché à une étape. | base |
 | **Acquis déclaré** | une étape que l'on sait déjà faire, et la date de la déclaration. | base |
 | **Objectif** | une étape. Un seul suivi à la fois. | base |
 
@@ -75,15 +75,22 @@ Conséquences, vérifiées dans la maquette :
 
 Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : encore 4 × 6 s.
 
-- **Contenu :** les étapes en cours du chemin, deux ou trois par session.
+- **Contenu :** les étapes en cours du chemin, une à trois par jour (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait aujourd'hui n'est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
 - **Séries, repos et cran :** fixés pour chaque étape, dans le fichier de l'arbre, avec leurs sources.
+- **Première fois :** une série pour se situer, et l'app part de là. Le premier objectif vaut deux tiers de cette série, au moins 1, et elle compte comme la première du jour. Des séries déjà notées sur la fiche de l'exercice en tiennent lieu : l'app prend la première série de la saisie la plus récente. Après 14 jours sans l'exercice, on se situe à nouveau.
 - **Retour, une fois par exercice, après la dernière série :**
   - *facile* (il en restait beaucoup) : l'objectif monte de deux crans la fois suivante ;
   - *bien dosé* (dur, mais il en restait un peu), présélectionné : il monte d'un cran ;
   - *échec* (on ne pouvait plus, ou une série est ratée) : il ne bouge pas, et l'app propose un jour léger le lendemain, que l'on peut refuser.
+- **Deux échecs de suite au même objectif :** il baisse d'un cran, puis y reste jusqu'à trois sessions normales réussies, sauf « facile ». Sans cette attente, il remonterait aussitôt au niveau raté et plus d'une session sur deux échouerait.
+- **L'objectif ne dépasse pas le critère.** Une série qui franchit l'étape termine l'exercice pour la journée si elle sert à se situer ou d'essai.
+- **Essai au critère :** quand l'objectif atteint les deux tiers du critère, l'app propose de tenter d'abord le critère, à la place de la première série. Au plus un essai par semaine, jamais un jour léger, et on peut refuser. Manqué, il ne compte pas comme un échec. Sans lui, quelqu'un qui tient tout juste le critère ne franchirait jamais l'étape. Il est noté avec le critère pour objectif et sans retour.
 - **Pourquoi ne pas viser l'échec :** pas de gain net trouvé ([méta-analyse sur la force et le muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9068575), [sur le muscle](https://pubmed.ncbi.nlm.nih.gov/36334240/)) et une récupération plus lente entre 24 et 48 h ([étude](https://pubmed.ncbi.nlm.nih.gov/28965198/)), ce qui compte quand on s'entraîne chaque jour. Lu dans les résumés seulement. Rien trouvé sur les positions tenues : les y appliquer est une supposition.
-- **Première fois :** une série pour se situer, et l'app part de là.
-- **Jour léger :** deux fois moins de séries, même objectif.
+- **Jour léger :** deux fois moins de séries, arrondi vers le bas, une au moins, même objectif. Il est proposé le lendemain d'un échec, ou après deux jours normaux d'affilée, et se refuse. L'app n'y demande pas de retour, et il ne change pas l'objectif suivant. Un échec un jour léger n'en propose pas un autre.
+- **Deux jours de suite à 0 :** l'app dit que l'étape est trop dure pour l'instant et ne la repropose qu'après 14 jours, ou dès qu'une série au-dessus de 0 est notée sur la fiche.
+- **Session interrompue :** les séries faites sont notées sans retour. Le jour compte, l'objectif ne bouge pas. Des séries laissées en plan un autre jour sont notées à leur date à l'ouverture suivante.
+- **L'app chronomètre la tenue :** cinq secondes pour se mettre en place, le décompte, puis le repos part seul. On ne peut ni compter juste ni toucher l'écran en plein L-sit. La valeur notée se corrige pendant le repos et à la fin.
+- **D'un côté puis de l'autre :** le repos ne part qu'après le second côté.
 - **Dosage et critère sont distincts :** le dosage sert à s'entraîner, le critère à passer à la suite. Une série qui atteint le critère franchit l'étape, même si les autres sont ratées.
 - L'objectif du jour est enregistré avec le résultat : les valeurs seules ne disent pas si la session était réussie.
 
@@ -164,7 +171,6 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 ### À préciser dans les tickets
 
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
-- La part de la première série dont l'app part pour fixer le premier objectif.
 
 ## Sources
 

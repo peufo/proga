@@ -118,6 +118,28 @@ describe('list', () => {
 	});
 });
 
+describe('save', () => {
+	const session = { target: 6, feedback: 'good' as const, light: false };
+
+	it('creates, then corrects the same result', async () => {
+		const id = randomUUID();
+		await results.save(owner, { ...input, id, session });
+		await results.save(owner, { ...input, id, session });
+		const failed = { ...session, feedback: 'failure' as const };
+		await results.save(owner, { ...input, id, sets: [6, 5], session: failed });
+
+		expect(await results.list(owner)).toMatchObject([{ id, sets: [6, 5], session: failed }]);
+	});
+
+	it('refuses a deleted result and the one of another account', async () => {
+		const id = randomUUID();
+		await results.save(owner, { ...input, id });
+		await expect(results.save(other, { ...input, id, sets: [1] })).rejects.toThrow(ConflictError);
+		await results.remove(owner, id);
+		await expect(results.save(owner, { ...input, id, sets: [1] })).rejects.toThrow(ConflictError);
+	});
+});
+
 describe('update', () => {
 	const session = { target: 6, feedback: 'failure' as const, light: false };
 

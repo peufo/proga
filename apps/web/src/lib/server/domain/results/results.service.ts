@@ -1,5 +1,6 @@
 // Résultats (doc/story/sport.md) : les séries d'un exercice, un jour donné. Un résultat ne connaît
 // ni l'arbre ni ses étapes. Plusieurs résultats peuvent porter sur le même jour et le même exercice.
+import { isDeepStrictEqual } from 'node:util';
 import type { Catalog } from '../../catalog/catalog';
 import type { Result as ResultRow } from '../../db/generated/prisma/client';
 import type { Db } from '../db';
@@ -77,6 +78,21 @@ export function createResultsService(db: Db, { exercises }: Pick<Catalog, 'exerc
 			});
 			if (!updated) throw new NotFoundError(`Result ${id} not found`);
 			return toResult(updated);
+		},
+
+		/**
+		 * Note un résultat, ou remplace celui qui porte déjà cet `id`. Rejoué, un même envoi ne
+		 * change rien : une session l'utilise pour renvoyer ce que le réseau a pu perdre.
+		 */
+		async save(ownerId: string, input: ResultInput & { id: string }): Promise<Result> {
+			const { id, date, sets, session } = input;
+			const saved = await this.create(ownerId, input);
+			return isDeepStrictEqual(
+				{ date, sets, session: session ?? null },
+				{ date: saved.date, sets: saved.sets, session: saved.session }
+			)
+				? saved
+				: this.update(ownerId, id, { date, sets, session });
 		},
 
 		/** Supprime un résultat ; sans effet s'il l'est déjà. */

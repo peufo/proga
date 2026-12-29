@@ -9,6 +9,7 @@ import {
 	progressCurve,
 	stepStates,
 	type CurvePoint,
+	type DeclaredSteps,
 	type StepState
 } from './progress';
 import { trainingStreak } from './streak';
@@ -24,6 +25,8 @@ export interface Progress {
 	current: Step[];
 	/** État de toutes les étapes de l'arbre, par identifiant. */
 	states: Map<string, StepState>;
+	/** Date de chaque acquis déclaré, par étape. */
+	declared: DeclaredSteps;
 	/** Avancement sur le chemin, au plus `path.length`. */
 	curve: CurvePoint[];
 	/** Suite de jours. */
@@ -60,6 +63,7 @@ export function createProgressService(db: Db, { steps }: Pick<Catalog, 'steps'>)
 				path,
 				current: path.filter((step) => states.get(step.id)?.status === 'current'),
 				states,
+				declared,
 				curve: progressCurve(steps, path, results, declared, today),
 				streak: trainingStreak(
 					results.map((result) => result.date),

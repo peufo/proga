@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { idSchema } from '#lib/server/catalog/schema.js';
 import {
 	calendarDate,
 	RESULT_DATE_MIN,
@@ -35,3 +36,18 @@ export const targetSchema = z
 	.int('Indique un objectif entier.')
 	.min(TARGET_MIN, `L'objectif est d'au moins ${TARGET_MIN}.`)
 	.max(TARGET_MAX, `L'objectif est de ${TARGET_MAX} au plus.`);
+
+/** Ce qu'une session enregistre. L'`id`, donné avec le plan, rend l'envoi rejouable. */
+export const sessionResultSchema = resultSchema.extend({
+	id: z.uuid(),
+	exerciseId: idSchema,
+	/** `null` pour la série qui sert à se situer. */
+	session: z
+		.object({
+			target: targetSchema,
+			/** `null` pour un exercice incomplet et pour un essai au critère. */
+			feedback: z.enum(['easy', 'good', 'failure']).nullable(),
+			light: z.boolean()
+		})
+		.nullable()
+});
