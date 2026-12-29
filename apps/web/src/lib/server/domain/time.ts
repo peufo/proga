@@ -69,5 +69,27 @@ export function calendarDate(date: Date, timeZone = TIME_ZONE): string {
 
 /** Jour de la semaine d'une date `AAAA-MM-JJ`, du lundi (0) au dimanche (6). */
 export function weekdayOf(date: string): number {
-	return (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+	return (toDateColumn(date).getUTCDay() + 6) % 7;
+}
+
+/** Date `AAAA-MM-JJ` décalée de `days` jours. */
+export function addDays(date: string, days: number): string {
+	const shifted = toDateColumn(date);
+	shifted.setUTCDate(shifted.getUTCDate() + days);
+	return fromDateColumn(shifted);
+}
+
+/** Lundi de la semaine d'une date `AAAA-MM-JJ`. */
+export function mondayOf(date: string): string {
+	return addDays(date, -weekdayOf(date));
+}
+
+/** Valeur d'une colonne `DATE` pour Prisma, qui représente un jour civil par son minuit UTC. */
+export function toDateColumn(date: string): Date {
+	return new Date(`${date}T00:00:00Z`);
+}
+
+/** Jour civil `AAAA-MM-JJ` d'une colonne `DATE` lue par Prisma. */
+export function fromDateColumn(column: Date): string {
+	return column.toISOString().slice(0, 10);
 }

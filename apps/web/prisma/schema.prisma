@@ -16,15 +16,18 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(uuid(7)) @db.Uuid
+  id            String         @id @default(uuid(7)) @db.Uuid
   name          String
   email         String
-  emailVerified Boolean   @default(false) @map("email_verified")
+  emailVerified Boolean        @default(false) @map("email_verified")
   image         String?
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
   sessions      Session[]
   accounts      Account[]
+  results       Result[]
+  declaredSteps DeclaredStep[]
+  goal          Goal?
 
   @@unique([email])
   @@map("users")
@@ -76,4 +79,65 @@ model Verification {
 
   @@index([identifier])
   @@map("verifications")
+}
+
+/// Retour après la dernière série d'une session : facile, bien dosé, échec.
+enum Feedback {
+  easy
+  good
+  failure
+
+  @@map("feedback")
+}
+
+/// Séries d'un exercice, notées un jour donné.
+model Result {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  ownerId    String    @map("owner_id") @db.Uuid
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Dossier de l'exercice dans la banque : pas de clé étrangère, il peut avoir disparu.
+  exerciseId String    @map("exercise_id")
+  /// Jour civil, sans heure ni fuseau.
+  date       DateTime  @db.Date
+  /// Valeur de chaque série, dans l'ordre et dans la mesure de l'exercice.
+  sets       Int[]
+  /// Objectif du jour par série, si le résultat vient d'une session.
+  target     Int?
+  /// Absent alors que `target` est présent : session interrompue.
+  feedback   Feedback?
+  light      Boolean   @default(false)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@index([ownerId, date])
+  @@map("results")
+}
+
+/// Étape de l'arbre déclarée acquise. `deletedAt` marque un acquis retiré, ravivé s'il est
+/// déclaré à nouveau.
+model DeclaredStep {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  ownerId    String    @map("owner_id") @db.Uuid
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stepId     String    @map("step_id")
+  declaredOn DateTime  @map("declared_on") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@unique([ownerId, stepId])
+  @@map("declared_steps")
+}
+
+/// Étape visée. Pas de `deletedAt` : une ligne par compte, remplacée sur place.
+model Goal {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  ownerId   String   @unique @map("owner_id") @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stepId    String   @map("step_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("goals")
 }

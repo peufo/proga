@@ -40,7 +40,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 | --- | --- | --- |
 | **Exercice** | nom, domaine principal, domaines secondaires, mesure (secondes ou répétitions), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
 | **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, une difficulté, un nombre de séries, un repos, un cran de progression, les étapes d'avant. Les étapes facultatives viendront plus tard. | un fichier versionné |
-| **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec) et si elle était légère. Jamais rattaché à une étape. | base |
+| **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec, ou aucun si elle a été interrompue) et si elle était légère. Jamais rattaché à une étape. | base |
 | **Acquis déclaré** | une étape que l'on sait déjà faire, et la date de la déclaration. | base |
 | **Objectif** | une étape. Un seul suivi à la fois. | base |
 
@@ -49,7 +49,7 @@ Le reste se calcule, sans être enregistré :
 - **franchie :** une série atteint le critère, l'étape est déclarée acquise, ou une étape franchie la demande (directement ou non) comme étape obligatoire ;
 - **en cours :** l'étape n'est pas franchie, et toutes les étapes obligatoires juste avant le sont. Un point de départ est donc en cours tant qu'il n'est pas franchi ;
 - **chemin :** l'étape visée et toutes les étapes obligatoires qui y mènent. « L'arbre de la planche » n'est donc rien d'autre que son chemin ;
-- **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie), semaine par semaine. Chaque semaine retient la meilleure série depuis le début et ne tient compte que des résultats déjà datés : la courbe ne redescend pas. Un acquis déclaré vaut 1 dès le début de la courbe ;
+- **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie), semaine par semaine. Chaque semaine retient la meilleure série depuis le début et ne tient compte que des résultats déjà datés : la courbe ne redescend pas. Un acquis déclaré vaut 1 dès le début de la courbe. Elle commence la semaine d'avant le premier gain sur le chemin, et reste vide sans aucun gain ;
 - **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
 - **catégorie :** le domaine principal de l'exercice ;
 - **colonne :** la difficulté de l'étape, repoussée au besoin pour rester à droite de ce qu'elle demande ;
@@ -60,6 +60,16 @@ Conséquences, vérifiées dans la maquette :
 - Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, la courbe passée se recalcule avec le nouvel arbre, et retirer une étape peut faire perdre celles qui n'étaient franchies que grâce à elle.
 - Un même exercice peut servir deux fois, avec deux critères (équilibre libre 10 s, puis 30 s). C'est pour cela que l'étape a son propre identifiant.
 - C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres catégories (la planche groupée demande le L-sit et la grenouille). Le script de contrôle refuse les boucles et les références inconnues. Il liste aussi les points de départ, pour repérer un lien oublié.
+
+### La saisie d'un résultat
+
+- **Date :** un jour civil, celui de Zurich. Aujourd'hui ou avant, pas de date future, et rien avant 2000 (faute de frappe sur l'année).
+- **Séries :** de 1 à 20, chacune en nombre entier de 0 à 3600. L'objectif du jour va de 1 à 3600.
+- **0 veut dire « tentée et ratée ».** La série ne franchit rien, mais le jour compte dans la suite. Une série sautée ne se note pas.
+- **Un exercice fait d'un côté à la fois :** une série couvre les deux côtés et vaut le plus faible des deux.
+- **Plusieurs résultats le même jour,** même pour le même exercice : tous sont gardés, et le jour compte une fois.
+- **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux.
+- **Une étape disparue de l'arbre :** si elle était l'objectif, il n'y en a plus ; si elle était déclarée acquise, elle est ignorée. Rien n'est effacé : tout revient si l'étape revient.
 
 ### Une session
 
@@ -141,7 +151,6 @@ Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelt
 
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
 - La part de la première série dont l'app part pour fixer le premier objectif.
-- Bornes de la saisie : date future, valeur nulle, plusieurs résultats le même jour.
 
 ## Sources
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDate, startOfDay, startOfNextDay, weekdayOf } from './time';
+import {
+	addDays,
+	calendarDate,
+	fromDateColumn,
+	mondayOf,
+	startOfDay,
+	startOfNextDay,
+	toDateColumn,
+	weekdayOf
+} from './time';
 
 describe('startOfNextDay', () => {
 	it('returns the next Zurich midnight in winter (UTC+1)', () => {
@@ -47,5 +56,29 @@ describe('weekdayOf', () => {
 	it('counts from Monday (0) to Sunday (6)', () => {
 		expect(weekdayOf('2026-01-05')).toBe(0);
 		expect(weekdayOf('2026-01-11')).toBe(6);
+	});
+});
+
+describe('addDays', () => {
+	it('moves across months, years, leap days and clock changes', () => {
+		expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+		expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+		expect(addDays('2026-03-28', 2)).toBe('2026-03-30');
+		expect(addDays('2026-10-24', 2)).toBe('2026-10-26');
+	});
+});
+
+describe('mondayOf', () => {
+	it('gives the Monday of the week, from Monday to Sunday', () => {
+		expect(mondayOf('2026-01-05')).toBe('2026-01-05');
+		expect(mondayOf('2026-01-11')).toBe('2026-01-05');
+		expect(mondayOf('2026-01-01')).toBe('2025-12-29');
+	});
+});
+
+describe('date columns', () => {
+	it('stand for a calendar day by its UTC midnight', () => {
+		expect(toDateColumn('2026-07-05')).toEqual(new Date('2026-07-05T00:00:00Z'));
+		expect(fromDateColumn(toDateColumn('2026-07-05'))).toBe('2026-07-05');
 	});
 });
