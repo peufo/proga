@@ -17,6 +17,8 @@
 	const missed = $derived(isMissed(draft));
 	const passed = $derived(isPassed(draft));
 	const next = $derived(exercise.next?.[feedback]);
+	// Le retour s'envoie sans retenir « Suivant » ; les séries, si, contre un double toucher.
+	const waiting = $derived(runner.advancing || (runner.saving && !draft.sent));
 	const outcome = $derived.by(() => {
 		if (passed) return passedText(exercise);
 		if (light) return 'Jour léger : ton objectif ne bouge pas.';
@@ -45,13 +47,7 @@
 	</div>
 	{#snippet actions()}
 		<SaveProblem {runner}>
-			<Button
-				variant="primary"
-				size="lg"
-				block
-				loading={runner.saving}
-				onclick={() => runner.next()}
-			>
+			<Button variant="primary" size="lg" block loading={waiting} onclick={() => runner.next()}>
 				Suivant
 			</Button>
 		</SaveProblem>

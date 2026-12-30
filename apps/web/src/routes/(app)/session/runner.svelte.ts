@@ -104,6 +104,8 @@ export class SessionRunner {
 	now = $state(Date.now());
 	problem: Problem | null = $state(null);
 	saving = $state(false);
+	/** « Suivant » demandé, en attente de l'envoi. */
+	advancing = $state(false);
 	/** Arrêtée, ou plus rien à faire après un exercice. */
 	ended = $state(false);
 	/** Annonce en tête de l'écran suivant : étape franchie, brouillon d'hier noté. */
@@ -312,13 +314,23 @@ export class SessionRunner {
 		const sent = draft.synced || draft.sent;
 		if (!this.#write({ feedback, synced: false, sent })) return;
 		// Un envoi en cours recommence de lui-même, et garde ce qu'il doit faire ensuite.
-		if (sent && !this.saving) void this.#send();
+		if (sent && !this.saving) void this.#sendFeedback();
+	}
+
+	/** Un nouvel échec laisse à « Réessayer » ce qu'il devait déjà terminer. */
+	async #sendFeedback() {
+		const done = () => {};
+		const asked = this.problem ? this.#afterSave : done;
+		await this.#send(done);
+		if (this.problem && this.#afterSave === done) this.#afterSave = asked;
 	}
 
 	/** Série d'ouverture confirmée, ou exercice terminé : la suite, ou la fin. */
 	async next() {
 		if (this.adopt()) return;
+		this.advancing = true;
 		await this.#send(() => this.#advance());
+		this.advancing = false;
 	}
 
 	/** Note ce qui est fait et termine la session. */

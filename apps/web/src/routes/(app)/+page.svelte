@@ -53,9 +53,13 @@
 	 * Relit l'accueil : une session a pu finir ailleurs, ou le jour changer. Un échec garde ce qui
 	 * est affiché, là où `refreshAll` remplacerait la page.
 	 */
-	async function wake() {
-		readDraft();
+	function wake() {
 		if (isOver()) stale ??= 'waiting';
+		return reread();
+	}
+
+	async function reread() {
+		readDraft();
 		again = reading;
 		if (reading) return;
 		reading = true;
@@ -80,11 +84,12 @@
 </script>
 
 <svelte:head><title>Aujourd’hui · Proga</title></svelte:head>
-<!-- Minuit a pu passer sans que l’écran s’éteigne. -->
+<!-- Minuit a pu passer sans que l’écran s’éteigne. Sans attente affichée : elle retirerait le bouton
+     sous le doigt. -->
 <svelte:window
 	ononline={wake}
 	onpointerdown={() => {
-		if (!stale && isOver()) void wake();
+		if (!stale && isOver()) void reread();
 	}}
 />
 <svelte:document

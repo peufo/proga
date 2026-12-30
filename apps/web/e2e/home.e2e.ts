@@ -131,9 +131,32 @@ test('keeps the feedback chosen without going on', async ({ page }) => {
 	await page.getByRole('radio', { name: /^Facile/ }).check();
 	await expect.poll(() => isSaved(page)).toBe(true);
 
-	await open(page, '/exercises/tuck-l-sit');
-	const results = page.getByRole('region', { name: 'Résultats' }).getByRole('button');
+	const other = await page.context().newPage();
+	await open(other, '/exercises/tuck-l-sit');
+	const results = other.getByRole('region', { name: 'Résultats' }).getByRole('button');
 	await expect(results.first()).toContainText('facile');
+	await other.close();
+
+	// « Suivant » touché avant la réponse : il compte.
+	let answer = () => {};
+	const waiting = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(/saveResult/, async (route) => {
+		await waiting;
+		await route.continue();
+	});
+	await page.getByRole('radio', { name: /^Bien dosé/ }).check();
+	await button(page, 'Suivant').click();
+	await expect(button(page, 'Suivant')).toBeDisabled();
+	answer();
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+});
+
+test('opens the session at the first touch after midnight', async ({ page }) => {
+	await page.clock.install();
+	await open(page, '/');
+	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+	await link(page, 'Ouvrir la session').click();
+	await expect(page).toHaveURL(/\/session$/);
 });
 
 test('announces the sets of another day, then counts them once saved', async ({ page }) => {

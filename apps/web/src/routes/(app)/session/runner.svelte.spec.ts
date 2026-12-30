@@ -247,6 +247,23 @@ describe('saving', () => {
 		expect(runner).toMatchObject({ draft: null, ended: true });
 	});
 
+	it('still finishes what was asked before a feedback that fails too', async () => {
+		const { runner, save } = await openPage(planOf([planned()]));
+		runner.start(false);
+		await holdAll(runner);
+		save.mockRejectedValue(new TypeError('Failed to fetch'));
+		runner.chooseFeedback('easy');
+		await runner.stop();
+		runner.chooseFeedback('failure');
+		await vi.waitFor(() => expect(runner.saving).toBe(false));
+		expect(runner).toMatchObject({ problem: 'offline', ended: false });
+
+		save.mockResolvedValue({ status: 'saved', plan: planOf([]) });
+		await runner.retry();
+		expect(save.mock.lastCall?.[0].session?.feedback).toBe('failure');
+		expect(runner).toMatchObject({ draft: null, ended: true });
+	});
+
 	it('sends the feedback of a draft written before it told what was sent', async () => {
 		const storage = memory();
 		const exercise = planned();
