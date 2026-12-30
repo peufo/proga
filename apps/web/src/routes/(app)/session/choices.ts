@@ -1,6 +1,11 @@
 // Les choix d'une session, faits sur l'écran de départ, et ce qu'ils gardent de la file du serveur. Ils
 // restent sur le téléphone : la liste répond au curseur sans réseau. Le matériel viendra ici (t19).
-import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
+import type {
+	PlannedExercise,
+	PlannedStretch,
+	SessionPlan,
+	WarmUpMove
+} from '#lib/server/domain/index.js';
 import type { DraftStorage } from './draft.js';
 
 /** Durées du curseur, en minutes. */
@@ -23,12 +28,42 @@ const BALANCE_MINUTES = [
 	[80, 20]
 ] as const;
 
-/** Échauffement et souplesse, en minutes : réservés dans la durée, pas encore guidés. */
-export function aroundOf(minutes: number): { warmUp: number; stretches: number } {
-	return {
-		warmUp: minutes <= 20 ? 3 : 5,
-		stretches: minutes <= 10 ? 0 : minutes <= 20 ? 3 : 5
-	};
+/** Jusqu'à cette durée, l'échauffement prend sa liste courte. */
+const SHORT_MINUTES = 20;
+/** Mise en place avant un mouvement d'échauffement ou un côté d'étirement, en secondes. */
+export const SETUP_SECONDS = 5;
+/** Pour changer d'étirement ou se replacer entre deux tenues. */
+const STRETCH_CHANGE_SECONDS = 10;
+/** Tenues d'un même étirement par session, au plus. */
+const HOLDS_MAX = 4;
+
+/** Temps de la souplesse au plus, en minutes. */
+function stretchMinutes(minutes: number): number {
+	if (minutes <= 10) return 0;
+	return minutes <= SHORT_MINUTES ? 3 : 5;
+}
+
+/** Un étirement et ses tenues. */
+export interface ChosenStretch {
+	stretch: PlannedStretch;
+	count: number;
+}
+
+const holdSeconds = ({ hold, oneSided }: PlannedStretch) =>
+	(hold + SETUP_SECONDS) * (oneSided ? 2 : 1) + STRETCH_CHANGE_SECONDS;
+
+const stretchSeconds = (chosen: readonly ChosenStretch[]) =>
+	chosen.reduce((total, { stretch, count }) => total + count * holdSeconds(stretch), 0);
+
+/** La liste entière, autant de fois qu'elle tient ; si elle ne tient pas une fois, son début. */
+function chooseStretches(stretches: readonly PlannedStretch[], seconds: number): ChosenStretch[] {
+	const times = (count: number, of = stretches) => of.map((stretch) => ({ stretch, count }));
+	for (let count = HOLDS_MAX; count > 0; count -= 1) {
+		if (stretchSeconds(times(count)) <= seconds) return times(count);
+	}
+	let kept = stretches;
+	while (kept.length > 0 && stretchSeconds(times(1, kept)) > seconds) kept = kept.slice(0, -1);
+	return times(1, kept);
 }
 
 function balanceMinutes(minutes: number): number {
@@ -62,9 +97,12 @@ export interface Selection {
 	zones: NonNullable<PlannedExercise['zone']>[];
 	/** Durée estimée de ce qui reste, échauffement et souplesse compris. */
 	minutes: number;
-	/** Part de l'échauffement, nulle une fois la session commencée, et de la souplesse. */
-	warmUp: number;
-	stretches: number;
+	/** Mouvements d'échauffement ; aucun une fois la session commencée. */
+	warmUp: WarmUpMove[];
+	/** Étirements qui restent à faire, à la fin. */
+	stretches: ChosenStretch[];
+	/** Minutes de chaque bloc, dans ce qui reste. */
+	times: Record<'warmUp' | 'figure' | 'reinforcement' | 'stretches', number>;
 	/** Temps prévu pour la figure d'équilibre, `null` s'il n'y en a pas à faire. */
 	balance: number | null;
 }
@@ -75,11 +113,15 @@ export interface Selection {
  * qui reste ne bouge donc pas d'un exercice à l'autre.
  */
 export function selectionOf(
-	plan: Pick<SessionPlan, 'queue' | 'lightReason' | 'done'>,
+	plan: Pick<SessionPlan, 'queue' | 'lightReason' | 'done' | 'warmUp' | 'stretches'>,
 	minutes: number
 ): Selection {
 	const light = plan.lightReason !== null && minutes <= LIGHT_MINUTES;
-	const { warmUp, stretches } = aroundOf(minutes);
+	const moves = plan.warmUp[minutes <= SHORT_MINUTES ? 'short' : 'normal'];
+	const warmUpSeconds = moves.reduce((total, { seconds }) => total + seconds + SETUP_SECONDS, 0);
+	const stretches = chooseStretches(plan.stretches, stretchMinutes(minutes) * 60);
+	// À la minute : la mise en place des mouvements ne retire pas un exercice.
+	const around = Math.round(warmUpSeconds / 60) + Math.ceil(stretchSeconds(stretches) / 60);
 	const secondsOf = ({ zone, seconds }: PlannedExercise) =>
 		light && zone === null ? seconds.light : seconds.normal;
 	const sum = (exercises: PlannedExercise[]) =>
@@ -88,7 +130,7 @@ export function selectionOf(
 	// Une étape ouverte en route s'ajoute, sans rien retirer.
 	const expected = plan.queue.filter(({ opened }) => !opened);
 	const chosen = new Set(expected.filter(({ done }) => done));
-	let left = (minutes - warmUp - stretches) * 60 - sum([...chosen]);
+	let left = (minutes - around) * 60 - sum([...chosen]);
 	const fill = (exercises: PlannedExercise[]) => {
 		for (const exercise of exercises) {
 			if (chosen.has(exercise) || secondsOf(exercise) > left) continue;
@@ -115,22 +157,38 @@ export function selectionOf(
 	const kept = plan.queue.filter((exercise) => exercise.opened || chosen.has(exercise));
 	const exercises = kept.filter(({ done }) => !done);
 	const toPractice = exercises.some((exercise) => exercise.balance);
-	const before = isStarted(plan) ? 0 : warmUp;
-	const work = sum(exercises) + (toPractice ? free : 0);
+	const warmUp = isStarted(plan) ? [] : moves;
+	const stretchesLeft = stretches.filter(({ stretch }) => !stretch.done);
+	const figureSeconds =
+		sum(exercises.filter(({ zone }) => zone === null)) + (toPractice ? free : 0);
+	const reinforcementSeconds = sum(exercises.filter(({ zone }) => zone !== null));
+	const inMinutes = (seconds: number) => Math.round(seconds / 60);
+	const before = warmUp.length > 0 ? inMinutes(warmUpSeconds) : 0;
+	const after = Math.ceil(stretchSeconds(stretchesLeft) / 60);
 	return {
 		light,
 		exercises,
 		zones: [...new Set(kept.flatMap(({ zone }) => zone ?? []))],
-		minutes: Math.round(work / 60) + before + stretches,
-		warmUp: before,
-		stretches,
+		minutes: inMinutes(figureSeconds + reinforcementSeconds) + before + after,
+		warmUp,
+		stretches: stretchesLeft,
+		times: {
+			warmUp: before,
+			figure: inMinutes(figureSeconds),
+			reinforcement: inMinutes(reinforcementSeconds),
+			stretches: after
+		},
 		balance: toPractice ? balance : null
 	};
 }
 
+/** Mouvement d'échauffement en cours, ou `done` ; absent tant qu'il n'a pas commencé. */
+export type WarmUpProgress = number | 'done' | undefined;
+
 interface Choice {
 	sessionId: string;
 	minutes: number;
+	warmUp?: WarmUpProgress;
 	/** Vrai dès que la session a un résultat. */
 	started: boolean;
 	/** Dernière écriture, en millisecondes. */
@@ -151,7 +209,8 @@ function isChoice(value: unknown): value is Choice {
 		typeof value.minutes === 'number' &&
 		value.minutes >= MINUTES.min &&
 		value.minutes <= MINUTES.max &&
-		value.minutes % MINUTES.step === 0
+		value.minutes % MINUTES.step === 0 &&
+		(!('warmUp' in value) || value.warmUp === 'done' || typeof value.warmUp === 'number')
 	);
 }
 
@@ -170,12 +229,20 @@ export class ChoiceStore {
 	 * chaque lecture lui donne un autre identifiant : un choix récent la suit.
 	 */
 	minutesFor(plan: SessionPlan): number {
+		return this.#choiceFor(plan)?.minutes ?? defaultMinutes(plan);
+	}
+
+	/** Où en est l'échauffement de la session de `plan`. */
+	warmUpFor(plan: SessionPlan): WarmUpProgress {
+		return this.#choiceFor(plan)?.warmUp;
+	}
+
+	#choiceFor(plan: SessionPlan): Choice | null {
 		const choice = this.#read();
-		const isWaiting = () =>
-			!isStarted(plan) && !choice?.started && Date.now() - (choice?.at ?? 0) < CHOICE_LIFE_MS;
-		return choice && (choice.sessionId === plan.sessionId || isWaiting())
-			? choice.minutes
-			: defaultMinutes(plan);
+		if (!choice) return null;
+		const isWaiting =
+			!isStarted(plan) && !choice.started && Date.now() - choice.at < CHOICE_LIFE_MS;
+		return choice.sessionId === plan.sessionId || isWaiting ? choice : null;
 	}
 
 	write(choice: Omit<Choice, 'at'>) {

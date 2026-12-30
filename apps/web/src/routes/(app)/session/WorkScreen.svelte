@@ -3,13 +3,14 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import BigNumber from './BigNumber.svelte';
+	import Hold from './Hold.svelte';
 	import Screen from './Screen.svelte';
-	import type { Draft } from './draft.js';
+	import type { ExerciseDraft } from './draft.js';
 	import { setCount, targetOf, type SessionRunner } from './runner.svelte.js';
-	import { reasonText, secondsUntil, unit } from './text.js';
+	import { reasonText, unit } from './text.js';
 
 	// Une série : la consigne avant la première, puis la tenue chronométrée ou les répétitions.
-	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
+	let { runner, draft }: { runner: SessionRunner; draft: ExerciseDraft } = $props();
 
 	const { exercise, kind } = $derived(draft);
 	const work = $derived(runner.work);
@@ -47,26 +48,8 @@
 {/snippet}
 
 <Screen title={exercise.name} {subtitle}>
-	{#if work?.stage === 'hold' && runner.now < work.startsAt}
-		<BigNumber
-			value={secondsUntil(work.startsAt, runner.now)}
-			label={work.first === null ? 'En place' : 'En place, l’autre côté'}
-			tone="accent"
-			timer
-		/>
-	{:else if work?.stage === 'hold'}
-		<BigNumber
-			value={work.endsAt === null
-				? Math.floor((runner.now - work.startsAt) / 1000)
-				: secondsUntil(work.endsAt, runner.now)}
-			label="Tiens"
-			timer
-		/>
-	{:else if work?.stage === 'switch'}
-		<BigNumber
-			value={formatValue(work.first, exercise.measure)}
-			label="Souffle, puis change de côté"
-		/>
+	{#if work && work.stage !== 'reps'}
+		<Hold {work} now={runner.now} />
 	{:else}
 		{#if runner.message}<Notice icon="check">{runner.message}</Notice>{/if}
 		{#if target === null}

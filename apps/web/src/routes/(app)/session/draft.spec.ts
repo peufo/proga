@@ -1,7 +1,14 @@
 import { assert, describe, expect, it } from 'vitest';
 import { SESSION_IDLE_MS } from '#lib/server/domain/index.js';
-import { DraftStore, IDLE_AFTER, newDraft, pendingDraft, type Draft } from './draft';
-import { exercise } from './fixtures';
+import {
+	DraftStore,
+	IDLE_AFTER,
+	newDraft,
+	newStretchDraft,
+	pendingDraft,
+	type ExerciseDraft
+} from './draft';
+import { exercise, stretch } from './fixtures';
 
 /** Brouillon laissé sur le téléphone, relu par une autre page après `drop`. */
 function draftAfterDrop(resultId: string) {
@@ -42,6 +49,13 @@ const whole = newDraft(exercise, {
 	kind: 'sets'
 });
 
+it('reads back a stretch', () => {
+	const session = { date: '2026-12-29', sessionId: 'session-1' };
+	const draft = newStretchDraft(stretch, { ...session, count: 2 });
+	expect(read(JSON.stringify(draft))).toEqual(draft);
+	expect(read(JSON.stringify({ ...draft, count: undefined }))).toBeNull();
+});
+
 it('reads back a whole draft', () => {
 	expect(read(JSON.stringify(whole))).toEqual(whole);
 });
@@ -64,7 +78,7 @@ describe('pendingDraft', () => {
 	const now = Date.parse('2026-12-30T12:00:00Z');
 	const today = '2026-12-30';
 	const yesterday = '2026-12-29';
-	const pending = (changes: Partial<Draft>) =>
+	const pending = (changes: Partial<ExerciseDraft>) =>
 		pendingDraft({ ...whole, touchedAt: now - 2 * 60 * 60 * 1000, ...changes }, now);
 
 	it('is null without a draft', () => {
@@ -98,7 +112,7 @@ describe('pendingDraft', () => {
 	});
 
 	it.each([today, yesterday])('leaves sets already on the server alone, on %s', (date) => {
-		const over: Partial<Draft> = { date, phase: 'feedback', sets: [12, 12, 12] };
+		const over: Partial<ExerciseDraft> = { date, phase: 'feedback', sets: [12, 12, 12] };
 		expect(pending({ ...over, synced: true, sent: true })).toBeNull();
 		// Écrit avant que le brouillon ne porte `sent`.
 		expect(pending({ ...over, synced: true })).toBeNull();

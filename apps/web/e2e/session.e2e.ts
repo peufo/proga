@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, duration, holdFor, open, reseed, settle, signIn, startNormal } from './helpers';
+import {
+	button,
+	duration,
+	holdFor,
+	open,
+	reseed,
+	settle,
+	signIn,
+	skipWarmUp,
+	startNormal
+} from './helpers';
 
 // Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux sessions normales, puis du
 // renforcement.
@@ -29,6 +39,7 @@ test('reads the session again before starting on a page left open overnight', as
 
 	await context.setOffline(false);
 	await start.click();
+	await skipWarmUp(page);
 	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
 	await settle(page);
 	await button(page, 'Terminer').click();
@@ -113,6 +124,8 @@ test('fits the session to the time chosen, on the home page too', async ({ page 
 	await open(page, '/session');
 	const exercises = page.getByRole('listitem');
 	const names = () => exercises.getByRole('heading').allInnerTexts();
+	/** Les blocs, dans l'ordre. */
+	const blocks = () => page.getByRole('heading', { level: 2 }).allInnerTexts();
 
 	await duration(page).focus();
 	for (let step = 0; step < 2; step += 1) await page.keyboard.press('ArrowRight');
@@ -120,6 +133,8 @@ test('fits the session to the time chosen, on the home page too', async ({ page 
 	await expect(duration(page)).toHaveAttribute('aria-valuetext', '40 minutes');
 	await expect(page.getByText('3 × 12 s · repos 1 min')).toBeVisible();
 	const usual = await names();
+	expect((await blocks()).slice(0, 2)).toEqual(['Échauffement', 'Figure']);
+	expect((await blocks()).at(-1)).toBe('Souplesse');
 	await duration(page).fill('80');
 	const long = await names();
 	expect(long.length).toBeGreaterThan(usual.length);
@@ -130,6 +145,8 @@ test('fits the session to the time chosen, on the home page too', async ({ page 
 	await page.context().setOffline(true);
 	await duration(page).fill('10');
 	expect((await names()).length).toBeLessThan(usual.length);
+	// Pas de souplesse en 10 min.
+	expect(await blocks()).not.toContain('Souplesse');
 	await duration(page).fill('60');
 	const chosen = await page.getByText(/^Environ \d+\smin$/).innerText();
 	await page.context().setOffline(false);
@@ -144,9 +161,8 @@ test('goes through the reinforcement to the end of a short session', async ({ pa
 	await page.clock.install();
 	await open(page, '/session');
 	await duration(page).fill('10');
-	const count = await page.getByRole('listitem').count();
-	expect(count).toBeGreaterThan(1);
 	await button(page, 'Commencer').click();
+	await skipWarmUp(page);
 	await settle(page);
 	await button(page, 'Démarrer').click();
 	await holdFor(page, 12);
@@ -171,6 +187,72 @@ test('goes through the reinforcement to the end of a short session', async ({ pa
 	await expect(page.getByText(/^La prochaine fois : /)).toBeVisible();
 	await button(page, 'Suivant').click();
 	await expect(heading(page, 'Session terminée')).toBeVisible();
+});
+
+test('guides the warm-up and the stretches of a short session', async ({ page }) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	await expect(duration(page)).toHaveValue('20');
+	await button(page, 'Commencer').click();
+
+	// Les mouvements s'enchaînent seuls ; rechargée, la page attend un toucher sur le même.
+	await expect(heading(page, 'Jumping jacks')).toBeVisible();
+	await page.clock.runFor(66_000);
+	await expect(heading(page, 'Cercles de poignets')).toBeVisible();
+	await page.reload();
+	await expect(heading(page, 'Cercles de poignets')).toBeVisible();
+	await button(page, 'Reprendre').click();
+	await page.clock.runFor(51_000);
+	await expect(heading(page, 'Pompe scapulaire')).toBeVisible();
+	await settle(page);
+	await button(page, 'Mouvement suivant').click();
+	await page.clock.runFor(35_000);
+	await expect(page.getByText('Change de côté')).toBeVisible();
+	await page.clock.runFor(20_000);
+	await expect(heading(page, 'L-sit groupé')).toBeVisible();
+
+	// Fait : une page rechargée n'y revient pas.
+	await page.reload();
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 12);
+	await button(page, 'Suivant').click();
+
+	// Le renforcement, quel qu'il soit : le bouton principal de chaque écran, jusqu'à la souplesse.
+	const block = page.getByText('Souplesse', { exact: true });
+	const primary = page.getByRole('button', {
+		name: /^(Démarrer|J’ai fini|Série faite|Continuer|Série suivante|Suivant)$/
+	});
+	const value = page.getByLabel('Ta série', { exact: true });
+	for (let step = 0; step < 60 && !(await block.isVisible()); step += 1) {
+		await settle(page);
+		// Lu sans attendre : l'écran change dès que l'envoi d'avant répond.
+		const toFill = await value.evaluateAll((fields) =>
+			fields.some((field) => field instanceof HTMLInputElement && !field.value)
+		);
+		if (toFill) await value.fill('9');
+		if (await primary.isVisible()) await primary.click();
+		// Mise en place et tenue de 9 s.
+		await page.clock.runFor(14_000);
+	}
+
+	// Un étirement, un côté puis l'autre, enregistré sans rien demander.
+	const stretch = heading(page, 'Étirement de l’avant de la hanche');
+	await expect(stretch).toBeVisible();
+	await expect(page.getByText('Tenue 1 sur 2')).toBeVisible();
+	await settle(page);
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 30);
+	await expect(page.getByText('Souffle, puis change de côté')).toBeVisible();
+	await button(page, 'Démarrer l’autre côté').click();
+	await holdFor(page, 30);
+	await expect(page.getByText('Tenue 2 sur 2')).toBeVisible();
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 30);
+	await button(page, 'Démarrer l’autre côté').click();
+	await holdFor(page, 30);
+	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await expect(page.getByText('30 s · 30 s')).toBeVisible();
 });
 
 test('starts another session on the same day, from its end and from the home page', async ({
@@ -207,6 +289,7 @@ test('starts another session on the same day, from its end and from the home pag
 	await settle(page);
 	await expect(duration(page)).toHaveValue('20');
 	await button(page, 'Commencer').click();
+	await skipWarmUp(page);
 	await settle(page);
 	await button(page, 'Démarrer').click();
 	await holdFor(page, 13);

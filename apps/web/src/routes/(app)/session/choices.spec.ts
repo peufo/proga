@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { ChoiceStore, defaultMinutes, selectionOf } from './choices';
-import { exercise, plan, reinforcement } from './fixtures';
+import { exercise, fold, plan as bare, reinforcement, stretch, warmUp } from './fixtures';
+
+const plan: SessionPlan = { ...bare, warmUp, stretches: [fold, stretch] };
 
 const MINUTE = 60;
 
@@ -35,7 +37,10 @@ describe('selectionOf', () => {
 
 	it('fills the time left by the figure, one zone after the other', () => {
 		// 40 min, dont 10 d'échauffement et de souplesse : il en reste 30.
-		expect(select(queue, 40)).toMatchObject({ minutes: 37, warmUp: 5, stretches: 5 });
+		expect(select(queue, 40)).toMatchObject({
+			minutes: 37,
+			times: { warmUp: 5, figure: 5, reinforcement: 22, stretches: 5 }
+		});
 		expect(names(queue, 40)).toEqual(['figure', 'crunch', 'raise']);
 		expect(names(queue, 50)).toEqual(['figure', 'crunch', 'raise', 'kick']);
 		expect(select(queue, 80)).toMatchObject({ zones: ['abs', 'hips'], minutes: 71 });
@@ -75,7 +80,11 @@ describe('selectionOf', () => {
 
 	it('counts what is left once started, without the warm-up', () => {
 		const after = queue.map((each) => ({ ...each, done: each.exerciseId === 'figure' }));
-		expect(select(after, 40, { done })).toMatchObject({ minutes: 27, warmUp: 0, stretches: 5 });
+		expect(select(after, 40, { done })).toMatchObject({
+			minutes: 27,
+			warmUp: [],
+			times: { warmUp: 0, stretches: 5 }
+		});
 	});
 
 	it.each([
@@ -89,8 +98,9 @@ describe('selectionOf', () => {
 		const small = Array.from({ length: 70 }, (_, index) => of(`small-${index}`, 1, abs));
 		const selection = select([handstand, ...small], minutes);
 		expect(selection.balance).toBe(balance);
-		const { warmUp, stretches, exercises } = selection;
-		expect(exercises.length - 1).toBe(minutes - warmUp - stretches - balance);
+		const { times, exercises } = selection;
+		expect(exercises.length - 1).toBe(minutes - times.warmUp - times.stretches - balance);
+		expect(times.figure).toBe(balance);
 		expect(selection.minutes).toBe(minutes);
 	});
 
@@ -101,6 +111,49 @@ describe('selectionOf', () => {
 		expect(select(two, 30, light)).toMatchObject({ light: false, minutes: 26 });
 		// Une session courte par manque de temps fait progresser comme une autre.
 		expect(select(two, 20)).toMatchObject({ light: false, minutes: 14 });
+	});
+});
+
+describe('warm-up and stretches', () => {
+	const chosen = (minutes: number, changes: Partial<SessionPlan> = {}) =>
+		select([exercise], minutes, changes).stretches.map(({ stretch, count }) => [
+			stretch.exerciseId,
+			count
+		]);
+
+	it('take their short list up to 20 min', () => {
+		expect(select([exercise], 20).warmUp).toBe(warmUp.short);
+		expect(select([exercise], 30).warmUp).toBe(warmUp.normal);
+	});
+
+	it.each([
+		[10, []],
+		[20, [1, 1]],
+		[40, [2, 2]],
+		[80, [2, 2]]
+	])('repeat the whole list while it fits, in %i min', (minutes, counts) => {
+		expect(chosen(minutes).map(([, count]) => count)).toEqual(counts);
+	});
+
+	it('hold a lone stretch four times at most, and leave the time to the reinforcement', () => {
+		const lone = { stretches: [fold] };
+		expect(chosen(40, lone)).toEqual([['fold', 4]]);
+		expect(select([exercise], 40, lone).times.stretches).toBe(3);
+		const small = Array.from({ length: 70 }, (_, index) => of(`s-${index}`, 1, { zone: 'abs' }));
+		expect(select(small, 40, lone).minutes).toBe(40);
+	});
+
+	it('keep the beginning of a list too long to fit once', () => {
+		const stretches = ['a', 'b', 'c'].map((exerciseId) => ({ ...stretch, exerciseId }));
+		expect(chosen(20, { stretches })).toEqual([
+			['a', 1],
+			['b', 1]
+		]);
+	});
+
+	it('keep the same holds once one is done', () => {
+		const stretches = [{ ...fold, done: true }, stretch];
+		expect(chosen(40, { stretches, done })).toEqual([['lunge', 2]]);
 	});
 });
 
@@ -134,6 +187,17 @@ describe('ChoiceStore', () => {
 		const old = { sessionId: plan.sessionId, minutes: 60, started: false };
 		const at = Date.now() - 61 * 60_000;
 		expect(storeOf(JSON.stringify({ ...old, at })).minutesFor(other)).toBe(40);
+	});
+
+	it('remembers the warm-up of a session not started yet, not of the one after', () => {
+		const store = storeOf();
+		expect(store.warmUpFor(plan)).toBeUndefined();
+		const choice = { sessionId: plan.sessionId, minutes: 40, started: false };
+		store.write({ ...choice, warmUp: 1 });
+		expect(store.warmUpFor(other)).toBe(1);
+		store.write({ ...choice, warmUp: 'done', started: true });
+		expect(store.warmUpFor(plan)).toBe('done');
+		expect(store.warmUpFor(other)).toBeUndefined();
 	});
 
 	it('ignores what it cannot read, and a browser that refuses', () => {

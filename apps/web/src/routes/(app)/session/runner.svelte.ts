@@ -1,7 +1,13 @@
 // Déroulé de la session sur le téléphone. Le serveur dit quoi faire (`SessionPlan`) ; le runner
 // enchaîne les séries, garde le brouillon et envoie chaque exercice dès sa dernière série.
 import { isHttpError } from '@sveltejs/kit';
-import type { Feedback, PlannedExercise, Result, SessionPlan } from '#lib/server/domain/index.js';
+import type {
+	Feedback,
+	PlannedExercise,
+	Result,
+	SessionPlan,
+	WarmUpMove
+} from '#lib/server/domain/index.js';
 import { VALUE_MAX } from '#lib/format/measures.js';
 import {
 	isIdle,
@@ -9,16 +15,26 @@ import {
 	isSame,
 	isToClose,
 	newDraft,
+	newStretchDraft,
 	type Draft,
-	type DraftStore
+	type DraftStore,
+	type ExerciseDraft
 } from './draft.js';
-import { ChoiceStore, defaultMinutes, isStarted, selectionOf } from './choices.js';
+import {
+	ChoiceStore,
+	defaultMinutes,
+	isStarted,
+	selectionOf,
+	SETUP_SECONDS,
+	type ChosenStretch,
+	type WarmUpProgress
+} from './choices.js';
 import { inTime } from './in-time.js';
 import type { SaveOutcome } from './session.remote.js';
 import { closedDraftText, passedText } from './text.js';
 
 /** Temps pour se mettre en place avant une tenue, en millisecondes. */
-export const SETUP_MS = 5000;
+export const SETUP_MS = SETUP_SECONDS * 1000;
 /** Demande une nouvelle session au serveur. */
 const NEW_SESSION = 'new';
 /** Au-delà, un signal sonore arriverait trop tard pour être utile. */
@@ -32,6 +48,13 @@ export type Work =
 	| { stage: 'switch'; first: number }
 	/** Répétitions, après un repos. */
 	| { stage: 'reps' };
+
+/** Échauffement en cours. Les mouvements s'enchaînent seuls. */
+export interface WarmUp {
+	index: number;
+	/** `null` après un rechargement : il attend un toucher, sans quoi le son serait refusé. */
+	time: { startsAt: number; endsAt: number } | null;
+}
 
 /** Pourquoi le dernier envoi a échoué. */
 export type Problem = 'offline' | 'signed-out' | 'refused';
@@ -52,12 +75,15 @@ interface Options {
 }
 
 /** Nombre de séries à l'objectif. */
-export function setCount({ exercise, light }: Draft): number {
-	return exercise[light ? 'light' : 'normal'].count;
+export function setCount(draft: Draft): number {
+	if (draft.kind === 'stretch') return draft.count;
+	return draft.exercise[draft.light ? 'light' : 'normal'].count;
 }
 
 /** Ce que vise la série : le critère pour un essai, rien pour se situer. */
-export function targetOf({ exercise, kind }: Draft): number | null {
+export function targetOf(draft: Draft): number | null {
+	if (draft.kind === 'stretch') return draft.exercise.hold;
+	const { exercise, kind } = draft;
 	if (kind === 'situate') return null;
 	return kind === 'trial' ? exercise.criterion : (exercise.objective?.target ?? null);
 }
@@ -69,19 +95,26 @@ export function isMissed(draft: Draft): boolean {
 }
 
 /** Une série au critère franchit l'étape, même si une autre est ratée. Une seule fois. */
-export function isPassed({ sets, exercise }: Draft): boolean {
+export function isPassed(draft: Draft): boolean {
+	if (draft.kind === 'stretch') return false;
+	const { sets, exercise } = draft;
 	return !exercise.passed && sets.some((value) => value >= exercise.criterion);
 }
 
 /** Retour retenu. */
-export function feedbackOf(draft: Draft): Feedback {
+export function feedbackOf(draft: ExerciseDraft): Feedback {
 	return isMissed(draft) ? 'failure' : draft.feedback;
 }
 
 /** Résultat à enregistrer, ou `null` sans aucune série. */
 export function resultOf(draft: Draft): SessionResultInput | null {
-	const { exercise, date, sessionId, sets, kind, phase, light } = draft;
+	const { date, sessionId, sets } = draft;
 	if (sets.length === 0) return null;
+	if (draft.kind === 'stretch') {
+		const { ids, exerciseId } = draft.exercise;
+		return { id: ids.sets, exerciseId, sessionId, date, sets, session: null };
+	}
+	const { exercise, kind, phase, light } = draft;
 	const target = targetOf(draft);
 	const { ids, exerciseId } = exercise;
 	return {
@@ -102,12 +135,17 @@ export function resultOf(draft: Draft): SessionResultInput | null {
 	};
 }
 
+/** Mi-temps d'un mouvement : l'autre côté. */
+export const halfOf = ({ startsAt, endsAt }: { startsAt: number; endsAt: number }) =>
+	(startsAt + endsAt) / 2;
+
 export class SessionRunner {
 	plan: SessionPlan;
 	/** Durée choisie. */
 	minutes: number;
 	draft: Draft | null = $state.raw(null);
 	work: Work | null = $state.raw(null);
+	warmUp: WarmUp | null = $state.raw(null);
 	now = $state(Date.now());
 	problem: Problem | null = $state(null);
 	saving = $state(false);
@@ -139,6 +177,7 @@ export class SessionRunner {
 	#late = false;
 	/** Le curseur a bougé : on reste au départ, même s'il ne laisse rien à faire. */
 	#adjusting = $state(false);
+	#warmUpProgress: WarmUpProgress;
 	/** Ce que « Réessayer » doit terminer. */
 	#afterSave: () => void | Promise<void> = () => {};
 
@@ -165,7 +204,8 @@ export class SessionRunner {
 
 	#keepChoices(started = isStarted(this.plan)) {
 		const { plan, minutes } = this;
-		this.#choices.write({ sessionId: plan.sessionId, minutes, started });
+		const warmUp = this.#warmUpProgress;
+		this.#choices.write({ sessionId: plan.sessionId, minutes, started, warmUp });
 	}
 
 	/** Clé du brouillon, pour suivre les autres onglets. */
@@ -175,11 +215,16 @@ export class SessionRunner {
 
 	/** Reprend le brouillon laissé sur ce téléphone, ou l'envoie si sa session est finie. */
 	async open(): Promise<void> {
-		this.minutes = this.#choices.minutesFor(this.plan);
+		this.#readChoices();
 		this.draft = this.#store.read();
 		this.opened = true;
 		const { draft } = this;
-		if (!draft) return;
+		if (!draft) {
+			const index = this.#warmUpProgress;
+			if (typeof index === 'number' && this.#warmUpMoves[index])
+				this.warmUp = { index, time: null };
+			return;
+		}
 		this.#late = isIdle(draft, Date.now());
 		if (isToClose(draft, Date.now())) {
 			this.closing = true;
@@ -188,6 +233,9 @@ export class SessionRunner {
 				if (this.#write(null)) await this.#renew(draft);
 				this.closing = false;
 			});
+		} else if (draft.phase === 'feedback' && draft.kind === 'stretch') {
+			// Rien à y répondre : la suite.
+			await this.next();
 		} else if (draft.phase === 'feedback' && !draft.synced) {
 			await this.#send();
 		}
@@ -197,7 +245,7 @@ export class SessionRunner {
 	async wake(): Promise<void> {
 		this.tick();
 		this.adopt();
-		if (this.saving || this.closing || this.work) return;
+		if (this.saving || this.closing || this.work || this.warmUp) return;
 		const { draft } = this;
 		if (draft && !isIdle(draft, Date.now())) return;
 		if ((await this.#read()) && draft) await this.open();
@@ -247,9 +295,14 @@ export class SessionRunner {
 		if (isOther) {
 			this.ended = false;
 			this.#adjusting = false;
-			this.minutes = this.#choices.minutesFor(plan);
+			this.#readChoices();
 		}
 		this.outdated = false;
+	}
+
+	#readChoices() {
+		this.minutes = this.#choices.minutesFor(this.plan);
+		this.#warmUpProgress = this.#choices.warmUpFor(this.plan);
 	}
 
 	/** Vrai si le plan est celui d'un jour passé. */
@@ -267,6 +320,7 @@ export class SessionRunner {
 		const stored = this.#store.read();
 		if (isSame(stored, this.draft)) return false;
 		this.work = null;
+		this.warmUp = null;
 		this.problem = null;
 		this.closing = false;
 		this.draft = stored;
@@ -275,16 +329,30 @@ export class SessionRunner {
 
 	/** Écran affiché ; `undefined` avant la lecture du brouillon. */
 	get screen(): string | undefined {
-		const { draft, work } = this;
+		const { draft, work, warmUp } = this;
 		if (!this.opened) return undefined;
 		if (this.closing) return 'closing';
+		if (warmUp) return `warm-up ${warmUp.index} ${warmUp.time ? 'on' : 'paused'}`;
 		if (!draft) return this.ended || this.#isEmpty ? 'end' : 'start';
-		return work?.stage ?? `${draft.phase} ${draft.kind}`;
+		return work?.stage ?? `${draft.phase} ${draft.kind} ${draft.exercise.exerciseId}`;
 	}
 
 	/** Plus rien à faire à la durée choisie. */
 	get #isEmpty(): boolean {
-		return this.selection.exercises.length === 0 && !this.#adjusting;
+		const { exercises, stretches } = this.selection;
+		return exercises.length === 0 && stretches.length === 0 && !this.#adjusting;
+	}
+
+	/** Mouvements de l'échauffement à faire : sans exercice, il ne prépare à rien. */
+	get #warmUpMoves(): WarmUpMove[] {
+		const { warmUp, exercises } = this.selection;
+		return exercises.length > 0 ? warmUp : [];
+	}
+
+	/** Le mouvement en cours, et si c'est le dernier. */
+	get warmUpMove(): { move: WarmUpMove; isLast: boolean } | null {
+		const move = this.warmUp && this.#warmUpMoves[this.warmUp.index];
+		return move ? { move, isLast: move === this.#warmUpMoves.at(-1) } : null;
 	}
 
 	/** Avance l'heure, et termine une tenue ou signale la fin d'un repos. */
@@ -292,6 +360,7 @@ export class SessionRunner {
 		const previous = this.now;
 		this.now = now;
 		const { work, draft } = this;
+		this.#tickWarmUp(previous, now);
 		if (work?.stage === 'hold' && work.endsAt !== null && now >= work.endsAt) {
 			if (now - work.endsAt < SIGNAL_LATE_MS) this.#signal();
 			this.#finishHold((work.endsAt - work.startsAt) / 1000, work.endsAt);
@@ -303,7 +372,61 @@ export class SessionRunner {
 		}
 	}
 
-	/** Commence le premier exercice, sur un plan à jour. */
+	/** Au changement de côté et à la fin, un signal ; puis le mouvement suivant. */
+	#tickWarmUp(previous: number, now: number) {
+		const current = this.warmUpMove;
+		const time = this.warmUp?.time;
+		if (!current || !time) return;
+		const reached = (at: number) => previous < at && now >= at;
+		const signalFrom = (at: number) => {
+			if (now - at < SIGNAL_LATE_MS) this.#signal();
+		};
+		if (now >= time.endsAt) {
+			signalFrom(time.endsAt);
+			void this.nextMove();
+		} else if (current.move.oneSided && reached(halfOf(time))) {
+			signalFrom(halfOf(time));
+		}
+	}
+
+	#startMove(index: number) {
+		const move = this.#warmUpMoves[index];
+		if (!move) return;
+		this.now = Date.now();
+		const startsAt = this.now + SETUP_MS;
+		this.warmUp = { index, time: { startsAt, endsAt: startsAt + move.seconds * 1000 } };
+		this.#warmUpProgress = index;
+		this.#keepChoices();
+	}
+
+	/** Reprend l'échauffement au mouvement où la page a été rechargée. */
+	resumeWarmUp() {
+		if (this.warmUp && !this.adopt()) this.#startMove(this.warmUp.index);
+	}
+
+	/** Mouvement suivant ; après le dernier, la session. */
+	async nextMove() {
+		if (!this.warmUp || this.adopt()) return;
+		const next = this.warmUp.index + 1;
+		if (this.#warmUpMoves[next]) this.#startMove(next);
+		else await this.skipWarmUp();
+	}
+
+	/** Termine l'échauffement, fait ou passé. */
+	async skipWarmUp() {
+		if (!this.warmUp) return;
+		this.warmUp = null;
+		this.#warmUpProgress = 'done';
+		this.#keepChoices();
+		await this.start();
+	}
+
+	/** Revient au départ. « Commencer » y reprendra l'échauffement au même mouvement. */
+	leaveWarmUp() {
+		this.warmUp = null;
+	}
+
+	/** Commence l'échauffement, ou ce qui reste à faire, sur un plan à jour. */
 	async start() {
 		if (this.adopt() || this.starting) return;
 		if (this.#reading || this.#isStale()) {
@@ -326,9 +449,12 @@ export class SessionRunner {
 			this.minutes = minutes;
 		}
 		this.message = null;
-		const [exercise] = this.selection.exercises;
-		if (exercise) this.#begin(exercise);
-		else this.ended = true;
+		const progress = this.#warmUpProgress ?? 0;
+		if (progress !== 'done' && this.#warmUpMoves[progress]) {
+			this.#startMove(progress);
+			return;
+		}
+		if (!this.#beginNext()) this.ended = true;
 	}
 
 	/** Commence une nouvelle session, même si celle-ci n'est pas finie. */
@@ -340,7 +466,8 @@ export class SessionRunner {
 	}
 
 	refuseTrial() {
-		this.#write({ kind: 'sets' });
+		const { draft } = this;
+		if (draft?.kind === 'trial') this.#write({ ...draft, kind: 'sets' });
 	}
 
 	/** Lance une série : mise en place puis tenue, ou répétitions. */
@@ -383,15 +510,15 @@ export class SessionRunner {
 		if (!draft) return;
 		const sets = [...draft.sets];
 		sets[index] = value;
-		this.#write({ sets, synced: false, sent: false });
+		this.#write({ ...draft, sets, synced: false, sent: false });
 	}
 
 	/** Envoyé aussitôt si le serveur a déjà les séries : on peut fermer sans passer par « Suivant ». */
 	chooseFeedback(feedback: Feedback) {
 		const { draft } = this;
-		if (!draft) return;
+		if (!draft || draft.kind === 'stretch') return;
 		const sent = draft.synced || draft.sent;
-		if (!this.#write({ feedback, synced: false, sent })) return;
+		if (!this.#write({ ...draft, feedback, synced: false, sent })) return;
 		// Un envoi en cours recommence de lui-même, et garde ce qu'il doit faire ensuite.
 		if (sent && !this.saving) void this.#sendFeedback();
 	}
@@ -418,7 +545,8 @@ export class SessionRunner {
 		const { draft } = this;
 		if (!draft || draft.sets.length === 0) return false;
 		// Une série d'ouverture seule laisse les autres à faire, sauf si elle franchit l'étape.
-		if (draft.kind !== 'sets' && !isPassed(draft)) return false;
+		const isOpening = draft.kind === 'situate' || draft.kind === 'trial';
+		if (isOpening && !isPassed(draft)) return false;
 		return !this.#late;
 	}
 
@@ -444,6 +572,20 @@ export class SessionRunner {
 		await this.#read();
 	}
 
+	/** Le prochain exercice, puis les étirements. Rend `false` s'il ne reste rien. */
+	#beginNext(): boolean {
+		const [exercise] = this.selection.exercises;
+		const [stretch] = this.selection.stretches;
+		if (exercise) this.#begin(exercise);
+		else if (stretch) this.#beginStretch(stretch);
+		return exercise !== undefined || stretch !== undefined;
+	}
+
+	#beginStretch({ stretch, count }: ChosenStretch) {
+		const { today: date, sessionId } = this.plan;
+		this.#replaceWithNew(newStretchDraft(stretch, { date, sessionId, count }));
+	}
+
 	#begin(exercise: PlannedExercise, restEndsAt: number | null = null) {
 		// Le renforcement garde ses séries dans une session légère, et y progresse.
 		const light = this.selection.light && exercise.zone === null;
@@ -454,24 +596,31 @@ export class SessionRunner {
 			light,
 			kind
 		});
+		// Après la série d'ouverture, on se repose avant les autres.
+		this.#replaceWithNew(restEndsAt === null ? draft : { ...draft, phase: 'rest', restEndsAt });
+	}
+
+	#replaceWithNew(draft: Draft) {
 		this.#late = false;
 		this.#adjusting = false;
+		this.#warmUpProgress = 'done';
 		this.#keepChoices();
-		// Après la série d'ouverture, on se repose avant les autres.
-		this.#replace(restEndsAt === null ? draft : { ...draft, phase: 'rest', restEndsAt });
+		this.#replace(draft);
 	}
 
 	async #advance() {
 		const { draft } = this;
 		if (this.adopt() || !draft) return;
+		if (draft.kind !== 'stretch' && isPassed(draft)) this.message = passedText(draft.exercise);
 		const [exercise] = this.selection.exercises;
-		if (isPassed(draft)) this.message = passedText(draft.exercise);
-		if (!exercise || !this.#isCurrent(draft)) {
-			await this.#leave();
-			return;
+		if (this.#isCurrent(draft)) {
+			if (exercise?.exerciseId === draft.exercise.exerciseId) {
+				this.#begin(exercise, draft.restEndsAt);
+				return;
+			}
+			if (this.#beginNext()) return;
 		}
-		const goesOn = exercise.exerciseId === draft.exercise.exerciseId;
-		this.#begin(exercise, goesOn ? draft.restEndsAt : null);
+		await this.#leave();
 	}
 
 	/** Quitte l'exercice, déjà noté. Après une session finie, la suivante attend au départ. */
@@ -498,23 +647,30 @@ export class SessionRunner {
 		this.work = null;
 		const { draft } = this;
 		if (!draft) return;
-		const restEndsAt = at + draft.exercise.rest * 1000;
-		if (draft.kind !== 'sets') {
-			this.#write({ phase: 'check', sets: value === null ? [] : [value], restEndsAt });
+		const sets = value === null ? draft.sets : [...draft.sets, value];
+		const isLast = sets.length >= setCount(draft);
+		if (draft.kind === 'stretch') {
+			const kept = this.#write({ ...draft, phase: isLast ? 'feedback' : 'ready', sets });
+			if (kept && isLast) void this.next();
 			return;
 		}
-		const sets = value === null ? draft.sets : [...draft.sets, value];
-		if (sets.length < setCount(draft)) this.#write({ phase: 'rest', sets, restEndsAt });
-		else if (this.#write({ phase: 'feedback', sets, restEndsAt: null })) void this.#send();
+		const restEndsAt = at + draft.exercise.rest * 1000;
+		if (draft.kind !== 'sets') {
+			this.#write({ ...draft, phase: 'check', sets, restEndsAt });
+		} else if (!isLast) {
+			this.#write({ ...draft, phase: 'rest', sets, restEndsAt });
+		} else if (this.#write({ ...draft, phase: 'feedback', sets, restEndsAt: null })) {
+			void this.#send();
+		}
 	}
 
 	/**
-	 * Modifie le brouillon, ou l'efface. Si un autre onglet a écrit entre-temps, prend sa version
+	 * Remplace le brouillon par sa version suivante, ou l'efface. Si un autre onglet a écrit entre-temps, prend sa version
 	 * et rend `false`.
 	 */
-	#write(changes: Partial<Draft> | null): boolean {
+	#write(draft: Draft | null): boolean {
 		if (this.adopt() || !this.draft) return false;
-		this.#replace(changes && { ...this.draft, ...changes, revision: this.draft.revision + 1 });
+		this.#replace(draft && { ...draft, revision: this.draft.revision + 1 });
 		return true;
 	}
 
@@ -555,8 +711,8 @@ export class SessionRunner {
 			this.#take(outcome.plan);
 			this.#keepChoices(true);
 			// Pendant l'envoi, le retour a pu changer ; des séries corrigées, elles, restent à envoyer.
-			if (this.draft === draft) this.#write({ synced: true, sent: true });
-			else if (this.draft?.sets === draft.sets) this.#write({ sent: true });
+			if (this.draft === draft) this.#write({ ...draft, synced: true, sent: true });
+			else if (this.draft?.sets === draft.sets) this.#write({ ...this.draft, sent: true });
 			return true;
 		} catch (error) {
 			// 400 : le serveur ne comprend pas cet envoi, le refaire n'y changera rien.

@@ -51,7 +51,7 @@ describe('SessionCard', () => {
 		const kick = { ...reinforcement, exerciseId: 'kick', name: 'Battement' };
 		const full = { ...plan, queue: [exercise, reinforcement, kick] };
 		const { rerender } = await show({ plan: full });
-		await expect.element(page.getByText('Environ 23 min')).toBeVisible();
+		await expect.element(page.getByText('Environ 13 min')).toBeVisible();
 		await expect.element(page.getByText('Renforcement : abdos')).toBeVisible();
 		await expect.element(page.getByText(/Crunch.*Battement/)).toBeVisible();
 

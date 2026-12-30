@@ -6,12 +6,12 @@
 	import SaveProblem from './SaveProblem.svelte';
 	import Screen from './Screen.svelte';
 	import ValueStepper from '#lib/components/form/ValueStepper.svelte';
-	import type { Draft } from './draft.js';
+	import type { ExerciseDraft } from './draft.js';
 	import { setCount, targetOf, type SessionRunner } from './runner.svelte.js';
 	import { clock, secondsUntil } from './text.js';
 
 	// Repos entre deux séries, et correction de celle qui vient de finir.
-	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
+	let { runner, draft }: { runner: SessionRunner; draft: ExerciseDraft } = $props();
 
 	const { exercise, sets } = $derived(draft);
 	const left = $derived(secondsUntil(draft.restEndsAt ?? 0, runner.now));

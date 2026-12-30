@@ -104,6 +104,7 @@ export function buildCatalog(
 			...tree.steps.flatMap((step) => stepLinkProblems(step, exercises, steps)),
 			...tree.steps.flatMap((step) => reinforcementProblems(step, steps)),
 			...tree.steps.flatMap((step) => stretchProblems(step, exercises)),
+			...tree.steps.flatMap((step) => trainedStretchProblems(step, exercises)),
 			...findLoops(steps).map((loop) => `boucle : ${loop.join(' → ')}`)
 		]),
 		...warmUpProblems(warmUp, exercises)
@@ -171,6 +172,16 @@ function stretchProblems(step: Step, exercises: Catalog['exercises']): string[] 
 		if (exercise.retired) return [`${step.id} cite un étirement retiré, ${id}`];
 		return exercise.hold ? [] : [`${step.id} cite un étirement sans \`hold\`, ${id}`];
 	});
+}
+
+/**
+ * Un étirement ne se progresse pas : ses tenues, notées sans objectif, passeraient pour une série qui
+ * sert à se situer.
+ */
+function trainedStretchProblems(step: Step, exercises: Catalog['exercises']): string[] {
+	return exercises.get(step.exercise)?.hold
+		? [`${step.id} utilise un étirement, ${step.exercise}`]
+		: [];
 }
 
 function warmUpProblems(warmUp: WarmUp, exercises: Catalog['exercises']): string[] {

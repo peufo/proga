@@ -3,14 +3,14 @@
 	import SaveProblem from './SaveProblem.svelte';
 	import Screen from './Screen.svelte';
 	import ValueStepper from '#lib/components/form/ValueStepper.svelte';
-	import type { Draft } from './draft.js';
+	import type { ExerciseDraft } from './draft.js';
 	import type { SessionRunner } from './runner.svelte.js';
 	import Notice from '#lib/ui/Notice.svelte';
 	import { formatValue } from '#lib/format/measures.js';
 	import { formatDay } from '#lib/format/dates.js';
 
 	// Série d'ouverture à confirmer : l'app en tire l'objectif, ou franchit l'étape.
-	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
+	let { runner, draft }: { runner: SessionRunner; draft: ExerciseDraft } = $props();
 
 	const { exercise, kind } = $derived(draft);
 	const value = $derived(draft.sets[0] ?? null);

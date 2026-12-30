@@ -240,3 +240,80 @@ describe('estimated time', () => {
 		expect(queue).toMatchObject([{ seconds: { normal: 4 * 42 + 270 + 30 } }]);
 	});
 });
+
+describe('warm-up and stretches', () => {
+	const hang = testCatalog.exercises.get('hang');
+	if (!hang) throw new Error('hang is missing');
+	const bank = {
+		...hang,
+		zone: undefined,
+		cues: ['Doucement']
+	};
+	const stretched = (of: Record<string, string[]>): Catalog => ({
+		exercises: new Map([
+			...testCatalog.exercises,
+			['fold', { ...bank, id: 'fold', name: 'Flexion', hold: 30 }],
+			['lunge', { ...bank, id: 'lunge', name: 'Fente', hold: 20, oneSided: true as const }],
+			['jacks', { ...bank, id: 'jacks', name: 'Jumping jacks' }]
+		]),
+		steps: new Map(
+			[...testCatalog.steps].map(([id, step]) => [id, { ...step, stretches: of[id] }])
+		),
+		warmUp: {
+			normal: [{ exercise: 'jacks', seconds: 90 }],
+			short: [{ exercise: 'jacks', seconds: 60 }]
+		}
+	});
+	const stretchesOf = (catalog: Catalog, results: SessionResult[] = [], goal = 'figure') =>
+		plan(results, { catalog, goal }).stretches.map(({ exerciseId }) => exerciseId);
+
+	it('names the movements of both warm-ups', () => {
+		expect(plan([], { catalog: stretched({}) }).warmUp).toEqual({
+			normal: [
+				{
+					exerciseId: 'jacks',
+					name: 'Jumping jacks',
+					cues: ['Doucement'],
+					oneSided: false,
+					seconds: 90
+				}
+			],
+			short: [expect.objectContaining({ seconds: 60 })]
+		});
+	});
+
+	it('takes the stretches of the figure, each once', () => {
+		const catalog = stretched({ hang: ['fold'], balance: ['lunge', 'fold'], figure: ['lunge'] });
+		expect(stretchesOf(catalog)).toEqual(['fold', 'lunge']);
+		expect(plan([], { catalog }).stretches[1]).toMatchObject({
+			name: 'Fente',
+			hold: 20,
+			oneSided: true,
+			done: false
+		});
+	});
+
+	it('takes those of the goal when the figure has none', () => {
+		expect(stretchesOf(stretched({ figure: ['fold'] }))).toEqual(['fold']);
+	});
+
+	it('has none without a figure', () => {
+		const catalog = stretched({ figure: ['fold'] });
+		expect(plan([], { catalog, goal: null }).stretches).toEqual([]);
+		expect(stretchesOf(catalog, [result(1, 'figure', [5])], 'figure')).toEqual([]);
+	});
+
+	it('keeps the same ones during the session, and tells those done', () => {
+		const catalog = stretched({ hang: ['fold'], 'hold-1': ['lunge'] });
+		const passed = result(0, 'hang', [10]);
+		const { stretches } = plan([passed, result(0, 'fold', [30])], { catalog });
+		expect(stretches).toMatchObject([{ exerciseId: 'fold', done: true }]);
+		expect(plan([result(1, 'fold', [30])], { catalog }).stretches).toMatchObject([{ done: false }]);
+	});
+
+	it('does not count a stretch as a normal session', () => {
+		const catalog = stretched({ hang: ['fold'] });
+		const results = [result(2, 'hang', [4], good(4)), result(1, 'fold', [30])];
+		expect(plan(results, { catalog }).lightReason).toBeNull();
+	});
+});

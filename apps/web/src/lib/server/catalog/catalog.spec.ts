@@ -207,6 +207,12 @@ describe('buildCatalog', () => {
 		]);
 	});
 
+	it('refuses a step on a stretch', () => {
+		expect(problemsOf({ 'l-sit': { ...exercise, hold: 30 } }, [step('a')])).toEqual([
+			'tree.json : a utilise un étirement, l-sit'
+		]);
+	});
+
 	it('refuses a criterion that does not rise along the same exercise', () => {
 		const exercises = { 'l-sit': exercise, tuck: exercise };
 		const middle = step('b', ['a'], { exercise: 'tuck', criterion: 5 });

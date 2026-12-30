@@ -1,5 +1,10 @@
 // Une session d'un exercice, pour les specs de l'accueil et de la session.
-import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
+import type {
+	PlannedExercise,
+	PlannedStretch,
+	SessionPlan,
+	WarmUpMove
+} from '#lib/server/domain/index.js';
 
 export const exercise: PlannedExercise = {
 	ids: { opening: 'opening-1', sets: 'sets-1' },
@@ -31,12 +36,49 @@ export const reinforcement: PlannedExercise = {
 	seconds: { normal: 300, light: 300 }
 };
 
+/** Étirement d'un côté puis de l'autre : 80 s par tenue, changement compris. */
+export const stretch: PlannedStretch = {
+	ids: { sets: 'sets-3' },
+	exerciseId: 'lunge',
+	name: 'Fente',
+	measure: 'seconds',
+	oneSided: true,
+	cues: ['Bassin en avant'],
+	hold: 30,
+	done: false
+};
+
+/** 45 s par tenue. Avec `stretch`, un tour tient en 3 min et deux en 5. */
+export const fold: PlannedStretch = {
+	...stretch,
+	ids: { sets: 'sets-4' },
+	exerciseId: 'fold',
+	name: 'Flexion',
+	oneSided: false
+};
+
+const move = (exerciseId: string, name: string, seconds: number): WarmUpMove => ({
+	exerciseId,
+	name,
+	cues: ['Doucement'],
+	oneSided: exerciseId === 'swing',
+	seconds
+});
+
+/** 5 min, ou 3 en version courte, mise en place comprise. */
+export const warmUp: SessionPlan['warmUp'] = {
+	normal: [move('jacks', 'Jumping jacks', 150), move('swing', 'Balancés de jambe', 140)],
+	short: [move('jacks', 'Jumping jacks', 90), move('swing', 'Balancés de jambe', 80)]
+};
+
 export const plan: SessionPlan = {
 	sessionId: 'session-1',
 	today: '2026-12-29',
 	goal: 'open',
 	lightReason: null,
 	queue: [exercise],
+	warmUp: { normal: [], short: [] },
+	stretches: [],
 	tooHard: [],
 	done: [],
 	passed: []

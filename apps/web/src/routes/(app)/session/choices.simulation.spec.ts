@@ -101,6 +101,8 @@ describe.each([1, 3])('six weeks, %i sessions a day', (perDay) => {
 		for (const { selection, minutes } of trained) {
 			expect(selection.minutes).toBeLessThanOrEqual(minutes);
 			expect(selection.minutes).toBeGreaterThan(minutes - 6);
+			expect(selection.warmUp).toHaveLength(4);
+			expect(selection.stretches.length).toBeGreaterThan(0);
 		}
 	});
 });

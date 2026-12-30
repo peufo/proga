@@ -4,13 +4,13 @@
 	import Screen from './Screen.svelte';
 	import FeedbackChoice from '#lib/components/form/FeedbackChoice.svelte';
 	import ValueStepper from '#lib/components/form/ValueStepper.svelte';
-	import type { Draft } from './draft.js';
+	import type { ExerciseDraft } from './draft.js';
 	import { feedbackOf, isMissed, isPassed, type SessionRunner } from './runner.svelte.js';
 	import { nextText, passedText } from './text.js';
 
 	// Une fois par exercice, après la dernière série. L'exercice est déjà enregistré avec le
 	// retour présélectionné : fermer ici ne perd rien.
-	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
+	let { runner, draft }: { runner: SessionRunner; draft: ExerciseDraft } = $props();
 
 	const { exercise, sets, light } = $derived(draft);
 	const feedback = $derived(feedbackOf(draft));

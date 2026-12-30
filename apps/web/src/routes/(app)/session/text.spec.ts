@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import type { Objective, SessionPlan } from '#lib/server/domain/index.js';
 import { selectionOf } from './choices';
-import { newDraft } from './draft';
-import { exercise, plan, reinforcement } from './fixtures';
+import { newDraft, newStretchDraft } from './draft';
+import { exercise, fold, plan, reinforcement, stretch } from './fixtures';
 import {
-	aroundText,
+	blockOf,
 	canStartNew,
 	durationText,
 	exerciseSummary,
@@ -14,6 +14,7 @@ import {
 	passedStepsText,
 	reasonText,
 	stopText,
+	stretchSummary,
 	unsentDraftText,
 	zonesText
 } from './text';
@@ -28,18 +29,24 @@ it('sums up an exercise on a normal and in a light session', () => {
 	);
 });
 
-it('tells the time, what it counts, and the zones', () => {
+it('sums up a stretch, and names the block under way', () => {
+	expect(stretchSummary({ stretch: fold, count: 4 })).toBe('4 × 30\u00a0s');
+	expect(stretchSummary({ stretch, count: 1 })).toBe('1 × 30\u00a0s de chaque côté');
+	const session = { date: '2026-12-29', sessionId: 'session-1' };
+	const sets = { ...session, light: false, kind: 'sets' } as const;
+	expect(blockOf(newDraft(exercise, sets))).toBe('Figure');
+	expect(blockOf(newDraft(reinforcement, sets))).toBe('Renforcement');
+	expect(blockOf(newStretchDraft(stretch, { ...session, count: 1 }))).toBe('Souplesse');
+});
+
+it('tells the time and the zones', () => {
 	const kick = { ...reinforcement, exerciseId: 'kick', zone: 'hips' as const };
 	const full = { ...plan, queue: [exercise, reinforcement, kick] };
 	const selection = selectionOf(full, 40);
-	expect(durationText(full, selection)).toBe('Environ 23\u00a0min');
-	expect(aroundText(selection)).toBe(
-		'Dont 5\u00a0min d’échauffement et 5\u00a0min de souplesse, à faire de ton côté.'
-	);
+	expect(durationText(full, selection)).toBe('Environ 13\u00a0min');
 	expect(zonesText(selection)).toBe('Renforcement\u00a0: abdos, puis hanches');
 
-	expect(durationText({ ...full, done }, selection)).toBe('Encore environ 23\u00a0min');
-	expect(aroundText({ ...selection, warmUp: 0, stretches: 0 })).toBeNull();
+	expect(durationText({ ...full, done }, selection)).toBe('Encore environ 13\u00a0min');
 	expect(zonesText({ ...selection, zones: [] })).toBeNull();
 });
 

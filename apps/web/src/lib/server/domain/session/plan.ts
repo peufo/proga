@@ -55,6 +55,32 @@ export interface PlannedExercise extends Dosage {
 	done: boolean;
 }
 
+/** Mouvement d'échauffement : ni critère, ni résultat. */
+export interface WarmUpMove {
+	exerciseId: string;
+	name: string;
+	cues: string[];
+	/** Fait d'un côté, puis de l'autre à mi-temps. */
+	oneSided: boolean;
+	/** Durée, les deux côtés compris. */
+	seconds: number;
+}
+
+/** Étirement de la figure, noté sans objectif ni retour. */
+export interface PlannedStretch {
+	/** Identifiant du résultat à créer, comme pour un exercice. */
+	ids: { sets: string };
+	exerciseId: string;
+	name: string;
+	measure: 'seconds';
+	oneSided: boolean;
+	cues: string[];
+	/** Durée d'une tenue, en secondes. */
+	hold: number;
+	/** Déjà fait dans la session. */
+	done: boolean;
+}
+
 /** Étape ratée deux sessions de suite, à 0 : elle reste proposée, en commençant par se situer. */
 export interface TooHardStep {
 	name: string;
@@ -76,6 +102,10 @@ export interface SessionPlan {
 	 * selon la durée choisie.
 	 */
 	queue: PlannedExercise[];
+	/** Avant la figure : la liste normale, et celle d'une session courte. */
+	warmUp: { normal: WarmUpMove[]; short: WarmUpMove[] };
+	/** Après tout le reste. Fixés avant la session, comme la file. */
+	stretches: PlannedStretch[];
 	tooHard: TooHardStep[];
 	/** Séries notées dans la session, par exercice. */
 	done: { name: string; measure: Measure; sets: number[] }[];
@@ -120,7 +150,7 @@ export function planSession(
 	at: SessionAt & { sessionId: string },
 	newId: () => string
 ): SessionPlan {
-	const { exercises, steps } = catalog;
+	const { exercises, steps, warmUp } = catalog;
 	const exerciseOf = (id: string) => {
 		const exercise = exercises.get(id);
 		if (!exercise) throw new Error(`Exercise ${id} is missing from the bank`);
@@ -148,10 +178,14 @@ export function planSession(
 		[...planned, ...reinforcement.map(({ step }) => step)].map((s) => s.exercise)
 	);
 	const opened = oneByExercise(current.filter(({ exercise }) => !known.has(exercise)));
-	const figure = [
-		...oneByExercise(planned).sort((a, b) => lastWorked(a) - lastWorked(b)),
-		...opened
-	].slice(0, FIGURE_MAX);
+	const expected = oneByExercise(planned)
+		.sort((a, b) => lastWorked(a) - lastWorked(b))
+		.slice(0, FIGURE_MAX);
+	const figure = [...expected, ...opened].slice(0, FIGURE_MAX);
+
+	// Les premières étapes n'ont pas toujours d'étirement : ceux de l'objectif servent alors.
+	const ofFigure = expected.flatMap(({ stretches = [] }) => stretches);
+	const stretches = ofFigure.length > 0 || expected.length === 0 ? ofFigure : goal?.stretches;
 
 	const bestInSession = bestSets(own);
 	/** Une série qui franchit une étape termine l'exercice pour cette session. */
@@ -181,6 +215,26 @@ export function planSession(
 		};
 	};
 
+	const stretch = (id: string): PlannedStretch => {
+		const { name, oneSided = false, cues, hold } = exerciseOf(id);
+		if (!hold) throw new Error(`Stretch ${id} has no hold`);
+		return {
+			ids: { sets: newId() },
+			exerciseId: id,
+			name,
+			measure: 'seconds',
+			oneSided,
+			cues,
+			hold,
+			done: bestInSession.has(id)
+		};
+	};
+	const moves = (list: typeof warmUp.normal) =>
+		list.map(({ exercise, seconds }): WarmUpMove => {
+			const { name, cues, oneSided = false } = exerciseOf(exercise);
+			return { exerciseId: exercise, name, cues, oneSided, seconds };
+		});
+
 	const isUnderWay = ({ exerciseId, done }: PlannedExercise) =>
 		!done && bestInSession.has(exerciseId);
 
@@ -200,6 +254,8 @@ export function planSession(
 			...figure.map((step) => plan(step, null)),
 			...reinforcement.map(({ step, zone }) => plan(step, zone))
 		].sort((a, b) => Number(isUnderWay(b)) - Number(isUnderWay(a))),
+		warmUp: { normal: moves(warmUp.normal), short: moves(warmUp.short) },
+		stretches: [...new Set(stretches)].map(stretch),
 		tooHard: figure.flatMap((step) => {
 			const ofExercise = results.filter(({ exerciseId }) => exerciseId === step.exercise);
 			if (isPassedNow(step) || !isTooHard(ofExercise, at.today)) return [];

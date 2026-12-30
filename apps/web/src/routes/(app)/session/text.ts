@@ -3,12 +3,13 @@ import type {
 	LightReason,
 	Objective,
 	PlannedExercise,
+	PlannedStretch,
 	SessionPlan
 } from '#lib/server/domain/index.js';
 import { ZONE_LABELS } from '#lib/format/domains.js';
 import { formatDay } from '#lib/format/dates.js';
 import { formatValue } from '#lib/format/measures.js';
-import { isStarted, type Selection } from './choices.js';
+import { isStarted, type ChosenStretch, type Selection } from './choices.js';
 import type { Draft } from './draft.js';
 
 type Measure = PlannedExercise['measure'];
@@ -16,7 +17,10 @@ type Measure = PlannedExercise['measure'];
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
 /** Unité écrite en entier : « 12 secondes », « 10 répétitions », « 10 de chaque côté ». */
-export function unit(value: number, { measure, oneSided }: PlannedExercise): string {
+export function unit(
+	value: number,
+	{ measure, oneSided }: Pick<PlannedExercise | PlannedStretch, 'measure' | 'oneSided'>
+): string {
 	if (oneSided) return measure === 'seconds' ? 's de chaque côté' : 'de chaque côté';
 	const word = measure === 'seconds' ? 'seconde' : 'répétition';
 	return value > 1 ? `${word}s` : word;
@@ -39,19 +43,30 @@ export function durationText(plan: SessionPlan, { minutes }: Selection): string 
 	return `${isStarted(plan) ? 'Encore environ' : 'Environ'} ${minutes}\u00a0min`;
 }
 
-/** Ce que la durée compte sans le guider, ou `null`. */
-export function aroundText({ warmUp, stretches }: Selection): string | null {
-	const parts = [
-		...(warmUp ? [`${warmUp}\u00a0min d’échauffement`] : []),
-		...(stretches ? [`${stretches}\u00a0min de souplesse`] : [])
-	];
-	return parts.length > 0 ? `Dont ${parts.join(' et ')}, à faire de ton côté.` : null;
-}
-
 /** « Renforcement : abdos, puis hanches », ou `null` sans renforcement. */
 export function zonesText({ zones }: Selection): string | null {
 	if (zones.length === 0) return null;
 	return `Renforcement\u00a0: ${zones.map((zone) => ZONE_LABELS[zone]).join(', puis ')}`;
+}
+
+/** Les blocs d'une session. */
+export const BLOCKS = {
+	warmUp: 'Échauffement',
+	figure: 'Figure',
+	reinforcement: 'Renforcement',
+	stretches: 'Souplesse'
+} as const;
+
+/** Le bloc de ce qui est en cours. */
+export function blockOf(draft: Draft): string {
+	if (draft.kind === 'stretch') return BLOCKS.stretches;
+	return draft.exercise.zone === null ? BLOCKS.figure : BLOCKS.reinforcement;
+}
+
+/** « 2 × 30 s de chaque côté » */
+export function stretchSummary({ stretch, count }: ChosenStretch): string {
+	const text = dose(count, stretch.hold, stretch.measure);
+	return stretch.oneSided ? `${text} de chaque côté` : text;
 }
 
 /** « 3 × 12 s · repos 1 min », ou la série pour se situer. */

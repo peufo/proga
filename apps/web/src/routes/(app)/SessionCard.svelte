@@ -8,6 +8,7 @@
 	import type { PendingDraft } from './session/draft.js';
 	import { isStarted, selectionOf } from './session/choices.js';
 	import {
+		BLOCKS,
 		canStartNew,
 		durationText,
 		exerciseSummary,
@@ -89,7 +90,7 @@
 	{#snippet content()}<p class="text-ink-2">{unsentDraftText(pending.draft)}</p>{/snippet}
 	{#snippet action()}{@render openSession('Ouvrir la session')}{/snippet}
 	{@render card('Séries à enregistrer', content, action)}
-{:else if selection.exercises.length > 0}
+{:else if selection.exercises.length > 0 || selection.stretches.length > 0}
 	{#snippet content()}
 		<p class="text-sm text-ink-2 tabular-nums">
 			{durationText(plan, selection)}{selection.light ? '\u00a0· session légère' : ''}
@@ -100,8 +101,14 @@
 			{/each}
 			{#if reinforcement.length > 0}
 				{@render line(
-					zonesText(selection) ?? 'Renforcement',
+					zonesText(selection) ?? BLOCKS.reinforcement,
 					names.format(reinforcement.map(({ name }) => name))
+				)}
+			{/if}
+			{#if selection.exercises.length === 0}
+				{@render line(
+					BLOCKS.stretches,
+					names.format(selection.stretches.map(({ stretch }) => stretch.name))
 				)}
 			{/if}
 		</ul>

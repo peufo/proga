@@ -11,6 +11,8 @@
 	import SaveProblem from './SaveProblem.svelte';
 	import Screen from './Screen.svelte';
 	import StartScreen from './StartScreen.svelte';
+	import StretchScreen from './StretchScreen.svelte';
+	import WarmUpScreen from './WarmUpScreen.svelte';
 	import WorkScreen from './WorkScreen.svelte';
 	import { beep, keepScreenOn, releaseSound, unlockSound } from './device.js';
 	import { ChoiceStore } from './choices.js';
@@ -18,7 +20,7 @@
 	import { ignoreLateTouches } from './late-touches.svelte.js';
 	import { SessionRunner } from './runner.svelte.js';
 	import { readPlan, saveResult } from './session.remote.js';
-	import { stopText } from './text.js';
+	import { BLOCKS, blockOf, stopText } from './text.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -42,7 +44,8 @@
 	});
 
 	const draft = $derived(runner.draft);
-	const inSession = $derived(draft !== null && !runner.closing);
+	const warmingUp = $derived(runner.warmUp !== null);
+	const inSession = $derived((draft !== null || warmingUp) && !runner.closing);
 	let confirming = $state(false);
 
 	const ignoreLateTouch = ignoreLateTouches(() => runner.screen);
@@ -66,7 +69,8 @@
 
 	/** Avant tout bouton : autorise le son, et écarte un toucher destiné à l'écran d'avant. */
 	function onclickcapture(event: MouseEvent) {
-		if (inSession) unlockSound();
+		// « Commencer » lance l'échauffement, qui sonne sans autre toucher.
+		if (inSession || runner.screen === 'start') unlockSound();
 		ignoreLateTouch(event);
 	}
 
@@ -75,8 +79,9 @@
 	}
 
 	function askToStop() {
-		// Rien en cours : pas de question.
-		if (draft?.phase === 'ready' && !runner.work) void runner.stop();
+		// Rien en cours, ou rien à noter : pas de question.
+		if (warmingUp) runner.leaveWarmUp();
+		else if (draft?.phase === 'ready' && !runner.work) void runner.stop();
 		else confirming = true;
 	}
 
@@ -96,13 +101,20 @@
 />
 
 <div class="flex min-h-dvh flex-col px-4">
-	{#if inSession && draft}
-		<div class="flex h-14 shrink-0 items-center justify-end">
+	{#if inSession}
+		<div class="flex h-14 shrink-0 items-center justify-between">
+			<p class="text-sm font-medium text-ink-2">
+				{draft ? blockOf(draft) : BLOCKS.warmUp}
+			</p>
 			<Button variant="ghost" size="md" class="-mr-3.5" onclick={askToStop}>
-				{draft.phase === 'ready' && !runner.work ? 'Terminer' : 'Arrêter'}
+				{draft?.phase === 'ready' && !runner.work ? 'Terminer' : 'Arrêter'}
 			</Button>
 		</div>
-		{#if runner.work || draft.phase === 'ready'}
+		{#if !draft}
+			<WarmUpScreen {runner} />
+		{:else if draft.kind === 'stretch'}
+			<StretchScreen {runner} {draft} />
+		{:else if runner.work || draft.phase === 'ready'}
 			<WorkScreen {runner} {draft} />
 		{:else if draft.phase === 'check'}
 			<CheckScreen {runner} {draft} />

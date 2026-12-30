@@ -2,9 +2,9 @@
 // coupure de réseau ne perd aucune série. Il porte une copie du dosage, que l'arbre ou un autre
 // appareil peut changer entre-temps.
 import { calendarDay } from '#lib/format/dates.js';
-import type { Feedback, PlannedExercise } from '#lib/server/domain/index.js';
+import type { Feedback, PlannedExercise, PlannedStretch } from '#lib/server/domain/index.js';
 
-export interface Draft {
+interface BaseDraft {
 	version: typeof VERSION;
 	/** Monte à chaque écriture : un onglet en retard se reconnaît et n'écrase rien. */
 	revision: number;
@@ -14,26 +14,38 @@ export interface Draft {
 	date: string;
 	/** Session dont l'exercice fait partie, donnée par le serveur. */
 	sessionId: string;
-	light: boolean;
-	exercise: PlannedExercise;
-	/** Se situer, essai au critère, ou séries à l'objectif. */
-	kind: 'situate' | 'trial' | 'sets';
 	/**
 	 * Avant la première série, valeur de la série d'ouverture à confirmer, repos, ou retour après
-	 * la dernière série. Une tenue en cours n'est pas gardée.
+	 * la dernière série. Une tenue en cours n'est pas gardée. Un étirement n'a ni ouverture ni repos.
 	 */
 	phase: 'ready' | 'check' | 'rest' | 'feedback';
 	sets: number[];
 	restEndsAt: number | null;
-	feedback: Feedback;
 	/** Vrai si le serveur a la dernière version. */
 	synced: boolean;
 	/** Vrai si le serveur a ces séries, même si le retour a changé depuis ; absent sinon. */
 	sent?: boolean;
 }
 
+export interface ExerciseDraft extends BaseDraft {
+	/** Se situer, essai au critère, ou séries à l'objectif. */
+	kind: 'situate' | 'trial' | 'sets';
+	exercise: PlannedExercise;
+	light: boolean;
+	feedback: Feedback;
+}
+
+export interface StretchDraft extends BaseDraft {
+	kind: 'stretch';
+	exercise: PlannedStretch;
+	/** Tenues à faire. */
+	count: number;
+}
+
+export type Draft = ExerciseDraft | StretchDraft;
+
 /** À monter dès que la forme du brouillon change : les anciens sont alors ignorés. */
-const VERSION = 3;
+const VERSION = 4;
 
 /**
  * Durée sans écriture après laquelle la session est finie, en millisecondes : celle du serveur
@@ -85,25 +97,32 @@ export function pendingDraft(draft: Draft | null, now: number): PendingDraft | n
 	return draft.sets.length > 0 ? { draft, action: 'save' } : null;
 }
 
+type Session = Pick<BaseDraft, 'date' | 'sessionId'>;
+
+const blank = ({ date, sessionId }: Session): BaseDraft => ({
+	version: VERSION,
+	revision: 0,
+	touchedAt: 0,
+	date,
+	sessionId,
+	phase: 'ready',
+	sets: [],
+	restEndsAt: null,
+	synced: false
+});
+
 export function newDraft(
 	exercise: PlannedExercise,
-	{ date, sessionId, light, kind }: Pick<Draft, 'date' | 'sessionId' | 'light' | 'kind'>
-): Draft {
-	return {
-		version: VERSION,
-		revision: 0,
-		touchedAt: 0,
-		date,
-		sessionId,
-		light,
-		exercise,
-		kind,
-		phase: 'ready',
-		sets: [],
-		restEndsAt: null,
-		feedback: 'good',
-		synced: false
-	};
+	{ light, kind, ...session }: Session & Pick<ExerciseDraft, 'light' | 'kind'>
+): ExerciseDraft {
+	return { ...blank(session), exercise, light, kind, feedback: 'good' };
+}
+
+export function newStretchDraft(
+	exercise: PlannedStretch,
+	{ count, ...session }: Session & Pick<StretchDraft, 'count'>
+): StretchDraft {
+	return { ...blank(session), exercise, count, kind: 'stretch' };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -112,13 +131,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Vrai si `value` a la forme d'un brouillon : ce qui est écrit sur le téléphone a pu s'abîmer. */
 function isDraft(value: unknown): value is Draft {
 	if (!isRecord(value) || value.version !== VERSION) return false;
-	const { exercise, sets, date, sessionId, touchedAt } = value;
+	const { exercise, kind, count, sets, date, sessionId, touchedAt } = value;
+	const isWhole = (exercise: Record<string, unknown>) =>
+		kind === 'stretch'
+			? typeof count === 'number' && typeof exercise.hold === 'number'
+			: isRecord(exercise.normal) && isRecord(exercise.light);
 	return (
 		isRecord(exercise) &&
 		typeof exercise.name === 'string' &&
 		isRecord(exercise.ids) &&
-		isRecord(exercise.normal) &&
-		isRecord(exercise.light) &&
+		isWhole(exercise) &&
 		Array.isArray(sets) &&
 		sets.every((set) => typeof set === 'number') &&
 		typeof sessionId === 'string' &&
@@ -171,7 +193,7 @@ export class DraftStore {
 
 	/** Efface le brouillon de ce résultat, changé ailleurs : la session renverrait ses séries. */
 	drop(resultId: string) {
-		const ids = this.read()?.exercise.ids;
-		if (ids?.sets === resultId || ids?.opening === resultId) this.write(null);
+		const ids = this.read()?.exercise.ids ?? {};
+		if (Object.values(ids).includes(resultId)) this.write(null);
 	}
 }

@@ -5,7 +5,7 @@ import { calendarDay } from '#lib/format/dates.js';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import '../../layout.css';
 import Page from './+page.svelte';
-import { exercise, plan } from './fixtures.js';
+import { exercise, plan, stretch, warmUp } from './fixtures.js';
 import type { SaveOutcome } from './session.remote.js';
 
 // Le bouton d'un écran prend la place de celui d'avant : un double toucher ne doit atteindre que le
@@ -89,6 +89,8 @@ async function openPage(planned: SessionPlan, answers: typeof server.answers) {
 }
 
 interface Case {
+	/** Échauffement ou étirements, absents sinon. */
+	around?: Partial<SessionPlan>;
 	first: PlannedExercise;
 	/** Session légère proposée. */
 	proposed?: boolean;
@@ -209,6 +211,42 @@ const cases: Case[] = [
 		shows: 'Accueil'
 	},
 	{ first: hold, path: ['Commencer'], button: 'Terminer', shows: 'Accueil' },
+	{ first: reps, around: { warmUp }, button: 'Commencer', shows: 'Mouvement suivant' },
+	{
+		first: reps,
+		around: { warmUp },
+		path: ['Commencer'],
+		button: 'Mouvement suivant',
+		shows: 'Passer l’échauffement'
+	},
+	{
+		first: reps,
+		around: { warmUp },
+		path: ['Commencer'],
+		button: 'Passer l’échauffement',
+		shows: 'Série faite'
+	},
+	{
+		first: reps,
+		around: { warmUp },
+		path: ['Commencer'],
+		button: 'Arrêter',
+		shows: 'Commencer'
+	},
+	{
+		first: { ...reps, normal: once },
+		around: { stretches: [stretch] },
+		path: ['Commencer', 'Série faite'],
+		button: 'Suivant',
+		shows: 'Démarrer'
+	},
+	{
+		first: { ...reps, done: true },
+		around: { stretches: [stretch] },
+		path: ['Commencer', 'Démarrer', HELD],
+		button: 'J’ai lâché',
+		shows: 'Démarrer l’autre côté'
+	},
 	{
 		first: reps,
 		path: ['Commencer', 'Série faite', 'Arrêter'],
@@ -224,9 +262,10 @@ it.each(
 	)
 )(
 	'one screen at a time: %s',
-	async (_, { first, proposed, then = [], failures = [], path = [], button, shows }) => {
-		const saved: SaveOutcome = { status: 'saved', plan: planOf(then) };
-		await openPage(planOf([first], proposed ? 'failure' : null), [...failures, saved]);
+	async (_, { first, around, proposed, then = [], failures = [], path = [], button, shows }) => {
+		const saved: SaveOutcome = { status: 'saved', plan: { ...planOf(then), ...around } };
+		const planned = { ...planOf([first], proposed ? 'failure' : null), ...around };
+		await openPage(planned, [...failures, saved]);
 		for (const step of path) {
 			if (typeof step === 'number') await pass(step);
 			else {

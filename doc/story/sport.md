@@ -78,13 +78,20 @@ Conséquences, vérifiées dans la maquette :
 Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : 4 × 5 s.
 
 - **Une session n'est pas liée au jour** (Jonas, 2026-12-30) : on peut en faire plusieurs à la suite. Chaque résultat porte l'identifiant de sa session ; sa date ne sert qu'à l'historique, à la suite de jours et aux délais. La session en cours est celle du dernier résultat enregistré, s'il a moins d'une heure ; passer minuit ne la coupe pas. Arrêtée ou finie, elle laisse la place à une nouvelle, depuis l'écran de fin ou l'accueil ; pendant cette heure, on peut encore la continuer. *Rejeté :* une session par jour, reconnue à la date.
-- **Contenu :** la figure, puis le renforcement, dans la durée choisie. Un exercice déjà fait dans la session n'y est pas reproposé, même si l'étape suivante l'utilise.
+- **Contenu :** quatre blocs, l'échauffement, la figure, le renforcement puis la souplesse, dans la durée choisie. Un exercice déjà fait dans la session n'y est pas reproposé, même si l'étape suivante l'utilise.
   - *Figure :* les étapes en cours du chemin, trois au plus, la moins récemment travaillée d'abord. La première se fait toujours, les suivantes si le temps suffit. Une étape franchie ouvre la suivante dans la même session si l'exercice change ; elle s'ajoute à ce qui était prévu.
   - *Renforcement :* pour chaque progression citée par « renforcé par », son étape en cours, ou la dernière si tout est franchi. Jamais un exercice de la figure, ni deux fois le même.
 - **Durée :** un curseur sur l'écran de départ, de 10 à 80 min par pas de 10, à 40 pour chaque nouvelle session. Le choix reste sur le téléphone et vaut pour la session ; l'accueil montre la même liste. Le serveur rend toute la file et le téléphone la coupe : la liste répond donc sans réseau.
   - *Durée d'un exercice, estimée :* ses séries (3 s par répétition, 5 s de mise en place par tenue, les deux côtés), ses repos, et 30 s pour changer d'exercice.
-  - *Échauffement et souplesse* sont réservés dans la durée (3 et 0 min pour 10 min, 3 et 3 pour 20, 5 et 5 au-delà) et l'écran le dit, sans encore les guider.
+  - *Échauffement et souplesse* passent avant le renforcement : 3 et 0 min pour 10 min, 3 et 3 au plus pour 20, 5 et 5 au plus au-delà. Ce que la souplesse n'utilise pas revient au renforcement.
   - *Limite :* l'arbre actuel remplit environ 50 min sans répéter un exercice. Au-delà, l'écran donne la durée réelle.
+- **Échauffement :** la liste de `warm-up.json`, courte jusqu'à 20 min. Les mouvements s'enchaînent sans toucher l'écran, avec 5 s de mise en place, un signal à la fin et un autre à mi-temps pour changer de côté. Le premier exercice, lui, attend un toucher. On peut passer un mouvement ou tout l'échauffement.
+  - *Rien n'est enregistré.* Le téléphone garde le mouvement en cours : une page rechargée attend « Reprendre », car le son demande un geste.
+  - Une session qui a déjà un résultat ne le repropose pas, même après une pause.
+- **Souplesse :** les étirements des étapes de la figure, ou ceux de l'objectif si elles n'en citent aucun, ce qui arrive au début du L-sit et du handstand. Ils sont fixés au départ, comme la file.
+  - *Tenues :* la liste entière autant de fois qu'elle tient dans le bloc, quatre fois au plus (estimation). Les tenues d'un même étirement se suivent, sans repos.
+  - *Résultat :* noté sans objectif ni retour. Il compte dans la suite de jours, pas dans la proposition d'une session légère. Une tenue lâchée est notée au temps tenu.
+  - Un étirement ne peut pas être une étape de l'arbre, le contrôle le refuse : ses tenues serviraient à se situer.
 - **Zone de la session :** la moins récemment travaillée en renforcement, dans une session. Quand la dernière en a travaillé plusieurs, sa zone principale passe en dernier et celle qui a eu le moins d'exercices en premier : la même zone n'est donc pas principale deux fois de suite. Une fois la zone épuisée, ou si plus rien n'y tient dans le temps qui reste, la suivante le prend. Une zone qui a ainsi complété une session a servi : elle est moins souvent la principale.
 - **La file est fixée au départ :** calculée d'après les résultats d'avant la session, elle ne change pas à chaque exercice noté.
 - **Figure d'équilibre :** elle reçoit le temps du tableau plus bas (15 min sur 40). Les séries dosées servent de mesure, puis l'écran conseille des essais libres et courts, sans les noter.
@@ -176,7 +183,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
-**Dans la banque, hors de l'arbre :** les étirements et les exercices d'échauffement. Le handstand a son chemin depuis t21 : voir [content-import.md](content-import.md). La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
+**Dans la banque, hors de l'arbre :** les étirements et les exercices d'échauffement. Le handstand a son chemin depuis t21 : voir [content-import.md](content-import.md). La session les guide avant et après les exercices, sans jamais les doser ; un étirement se note aussi sur sa fiche.
 
 **Reportées :** les étapes facultatives. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
 
@@ -212,7 +219,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 
 ### Règles (validées le 2026-12-30)
 
-La figure, le renforcement, la durée et la session légère sont en place : voir « Une session ». Restent l'échauffement et la souplesse guidés, plusieurs objectifs et le matériel.
+Les quatre blocs, la durée et la session légère sont en place : voir « Une session ». Restent plusieurs objectifs et le matériel.
 
 - **Lien « renforcé par »,** d'une étape vers l'étape la plus avancée d'une progression qui l'aide, sans être obligatoire. Il ne bloque rien, ne rend rien acquis, et se lit sur la feuille de l'étape, sans flèche dans la grille.
 - **Les fondamentaux entrent dans l'arbre** en courtes progressions (pompe inclinée, pompe, pompe déclinée). Le renforcement propose l'étape en cours de la progression ; une fois tout franchi, il garde la dernière.
@@ -248,7 +255,7 @@ La figure, le renforcement, la durée et la session légère sont en place : voi
 
 ### Le format (en place)
 
-La session se sert de `zone` et de `reinforcedBy`, pas encore du reste.
+La session se sert de tout, sauf de `equipment`.
 
 - **`zone`,** sur l'exercice : obligatoire dès qu'une étape l'utilise. La zone d'une progression de renforcement est celle de l'étape citée.
 - **`reinforcedBy`,** sur l'étape : la plus avancée de chaque progression. Elle ne peut être ni sur le chemin de l'étape, ni une étape qui la demande : une figure ne se renforce pas par plus dur qu'elle.

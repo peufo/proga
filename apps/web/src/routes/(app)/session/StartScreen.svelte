@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { formatValue } from '#lib/format/measures.js';
@@ -10,12 +11,14 @@
 	import type { SessionRunner } from './runner.svelte.js';
 	import { isStarted, MINUTES } from './choices.js';
 	import {
-		aroundText,
+		BLOCKS,
 		canStartNew,
 		durationText,
 		exerciseSummary,
 		lightText,
 		reasonText,
+		restText,
+		stretchSummary,
 		UNREACHABLE,
 		zonesText
 	} from './text.js';
@@ -25,15 +28,10 @@
 
 	const plan = $derived(runner.plan);
 	const selection = $derived(runner.selection);
-	const around = $derived(aroundText(selection));
-	const FIGURE = 'Figure';
-	const blocks = $derived([
-		{ title: FIGURE, exercises: selection.exercises.filter(({ zone }) => zone === null) },
-		{
-			title: zonesText(selection) ?? 'Renforcement',
-			exercises: selection.exercises.filter(({ zone }) => zone !== null)
-		}
-	]);
+	const figure = $derived(selection.exercises.filter(({ zone }) => zone === null));
+	const reinforcement = $derived(selection.exercises.filter(({ zone }) => zone !== null));
+	const hasExercises = $derived(selection.exercises.length > 0);
+	const isEmpty = $derived(!hasExercises && selection.stretches.length === 0);
 	const minutesId = $props.id();
 </script>
 
@@ -51,6 +49,58 @@
 			</p>
 		{/if}
 	</li>
+{/snippet}
+
+{#snippet block(title: string, minutes: number, content: Snippet)}
+	<section class="flex flex-col gap-3">
+		<div class="flex items-baseline justify-between gap-3">
+			<h2 class="font-semibold">{title}</h2>
+			<p class="shrink-0 text-sm text-ink-2 tabular-nums">{minutes}&nbsp;min</p>
+		</div>
+		{@render content()}
+	</section>
+{/snippet}
+
+<!-- Avant et après les exercices : une ligne chacun, dans un seul panneau. -->
+{#snippet lines(items: { name: string; detail: string }[])}
+	<ul class="flex flex-col gap-2 rounded-2xl bg-surface p-4">
+		{#each items as { name, detail } (name)}
+			<li class="flex flex-wrap items-baseline justify-between gap-x-3">
+				<span>{name}</span>
+				<span class="shrink-0 text-sm text-ink-2 tabular-nums">{detail}</span>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet warmUpContent()}
+	{@render lines(
+		selection.warmUp.map(({ name, seconds }) => ({ name, detail: restText(seconds) }))
+	)}
+{/snippet}
+{#snippet figureContent()}
+	<ul class="flex flex-col gap-3">
+		{#each figure as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
+	</ul>
+	{#if selection.balance}
+		<p class="text-sm text-ink-2">
+			Après tes séries, continue en essais libres et courts, sans les noter. Arrête quand la forme
+			se dégrade.
+		</p>
+	{/if}
+{/snippet}
+{#snippet reinforcementContent()}
+	<ul class="flex flex-col gap-3">
+		{#each reinforcement as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
+	</ul>
+{/snippet}
+{#snippet stretchContent()}
+	{@render lines(
+		selection.stretches.map((chosen) => ({
+			name: chosen.stretch.name,
+			detail: stretchSummary(chosen)
+		}))
+	)}
 {/snippet}
 
 <PageHeader title="Session" back={{ href: resolve('/(app)'), label: 'Accueil' }} />
@@ -82,30 +132,29 @@
 			oninput={(event) => runner.setMinutes(event.currentTarget.valueAsNumber)}
 		/>
 		{#if plan.lightReason}<p>{lightText(plan.lightReason, selection)}</p>{/if}
-		{#if selection.exercises.length > 0}
-			<p class="font-medium tabular-nums">{durationText(plan, selection)}</p>
-			{#if around}<p class="text-sm text-ink-2 tabular-nums">{around}</p>{/if}
-		{:else}
+		{#if isEmpty}
 			<p>Rien de plus à faire à cette durée.</p>
+		{:else}
+			<p class="font-medium tabular-nums">{durationText(plan, selection)}</p>
 		{/if}
 	</div>
 
-	{#each blocks as { title, exercises } (title)}
-		{#if exercises.length > 0}
-			<section class="flex flex-col gap-3">
-				<h2 class="font-semibold">{title}</h2>
-				<ul class="flex flex-col gap-3">
-					{#each exercises as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
-				</ul>
-				{#if title === FIGURE && selection.balance}
-					<p class="text-sm text-ink-2">
-						Compte {selection.balance}&nbsp;min en tout&nbsp;: après tes séries, continue en essais
-						libres et courts, sans les noter. Arrête quand la forme se dégrade.
-					</p>
-				{/if}
-			</section>
-		{/if}
-	{/each}
+	{#if hasExercises && selection.warmUp.length > 0}
+		{@render block(BLOCKS.warmUp, selection.times.warmUp, warmUpContent)}
+	{/if}
+	{#if figure.length > 0}
+		{@render block(BLOCKS.figure, selection.times.figure, figureContent)}
+	{/if}
+	{#if reinforcement.length > 0}
+		{@render block(
+			zonesText(selection) ?? BLOCKS.reinforcement,
+			selection.times.reinforcement,
+			reinforcementContent
+		)}
+	{/if}
+	{#if selection.stretches.length > 0}
+		{@render block(BLOCKS.stretches, selection.times.stretches, stretchContent)}
+	{/if}
 	<TooHard steps={plan.tooHard} />
 </div>
 
@@ -115,7 +164,7 @@
 		size="lg"
 		block
 		loading={runner.starting}
-		disabled={selection.exercises.length === 0}
+		disabled={isEmpty}
 		onclick={() => runner.start()}
 	>
 		{isStarted(plan) ? 'Continuer' : 'Commencer'}

@@ -80,8 +80,20 @@ export const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + s
 /** Le curseur de durée, sur l'écran de départ d'une session. */
 export const duration = (page: Page) => page.getByRole('slider', { name: 'Durée' });
 
-/** Commence une session de 40 min, donc normale, même si 20 min sont proposées pour récupérer. */
+/**
+ * Commence une session de 40 min, donc normale, même si 20 min sont proposées pour récupérer, et
+ * passe l'échauffement.
+ */
 export async function startNormal(page: Page) {
 	await duration(page).fill('40');
 	await button(page, 'Commencer').click();
+	await skipWarmUp(page);
+}
+
+/** Dans une session : passe l'échauffement, affiché. */
+export async function skipWarmUp(page: Page) {
+	const skip = button(page, 'Passer l’échauffement');
+	await expect(skip).toBeVisible();
+	await settle(page);
+	await skip.click();
 }

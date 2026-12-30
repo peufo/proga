@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { ChoiceStore } from './choices.js';
+import { stretch, warmUp } from './fixtures.js';
 import { DraftStore, pendingDraft, type DraftStorage } from './draft.js';
 import { READ_TIMEOUT_MS } from './in-time.js';
 import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
@@ -51,6 +52,8 @@ function planOf(exercises: PlannedExercise[], today = TODAY): SessionPlan {
 		goal: 'open',
 		lightReason: null,
 		queue: exercises,
+		warmUp: { normal: [], short: [] },
+		stretches: [],
 		tooHard: [],
 		done: [],
 		passed: []
@@ -701,11 +704,201 @@ describe('a tab that is behind', () => {
 	});
 });
 
+describe('warm-up', () => {
+	const [jacks, swing] = warmUp.normal;
+	if (!jacks || !swing) throw new Error('The warm-up is empty');
+	const warm = (): SessionPlan => ({ ...planOf([planned()]), warmUp });
+	const moveOf = (runner: SessionRunner) => runner.warmUpMove?.move.name;
+
+	it('chains its movements without a touch, then waits before the first exercise', async () => {
+		const { runner, signal, save } = await openPage(warm());
+		await runner.start();
+		expect(moveOf(runner)).toBe(jacks.name);
+		pass(runner, SETUP_MS + jacks.seconds * 1000);
+		expect(signal).toHaveBeenCalledTimes(1);
+		expect(moveOf(runner)).toBe(swing.name);
+
+		// Le changement de côté, à mi-temps, une seule fois.
+		pass(runner, SETUP_MS + swing.seconds * 500);
+		pass(runner, 200);
+		expect(signal).toHaveBeenCalledTimes(2);
+		pass(runner, swing.seconds * 500);
+		expect(signal).toHaveBeenCalledTimes(3);
+		await vi.waitFor(() => expect(runner.draft?.phase).toBe('ready'));
+		expect(runner).toMatchObject({ warmUp: null, work: null });
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	it('starts the next movement on coming back to a hidden page, without a late signal', async () => {
+		const { runner, signal } = await openPage(warm());
+		await runner.start();
+		pass(runner, 60 * 60_000);
+		expect(signal).not.toHaveBeenCalled();
+		expect(moveOf(runner)).toBe(swing.name);
+		expect(runner.warmUp?.time?.startsAt).toBe(Date.now() + SETUP_MS);
+	});
+
+	it('is skipped one movement at a time, or as a whole', async () => {
+		const { runner } = await openPage(warm());
+		await runner.start();
+		await runner.nextMove();
+		expect(moveOf(runner)).toBe(swing.name);
+		await runner.nextMove();
+		expect(runner.draft?.exercise.name).toBe('Tenue');
+
+		const { runner: other } = await openPage(warm());
+		await other.start();
+		await other.skipWarmUp();
+		expect(other.draft?.exercise.name).toBe('Tenue');
+	});
+
+	it('goes on at the same movement after a reload, once touched', async () => {
+		const { runner, storage } = await openPage(warm());
+		await runner.start();
+		await runner.nextMove();
+
+		const { runner: again } = await openPage({ ...warm(), sessionId: 'other' }, storage);
+		expect(moveOf(again)).toBe(swing.name);
+		expect(again.warmUp?.time).toBeNull();
+		pass(again, 60_000);
+		expect(again.warmUp?.time).toBeNull();
+		again.resumeWarmUp();
+		expect(again.warmUp?.time?.startsAt).toBe(Date.now() + SETUP_MS);
+	});
+
+	it('is not done again after a reload before the first set, nor once started', async () => {
+		const { runner, storage } = await openPage(warm());
+		await runner.start();
+		await runner.skipWarmUp();
+		await runner.stop();
+
+		const { runner: again } = await openPage({ ...warm(), sessionId: 'other' }, storage);
+		expect(again.screen).toBe('start');
+		await again.start();
+		expect(again).toMatchObject({ warmUp: null, draft: { phase: 'ready' } });
+	});
+
+	it('goes back to the start when left, and on at the same movement', async () => {
+		const { runner } = await openPage(warm());
+		await runner.start();
+		await runner.nextMove();
+		runner.leaveWarmUp();
+		expect(runner.screen).toBe('start');
+		await runner.start();
+		expect(moveOf(runner)).toBe(swing.name);
+	});
+
+	it('is not cut by a reading when coming back to the page', async () => {
+		const { runner, reload } = await openPage(warm());
+		await runner.start();
+		await runner.wake();
+		expect(reload).not.toHaveBeenCalled();
+	});
+
+	it('comes back with the next session', async () => {
+		const { runner, reload } = await openPage(warm());
+		await runner.start();
+		await runner.skipWarmUp();
+		await holdAll(runner);
+		await runner.next();
+		reload.mockResolvedValue({ ...warm(), sessionId: 'other' });
+		await runner.startNew();
+		await runner.start();
+		expect(moveOf(runner)).toBe(jacks.name);
+	});
+});
+
+describe('stretches', () => {
+	const done = [{ name: 'Tenue', measure: 'seconds' as const, sets: [12] }];
+	/** Un exercice, puis un étirement de trois tenues en 40 min. */
+	const plan = (isDone = false): SessionPlan => ({
+		...planOf([planned({ done: true })]),
+		done,
+		stretches: [{ ...stretch, done: isDone }]
+	});
+	const bothSides = (runner: SessionRunner) => {
+		hold(runner, 30);
+		hold(runner, 30);
+	};
+
+	it('follow the last exercise', async () => {
+		const { runner } = await openPage(planOf([planned()]), memory(), plan());
+		await runner.start();
+		await holdAll(runner);
+		await runner.next();
+		expect(runner.draft).toMatchObject({ kind: 'stretch', count: 3, phase: 'ready' });
+		expect(runner.ended).toBe(false);
+	});
+
+	it('are held side by side, then noted without target or question', async () => {
+		const { runner, save } = await openPage(plan(), memory(), plan(true));
+		await runner.start();
+		bothSides(runner);
+		expect(runner.draft).toMatchObject({ phase: 'ready', sets: [30], restEndsAt: null });
+		bothSides(runner);
+		expect(save).not.toHaveBeenCalled();
+		bothSides(runner);
+		await vi.waitFor(() => expect(runner.screen).toBe('end'));
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(save.mock.lastCall?.[0]).toEqual({
+			id: stretch.ids.sets,
+			exerciseId: 'lunge',
+			sessionId: `session-${TODAY}`,
+			date: TODAY,
+			sets: [30, 30, 30],
+			session: null
+		});
+	});
+
+	it('note the time held when dropped', async () => {
+		const { runner } = await openPage(plan());
+		await runner.start();
+		hold(runner, 30);
+		runner.go();
+		pass(runner, SETUP_MS + 18_000);
+		runner.release();
+		expect(runner.draft?.sets).toEqual([18]);
+	});
+
+	it('note what is done when stopped', async () => {
+		const { runner, save } = await openPage(plan());
+		await runner.start();
+		bothSides(runner);
+		expect(runner.stopsExercise).toBe(true);
+		await runner.stop();
+		expect(save.mock.lastCall?.[0]).toMatchObject({ sets: [30], session: null });
+		expect(runner.ended).toBe(true);
+	});
+
+	it('are sent again after a cut, then the session ends', async () => {
+		const { runner, save } = await openPage(plan(), memory(), plan(true));
+		await runner.start();
+		save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		for (let set = 0; set < 3; set++) bothSides(runner);
+		await vi.waitFor(() => expect(runner.problem).toBe('offline'));
+		expect(runner.draft?.sets).toEqual([30, 30, 30]);
+		await runner.retry();
+		expect(runner).toMatchObject({ problem: null, screen: 'end' });
+	});
+
+	it('go on after a reload that came before the answer', async () => {
+		const storage = memory();
+		const { runner, save } = await openPage(plan(), storage);
+		await runner.start();
+		save.mockImplementation(() => new Promise(() => {}));
+		for (let set = 0; set < 3; set++) bothSides(runner);
+
+		const { runner: again, save: saveAgain } = await openPage(plan(), storage, plan(true));
+		expect(saveAgain).toHaveBeenCalledTimes(1);
+		expect(again.screen).toBe('end');
+	});
+});
+
 describe('the time chosen', () => {
 	const three = () => [
 		planned(),
-		planned({ exerciseId: 'crunch', zone: 'abs', seconds: { normal: 900, light: 900 } }),
-		planned({ exerciseId: 'kick', zone: 'hips', seconds: { normal: 900, light: 900 } })
+		planned({ exerciseId: 'crunch', zone: 'abs', seconds: { normal: 1200, light: 1200 } }),
+		planned({ exerciseId: 'kick', zone: 'hips', seconds: { normal: 1200, light: 1200 } })
 	];
 
 	it('changes what is left to do, at once and after a reload', async () => {
