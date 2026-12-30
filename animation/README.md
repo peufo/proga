@@ -11,6 +11,10 @@ movements/             les outils des mouvements ; les fichiers sont dans ../exe
   export.py            écrit ces fichiers, et refuse un mouvement impossible
   check.py             contrôle anatomique
   skeleton.json        os au repos, lu par check.py (écrit par skeleton.py)
+avatars/               ce qui passe dans l'app : un GLB léger et une vignette par avatar
+  stickman.py          le bonhomme bâton, avatar par défaut
+  glb.py, compact.py   export commun : une pièce par os, sur le squelette commun
+  thumbnail.py         la vignette du choix dans les réglages
 mannequins/            six avatars en pièces rigides : classic, modern, robot, hero, ninja, toy
 styles/                planche des neuf premiers styles, et ses scripts (t_body.py sert aux mannequins)
 ```
@@ -30,6 +34,13 @@ python3 movements/check.py --self-test
 
 # Les images d'un mannequin
 blender -b avatar.blend -P mannequins/mannequins.py -- classic mannequins t,pushup,lsit,handstand
+
+# Les avatars de l'app (20 000 à 30 000 triangles par mannequin), puis une vignette
+APP=../apps/web/src/lib/components/animation/avatars
+blender -b avatar.blend -P avatars/stickman.py -- $APP/stickman.glb
+blender -b avatar.blend -P mannequins/mannequins.py -- classic $APP/classic.glb      # de même robot, ninja et hero
+blender -b --factory-startup -P avatars/compact.py -- avatar.glb $APP/anatomical.glb
+blender -b --factory-startup -P avatars/thumbnail.py -- $APP/classic.glb $APP/classic.webp
 ```
 
 Un nouveau mouvement déclare ses appuis au sol dans `SUPPORTS` (`movements/check.py`), sinon il est refusé. Tous les avatars gardent les mêmes proportions : c'est ce qui permet à un mouvement de servir à tous.
@@ -46,16 +57,18 @@ Un fichier de mouvement contient la position du bassin et la rotation des os (12
 blender -b --factory-startup -P avatar.py -- <ecorche.glb> avatar.blend
 ```
 
-L'app a sa propre copie de l'avatar et de sa licence, car l'image de production ne contient pas `animation/`. Après un changement, depuis la racine :
+L'app a ses propres fichiers d'avatars et sa copie de la licence, car l'image de production ne contient pas `animation/`. Après un changement, relancer les exports ci-dessus ; pour la licence, depuis la racine :
 
 ```sh
-cp animation/avatar.glb animation/LICENSE.md apps/web/src/lib/components/animation/
+cp animation/LICENSE.md apps/web/src/lib/components/animation/
 ```
 
-Licence et crédits : [LICENSE.md](LICENSE.md). Ils accompagnent toujours les avatars, et les réglages de l'app les reprennent.
+Un avatar de plus s'ajoute à `AVATARS` (`apps/web/src/lib/server/domain/settings/avatars.ts`) ; les types signalent les autres endroits à compléter.
+
+Licence et crédits : [LICENSE.md](LICENSE.md). Ils accompagnent toujours les avatars, et la page Crédits de l'app, ouverte depuis les réglages, les reprend.
 
 ## Reste à faire
 
-- Alléger les mannequins (0,8 à 1,2 million de triangles) et les exporter en GLB.
+- Tirer du bonhomme bâton des vignettes 2D pour la liste des exercices (idée, pas encore décidée).
 - Sourcer les limites de `check.py`, provisoires.
 - Affiner l'épaule levée du corps anatomique.

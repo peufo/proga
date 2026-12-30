@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, signIn } from './helpers';
+import { open, reseed, signIn } from './helpers';
 
-// Animations des exercices : lecture, mouvement réduit, chargement à la demande, crédits.
+// Animations des exercices : lecture, mouvement réduit, chargement à la demande, choix de l'avatar, crédits.
 
 const ANIMATED = { 'l-sit': 'L-sit', 'push-up': 'Pompe', handstand: 'Handstand' };
 
@@ -92,9 +92,47 @@ test('loads the player only where it is used', async ({ page }) => {
 	expect(receivedAvatar()).toBe(true);
 });
 
-test('credits the authors of the avatar in the settings', async ({ page }) => {
+test.describe('avatar choice', () => {
+	test.beforeEach(reseed);
+	test.afterAll(reseed);
+
+	const avatar = (page: Page, name: string) => page.getByRole('radio', { name });
+
+	test('plays the movements with the avatar chosen in the settings', async ({ page }) => {
+		await signIn(page);
+		await open(page, '/settings');
+		await expect(avatar(page, 'Bonhomme')).toBeChecked();
+
+		// Deux choix de suite : le dernier l'emporte, même pendant l'envoi du premier.
+		await page.getByText('Ninja', { exact: true }).click();
+		await page.getByText('Robot', { exact: true }).click();
+		await page.waitForLoadState('networkidle');
+		await page.reload();
+		await expect(avatar(page, 'Robot')).toBeChecked();
+
+		const model = page.waitForRequest(/\.glb$/);
+		await open(page, '/exercises/l-sit');
+		expect((await model).url()).toContain('robot');
+		await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+	});
+
+	test('goes back to the saved avatar when the choice is not saved', async ({ page }) => {
+		await signIn(page);
+		await open(page, '/settings');
+		await page.route('**/remote/**', (route) => route.abort());
+
+		await page.getByText('Ninja', { exact: true }).click();
+
+		await expect(page.getByText('Avatar pas enregistré')).toBeVisible();
+		await expect(avatar(page, 'Bonhomme')).toBeChecked();
+	});
+});
+
+test('credits the authors of the avatar, from the settings', async ({ page }) => {
 	await signIn(page);
 	await open(page, '/settings');
+	await expect(page.getByText('Animations dérivées d’Écorché, CC BY-SA 4.0')).toBeVisible();
+	await page.getByRole('link', { name: 'Détails' }).click();
 
 	await expect(page.getByText('The Database Center for Life Science')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(

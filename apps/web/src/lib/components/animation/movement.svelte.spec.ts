@@ -4,25 +4,27 @@ import handstand from '../../../../../../exercises/handstand/movement.json';
 import lsit from '../../../../../../exercises/l-sit/movement.json';
 import pushup from '../../../../../../exercises/push-up/movement.json';
 import { findBone, toClip } from './movement.js';
+import { AVATARS, type Avatar } from '#lib/server/domain/settings/avatars.js';
 import { fetchAvatar } from './files.js';
 import { readAvatar } from './player.js';
 
-const loadAvatar = async () => readAvatar(await fetchAvatar());
+const loadAvatar = async (avatar: Avatar) => readAvatar(await fetchAvatar(avatar));
 
-// Sur l'avatar réel : un axe, un ordre de quaternion ou un os au repos mal lu décolle les
+// Sur les avatars réels : un axe, un ordre de quaternion ou un os au repos mal lu décolle les
 // appuis du sol ou les fait glisser. Hauteurs du poignet et des orteils, paume ou pied posés.
 const HANDS = ['hand.L', 'hand.R'];
-const cases = [
+const movements = [
 	{ movement: lsit, supports: HANDS, height: 0.223 },
 	{ movement: pushup, supports: [...HANDS, 'toes.L', 'toes.R'], height: 0.023 },
 	{ movement: handstand, supports: HANDS, height: 0.023 }
 ];
+const cases = AVATARS.flatMap((name) => movements.map((movement) => ({ name, ...movement })));
 
 describe('toClip', () => {
 	it.each(cases)(
-		'keeps the supports of $movement.name in place',
-		async ({ movement, supports, height }) => {
-			const avatar = await loadAvatar();
+		'keeps the supports of $movement.name in place on the $name avatar',
+		async ({ name, movement, supports, height }) => {
+			const avatar = await loadAvatar(name);
 			const clip = toClip(movement, avatar);
 			const mixer = new AnimationMixer(avatar);
 			mixer.clipAction(clip).play();
@@ -44,7 +46,7 @@ describe('toClip', () => {
 	);
 
 	it('ends on its first image, so that the loop is seamless', async () => {
-		const clip = toClip(pushup, await loadAvatar());
+		const clip = toClip(pushup, await loadAvatar('stickman'));
 
 		expect(clip.duration).toBe(pushup.rotations.length / pushup.fps);
 		for (const { times, values } of clip.tracks) {
@@ -55,7 +57,7 @@ describe('toClip', () => {
 	});
 
 	it('refuses a movement made for another skeleton', async () => {
-		const avatar = await loadAvatar();
+		const avatar = await loadAvatar('stickman');
 
 		expect(() => toClip({ ...pushup, bones: ['tail'] }, avatar)).toThrow('tail');
 	});

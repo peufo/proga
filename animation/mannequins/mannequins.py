@@ -1,5 +1,6 @@
 """Mannequins articulés : un corps en pièces rigides, une par os, posé avec les fichiers de mouvement.
 blender -b ../avatar.blend -P mannequins.py -- <variante> <dossier images> [t,pushup,lsit,handstand]
+blender -b ../avatar.blend -P mannequins.py -- <variante> <sortie.glb>      (allégé, pour l'app)
 Repère de modelage : corps en T, x vers sa gauche, -y vers l'avant, z vers le haut. Mètres."""
 import bpy, sys, os, json, math, glob, tempfile
 import numpy as np, openvdb as vdb
@@ -95,6 +96,7 @@ def add(bone, s, m, h=.003, soft=2):
         if soft: w = o.modifiers.new('s', 'SMOOTH'); w.iterations = soft; w.factor = .5
 
 # --- Matières ---
+GRAIN = {}
 hexc = lambda h: tuple(((int(h[i:i+2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (0, 2, 4))
 def mat(name, rgb, rough=.45, **kw):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -105,6 +107,7 @@ def glow(name, rgb, e=1.6):
     return mat(name, rgb, .4, Emission_Color=(*hexc(rgb), 1), Emission_Strength=e)
 def wood(name, light, dark, axis='z', rough=.42, scale=1, coat=.3):
     """Veinage étiré le long de la pièce."""
+    GRAIN[name] = light, dark, axis
     m = mat(name, light, rough, Coat_Weight=coat, Coat_Roughness=.25); nt = m.node_tree; n, l = nt.nodes.new, nt.links.new; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED')
     c, mp, no, r = n('ShaderNodeTexCoord'), n('ShaderNodeMapping'), n('ShaderNodeTexNoise'), n('ShaderNodeValToRGB')
     mp.inputs['Scale'].default_value = {'z': (34, 34, 2.2), 'x': (2.2, 34, 34), 'y': (34, 2.2, 34)}[axis]; no.inputs['Scale'].default_value = scale; no.inputs['Detail'].default_value = 3; no.inputs['Distortion'].default_value = .6
@@ -238,6 +241,27 @@ def cape(kind, W):
     else: w = np.array([T @ V(q) for q in c])
     i = np.arange(nu * nv).reshape(nv, nu); f = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     o = obj('cape', w, f, CAPE); m = o.modifiers.new('e', 'SOLIDIFY'); m.thickness = .006; m.offset = 0; m = o.modifiers.new('d', 'SUBSURF'); m.levels = m.render_levels = 1
+
+# --- Export pour l'app : les pièces reviennent au repos et s'allègent ---
+if OUT.endswith('.glb'):
+    sys.path.insert(0, os.path.join(ROOT, 'avatars')); import glb
+    FINE = {'head': 24000, 'hand': 22000, 'toes': 14000, 'foot': 14000}; LIGHT = {}
+    def light(m):
+        g = GRAIN.get(m.name); k = g[:2] if g else m.name
+        if k not in LIGHT:
+            b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs
+            LIGHT[k] = glb.wood(m.name, *k, b['Roughness'].default_value) if g else glb.material(m.name, b['Base Color'].default_value[:3], max(.4, b['Roughness'].default_value), .6 if b['Emission Strength'].default_value > 0 and max(b['Emission Color'].default_value[:3]) > 0 and 'cyan' in m.name else 0)
+        return LIGHT[k]
+    for b, o in PIECES:
+        m = o.data.materials[0]; area = sum(p.area for p in o.data.polygons); glb.lighten(o, FINE.get(b.split('.')[0], 7000) if area > .004 else 40000)
+        if m.name in GRAIN: glb.wrap(o.data, GRAIN[m.name][2])
+        o.data.materials.clear(); o.data.materials.append(light(m)); o.data.transform(arm.data.bones[b].matrix_local @ WT[b].inverted())
+    skin = [(o, b) for b, o in PIECES]
+    if CAPE:      # attachée aux épaules, elle suit ensuite la courbe du dos jusqu'au bassin
+        cape('back_only', WT); o = bpy.data.objects['cape']; glb.lighten(o, 14000); z = np.array([v.co.z for v in o.data.vertices])
+        up, low = np.clip((z - 1.06) / .20, 0, 1), np.clip((1.06 - z) / .16, 0, 1); o.data.materials.clear(); o.data.materials.append(light(CAPE))
+        o.data.transform(arm.data.bones['thorax'].matrix_local @ WT['thorax'].inverted()); skin.append((o, {'thorax': up, 'lumbar': 1 - up - low, 'pelvis': low}))
+    glb.export(skin, OUT); sys.stdout.flush(); os._exit(0)
 
 # --- Scène ---
 for o in list(bpy.data.objects):

@@ -26,9 +26,7 @@ export type Player = {
 	dispose(): void;
 };
 
-// Teintes neutres, lisibles sur le fond clair comme sur le fond sombre. Les couleurs du GLB
-// sont ignorées : elles y sont figées sur les muscles de la pompe.
-const BODY_COLOR = '#c2bcae';
+/** Teinte neutre, lisible sur le fond clair comme sur le fond sombre. */
 const BLOCK_COLOR = '#7d8288';
 
 /** Vue de trois quarts, légèrement plongeante. */
@@ -56,10 +54,8 @@ export async function createPlayer(
 	const mixer = new AnimationMixer(avatar);
 	mixer.clipAction(clip).play();
 
-	const body = new MeshStandardMaterial({ color: BODY_COLOR, roughness: 0.75 });
 	avatar.traverse((node) => {
 		if (!(node instanceof Mesh)) return;
-		node.material = body;
 		node.castShadow = true;
 		node.receiveShadow = true;
 		// La boîte du maillage est celle du repos : le corps en sort dès qu'il bouge.

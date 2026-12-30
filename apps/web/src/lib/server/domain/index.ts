@@ -11,3 +11,5 @@ export * from './progress/streak';
 export * from './session/dosage';
 export * from './session/plan';
 export * from './session/session.service';
+export * from './settings/avatars';
+export * from './settings/settings.service';

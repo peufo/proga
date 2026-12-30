@@ -8,4 +8,4 @@ Modifications : pièces regroupées, simplifiées et fondues en un seul corps li
 
 Les images de `styles/` suivent la même licence : corps ou zones musculaires tirés du même modèle.
 
-Les mannequins de `mannequins/` ont des formes originales, mais leur squelette et leurs mouvements viennent de l’avatar : par prudence, même licence.
+Les mannequins de `mannequins/` et le bonhomme bâton (`avatars/stickman.py`) ont des formes originales, mais leur squelette et leurs mouvements viennent de l’avatar : par prudence, même licence.

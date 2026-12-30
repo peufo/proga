@@ -4,7 +4,8 @@ import {
 	createAccountsService,
 	createProgressService,
 	createResultsService,
-	createSessionService
+	createSessionService,
+	createSettingsService
 } from '#lib/server/domain/index.js';
 import { homeView, type HomeView } from '#lib/server/web/home.js';
 
@@ -13,6 +14,7 @@ export const accounts = createAccountsService(db);
 export const results = createResultsService(db, catalog);
 export const progress = createProgressService(db, catalog);
 export const sessions = createSessionService(db, catalog);
+export const settings = createSettingsService(db);
 
 /** L'accueil, pour la page et sa relecture. */
 export async function readHome(ownerId: string, now = new Date()): Promise<HomeView> {

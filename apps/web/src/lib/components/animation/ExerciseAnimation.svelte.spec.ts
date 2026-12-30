@@ -6,12 +6,13 @@ import ExerciseAnimation from './ExerciseAnimation.svelte';
 
 const urlOf = (movement: unknown) => URL.createObjectURL(new Blob([JSON.stringify(movement)]));
 const label = 'Pompe';
+const avatar = 'stickman';
 
 describe('ExerciseAnimation', () => {
 	afterEach(() => void vi.restoreAllMocks());
 
 	it('plays on its own, then pauses and resumes', async () => {
-		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), label });
+		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), avatar, label });
 
 		await expect.element(page.getByRole('img', { name: 'Animation : Pompe' })).toBeVisible();
 		await page.getByRole('button', { name: 'Pause' }).click();
@@ -20,7 +21,7 @@ describe('ExerciseAnimation', () => {
 	});
 
 	it('stops drawing while it is scrolled out of the screen', async () => {
-		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), label });
+		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), avatar, label });
 		await expect.element(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 		const draw = vi.spyOn(WebGL2RenderingContext.prototype, 'drawElements');
 		const drawsIn = async (ms: number) => {
@@ -45,7 +46,7 @@ describe('ExerciseAnimation', () => {
 		['that is missing', () => '/missing/movement.json']
 	])('explains a movement %s', async (_, movementUrl) => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-		await render(ExerciseAnimation, { movementUrl: movementUrl(), label });
+		await render(ExerciseAnimation, { movementUrl: movementUrl(), avatar, label });
 
 		await expect.element(page.getByText('L’animation n’a pas pu s’afficher')).toBeVisible();
 		expect(logged).toHaveBeenCalledOnce();
@@ -54,7 +55,7 @@ describe('ExerciseAnimation', () => {
 	it('downloads nothing on a device without WebGL', async () => {
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 		const fetched = vi.spyOn(globalThis, 'fetch');
-		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), label });
+		await render(ExerciseAnimation, { movementUrl: urlOf(pushup), avatar, label });
 
 		await expect.element(page.getByText('Animation indisponible sur cet appareil.')).toBeVisible();
 		expect(fetched).not.toHaveBeenCalled();

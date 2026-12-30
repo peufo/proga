@@ -132,8 +132,9 @@ Hors de l'app, en créant son dossier avec Claude. L'app lit la banque et ne l'�
 Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec three.js (`apps/web/src/lib/components/animation/`), pas encore essayées sur un iPhone.
 
 - Un fichier d'avatar (GLB) et un petit fichier de mouvement par exercice, sur un squelette commun de 25 os, au lieu de vidéos. L'avatar, le décor et la vue deviennent des choix.
-- *Mesuré :* avatar allégé 521 Ko (16 000 triangles), mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
-- **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Premiers avatars : [six mannequins articulés](../../animation/mannequins/sheet.png), tous aux mêmes proportions pour que chaque mouvement serve à tous. Ils comptent 0,8 à 1,2 million de triangles : ils restent à alléger et à exporter en GLB.
+- *Mesuré :* avatars de 91 à 716 Ko, 91 pour celui par défaut ; mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
+- **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Six avatars, tous aux mêmes proportions pour que chaque mouvement serve à tous (choix du 2026-12-30) : un **bonhomme bâton, par défaut**, quatre des [six mannequins articulés](../../animation/mannequins/sheet.png) (Classique, Robot, Ninja et Super-héros) et le corps anatomique. Le choix se fait dans les réglages et suit le compte.
+- *Idée, pas encore décidée :* tirer du bonhomme bâton des vignettes 2D pour la liste des exercices.
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
 - **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
 
@@ -141,7 +142,7 @@ Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec
 
 La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des résultats, les acquis déclarés, la session dosée avec son minuteur de repos, la courbe et la suite de jours. Aucun jour n'est imposé.
 
-**Les animations y sont jouées**, avec un seul avatar (`animation/avatar.glb`, déjà allégé) et les mouvements déjà faits. Un exercice sans mouvement s'affiche sans. *Remis à plus tard :* le choix de l'avatar, qui attend des mannequins allégés.
+**Les animations y sont jouées**, avec l'avatar choisi et les mouvements déjà faits. Un exercice sans mouvement s'affiche sans.
 
 **Premier contenu : le L-sit** et le chemin qui y mène. Il est court, son animation existe déjà, et la planche groupée le demande. Le niveau actuel de Jonas n'est pas décidé ici : il déclarera ses acquis dans l'app.
 

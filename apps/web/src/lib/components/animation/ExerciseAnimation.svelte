@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
+	import type { Avatar } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import { fetchAvatar, fetchMovement } from './files.js';
@@ -10,22 +11,26 @@
 	type Props = {
 		/** Adresse du fichier de mouvement (`Exercise.movementUrl`). */
 		movementUrl: string;
+		/** Avatar choisi dans les réglages. */
+		avatar: Avatar;
 		/** Nom de l'exercice, lu à la place de l'image. */
 		label: string;
 	};
 
-	let { movementUrl, label }: Props = $props();
+	let { movementUrl, avatar, label }: Props = $props();
 
 	// Une prop change à chaque relecture de la page, même à valeur égale ; un `$derived`, non. Sans
 	// lui, le lecteur se remonterait sur un canvas dont le contexte graphique est déjà rendu.
 	const url = $derived(movementUrl);
+	const body = $derived(avatar);
+	const source = $derived(`${body} ${url}`);
 
 	let player = $state.raw<Player>();
 	/** Lecture demandée ; elle s'interrompt quand l'image sort de l'écran. */
 	let playing = $state(false);
 	let visible = $state(false);
-	let failure = $state.raw<{ url: string; reason: 'unsupported' | 'broken' }>();
-	const failed = $derived(failure?.url === url ? failure.reason : undefined);
+	let failure = $state.raw<{ source: string; reason: 'unsupported' | 'broken' }>();
+	const failed = $derived(failure?.source === source ? failure.reason : undefined);
 
 	/** Essai sur un canvas à part, rendu aussitôt : inutile de télécharger ce qu'on ne jouera pas. */
 	function hasWebGL(): boolean {
@@ -35,27 +40,28 @@
 	}
 
 	function mount(canvas: HTMLCanvasElement) {
-		const source = url;
+		const current = source;
+		const files = { movement: url, avatar: body };
 		if (!hasWebGL()) {
-			failure = { url: source, reason: 'unsupported' };
+			failure = { source: current, reason: 'unsupported' };
 			return;
 		}
 		let mounted = true;
 
 		async function load() {
 			try {
-				const [{ createPlayer }, movement, avatar] = await Promise.all([
+				const [{ createPlayer }, movement, avatarFile] = await Promise.all([
 					import('./player.js'),
-					fetchMovement(source),
-					fetchAvatar()
+					fetchMovement(files.movement),
+					fetchAvatar(files.avatar)
 				]);
 				if (!mounted) return;
-				const created = await createPlayer(canvas, movement, avatar);
+				const created = await createPlayer(canvas, movement, avatarFile);
 				if (mounted) player = created;
 				else created.dispose();
 			} catch (error) {
 				console.error(error);
-				if (mounted) failure = { url: source, reason: 'broken' };
+				if (mounted) failure = { source: current, reason: 'broken' };
 			}
 		}
 		void load();
@@ -98,7 +104,7 @@
 	</Notice>
 {:else}
 	<div class="relative overflow-hidden rounded-2xl bg-surface">
-		{#key url}
+		{#key source}
 			<div role="img" aria-label="Animation : {label}">
 				<canvas class="block aspect-square w-full" {@attach mount}></canvas>
 			</div>

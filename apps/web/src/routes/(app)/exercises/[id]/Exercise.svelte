@@ -171,7 +171,11 @@
 		</PageHeader>
 
 		{#if exercise.movementUrl}
-			<ExerciseAnimation movementUrl={exercise.movementUrl} label={exercise.name} />
+			<ExerciseAnimation
+				movementUrl={exercise.movementUrl}
+				avatar={data.avatar}
+				label={exercise.name}
+			/>
 		{/if}
 
 		{#if exercise.retired}
