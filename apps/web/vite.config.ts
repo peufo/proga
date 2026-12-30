@@ -17,6 +17,8 @@ function appServers(mode: string) {
 		server: {
 			port: ports.dev,
 			strictPort: true,
+			// Nom du Mac sur le réseau local, pour ouvrir l'app depuis un téléphone.
+			allowedHosts: ['mac-de-jo.local'],
 			// Les mouvements de la banque sont servis tels quels, hors du dossier de l'app.
 			fs: { allow: ['../../exercises'] }
 		},
