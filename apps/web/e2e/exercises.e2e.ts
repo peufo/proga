@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
+import { button, holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
 
 // La banque et les fiches au téléphone, sur la seed : sept résultats de pompes, notés hors session.
 
@@ -9,7 +9,6 @@ test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.beforeEach(reseed);
 test.afterAll(reseed);
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const sheet = (page: Page) => page.getByRole('dialog');
 const field = (page: Page, name: string) => sheet(page).getByLabel(name, { exact: true });
 const save = (page: Page) => sheet(page).getByRole('button', { name: 'Enregistrer' });
@@ -492,6 +491,34 @@ test('reads the results again after a refused way back', async ({ page }) => {
 	release();
 	await expect(button(page, 'Tout afficher (8)')).toBeVisible();
 });
+
+for (const place of ['its sheet', 'the home']) {
+	test(`updates ${place}, opened while the entry was being sent`, async ({ page }) => {
+		answerQuestions(page, () => true);
+		await openExercise(page, 'tuck-l-sit');
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await page.route(/saveResult/, async (route) => {
+			await held;
+			await route.continue();
+		});
+		await correctFirst(page, '19');
+		await tapOutside(page);
+		if (place === 'its sheet') {
+			await exercisesTab(page).click();
+			await page.getByRole('link', { name: 'L-sit groupé' }).click();
+			await expect(rows(page).first()).toContainText(/11\ss/);
+			release();
+			await expect(rows(page).first()).toContainText(/19\ss/);
+		} else {
+			await page.getByRole('navigation').getByRole('link', { name: 'Accueil' }).click();
+			await expect(page.getByText(/^11 sur 20\ss$/)).toBeVisible();
+			await page.waitForLoadState('networkidle');
+			release();
+			await expect(page.getByText(/^19 sur 20\ss$/)).toBeVisible();
+		}
+	});
+}
 
 test('asks about a deletion only while it is being sent', async ({ page }) => {
 	const asked = answerQuestions(page);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { beforeNavigate, invalidate, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -70,6 +71,9 @@
 		if (opened === entry) open = false;
 	}
 
+	let left = false;
+	onDestroy(() => (left = true));
+
 	/** Vrai si les résultats affichés ne sont peut-être plus ceux du serveur. */
 	let stale = false;
 
@@ -112,8 +116,10 @@
 				current = form.result ?? current;
 				dropDraft(entry);
 				forget(entry);
+				// Fiche quittée pendant l'envoi : la page affichée a pu être lue avant l'enregistrement.
+				if (left) void reread();
 				// Rien à relire, mais les pages préchargées et une relecture en cours datent d'avant.
-				void invalidate(() => false);
+				else void invalidate(() => false);
 			} else if (!open || opened !== entry) {
 				// Ouverte, la feuille montre déjà les erreurs de ses champs.
 				const message = form.fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';

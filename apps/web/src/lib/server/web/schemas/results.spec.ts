@@ -116,6 +116,16 @@ describe('exerciseResultSchema', () => {
 		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
 		expect(refused({ session: { feedback: 'easy' } })).toHaveLength(1);
 		expect(refused({ session: { target: 8 } })).toHaveLength(1);
-		expect(removedResultSchema.safeParse({ id: '1', exerciseId: 'push-up' }).success).toBe(false);
+	});
+});
+
+describe('removedResultSchema', () => {
+	it('refuses a tampered id or exercise', () => {
+		const removed = { id: '019b6a7e-1111-7111-8111-111111111111', exerciseId: 'push-up' };
+		const refused = (changes: Record<string, unknown>) =>
+			Object.keys(fieldErrors(removedResultSchema, { ...removed, ...changes }));
+		expect(refused({})).toEqual([]);
+		expect(refused({ id: '1' })).toEqual(['id']);
+		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
 	});
 });
