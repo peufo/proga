@@ -1,9 +1,21 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { open, signIn } from './helpers';
 
 // Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux jours normaux.
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+
+/** Remet la seed : chaque test part du même état, et les autres specs aussi. */
+function reseed() {
+	execFileSync('bun', ['scripts/e2e.ts', 'seed'], {
+		cwd: new URL('..', import.meta.url),
+		stdio: 'inherit'
+	});
+}
+
+test.beforeEach(reseed);
+test.afterAll(reseed);
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
@@ -19,7 +31,7 @@ test('reads the session again before starting on a page left open overnight', as
 	await page.clock.install();
 	await open(page, '/session');
 	await expect(heading(page, 'Session du jour')).toBeVisible();
-	const start = page.getByRole('button', { name: /^(Commencer|Continuer|Session normale)$/ });
+	const start = button(page, 'Session normale');
 
 	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
 	await context.setOffline(true);
