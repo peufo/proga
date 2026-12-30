@@ -32,6 +32,11 @@
 
 <div class="flex flex-1 flex-col gap-6 pt-5">
 	{#if runner.message}<Notice icon="check">{runner.message}</Notice>{/if}
+	{#if runner.outdated}
+		<Notice tone="warn" title="Session du jour pas à jour">
+			Pas de réseau, ou le serveur ne répond pas. Réessaie pour connaître la session d’aujourd’hui.
+		</Notice>
+	{/if}
 	{#if proposed && reason}<p>{lightReasonText[reason]}</p>{/if}
 
 	<ul class="flex flex-col gap-3">
@@ -55,14 +60,32 @@
 
 <ActionBar>
 	{#if proposed}
-		<Button variant="primary" size="lg" block onclick={() => runner.start(true)}>
+		<Button
+			variant="primary"
+			size="lg"
+			block
+			loading={runner.starting}
+			onclick={() => runner.start(true)}
+		>
 			Commencer en léger
 		</Button>
-		<Button variant="ghost" size="lg" block onclick={() => runner.start(false)}>
+		<Button
+			variant="ghost"
+			size="lg"
+			block
+			loading={runner.starting}
+			onclick={() => runner.start(false)}
+		>
 			Session normale
 		</Button>
 	{:else}
-		<Button variant="primary" size="lg" block onclick={() => runner.start(light)}>
+		<Button
+			variant="primary"
+			size="lg"
+			block
+			loading={runner.starting}
+			onclick={() => runner.start(light)}
+		>
 			{plan.done.length > 0 ? 'Continuer' : 'Commencer'}
 		</Button>
 	{/if}

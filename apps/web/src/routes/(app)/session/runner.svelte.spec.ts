@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { DraftStore, type DraftStorage } from './draft.js';
@@ -68,6 +69,15 @@ async function openPage(plan: SessionPlan, storage = memory(), after = planOf([]
 	const runner = new SessionRunner({ plan, store, save, reload, signal });
 	await runner.open();
 	return { runner, save, reload, signal, storage };
+}
+
+/** Ce que SvelteKit lève quand le serveur répond par une erreur. */
+function httpError(status: number): unknown {
+	try {
+		error(status, 'Refusé');
+	} catch (thrown) {
+		return thrown;
+	}
 }
 
 /** Avance l'horloge, avec un seul passage à la fin : la page a pu être cachée entre-temps. */
@@ -388,6 +398,28 @@ describe('draft', () => {
 		expect(reopened.message).toBe('Tes 2 séries du 29 décembre 2026 (Tenue) sont notées.');
 	});
 
+	it.each([
+		['a trial', { normal: trial }, 20],
+		['a first set', { normal: situate, objective: null, next: null }, 25]
+	])('of another day waits for its confirmation: %s', async (_, changes, seconds) => {
+		const { runner, storage } = await openPage(planOf([planned(changes)]));
+		runner.start(false);
+		runner.go();
+		pass(runner, SETUP_MS + seconds * 1000);
+		runner.release();
+		vi.setSystemTime(new Date('2026-12-30T08:00:00Z'));
+
+		const next = planOf([planned()], '2026-12-30');
+		const { runner: reopened, save } = await openPage(next, storage, next);
+		expect(save).not.toHaveBeenCalled();
+		expect(reopened).toMatchObject({ closing: false, draft: { phase: 'check' } });
+
+		reopened.setValue(0, 14);
+		await reopened.next();
+		expect(save.mock.lastCall?.[0]).toMatchObject({ date: TODAY, sets: [14] });
+		expect(reopened).toMatchObject({ draft: null, ended: false });
+	});
+
 	it('of another day keeps its feedback when the exercise was over', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
 		save.mockRejectedValue(new TypeError('Failed to fetch'));
@@ -464,6 +496,88 @@ it('stops waiting for yesterday’s draft when another tab has sent it', async (
 	expect(late).toMatchObject({ draft: null, closing: false });
 });
 
+describe('a tab that is behind', () => {
+	/** Deux onglets ouverts sur le même brouillon, `sets` séries faites. */
+	async function twoTabs(sets: number) {
+		const exercise = planned();
+		const { runner: ahead, storage, save: saveAhead } = await openPage(planOf([exercise]));
+		saveAhead.mockRejectedValue(new TypeError('Failed to fetch'));
+		ahead.start(false);
+		for (let set = 0; set < sets; set++) hold(ahead, 12);
+		await ahead.wake();
+		const { runner: late, save } = await openPage(planOf([exercise]), storage);
+		await vi.waitFor(() => expect(late.saving).toBe(false));
+		save.mockClear();
+		return { ahead, late, save, storage, exercise };
+	}
+
+	it('does not start over a draft', async () => {
+		const exercise = planned();
+		const { runner: late, storage } = await openPage(planOf([exercise]));
+		const { runner: ahead } = await openPage(planOf([exercise]), storage);
+		ahead.start(false);
+		hold(ahead, 12);
+		await late.start(true);
+		expect(late.draft).toMatchObject({ light: false, sets: [12] });
+	});
+
+	it('does not stop a session that went on elsewhere', async () => {
+		const { ahead, late, save } = await twoTabs(1);
+		hold(ahead, 12);
+		await late.stop();
+		expect(save).not.toHaveBeenCalled();
+		expect(late).toMatchObject({ ended: false, draft: { sets: [12, 12] } });
+	});
+
+	it('takes the other draft when coming back', async () => {
+		const { ahead, late } = await twoTabs(1);
+		hold(ahead, 12);
+		await late.wake();
+		expect(late.draft?.sets).toEqual([12, 12]);
+	});
+
+	it('does not go on without showing what was corrected elsewhere', async () => {
+		const { ahead, late, save } = await twoTabs(3);
+		late.chooseFeedback('easy');
+		ahead.adopt();
+		ahead.setValue(0, 10);
+		await late.next();
+		expect(save).not.toHaveBeenCalled();
+		expect(late).toMatchObject({ ended: false, draft: { sets: [10, 12, 12] } });
+	});
+
+	it('does not send again what was corrected elsewhere', async () => {
+		const { ahead, late, save } = await twoTabs(3);
+		save.mockRejectedValue(new TypeError('Failed to fetch'));
+		late.chooseFeedback('easy');
+		await late.next();
+		expect(late.problem).toBe('offline');
+		save.mockClear();
+		ahead.adopt();
+		ahead.setValue(0, 10);
+
+		await late.retry();
+		expect(save).not.toHaveBeenCalled();
+		expect(late).toMatchObject({ problem: null, draft: { sets: [10, 12, 12] } });
+	});
+});
+
+describe('two requests at once', () => {
+	it('send once, and only finish the last one asked', async () => {
+		const other = planned({ exerciseId: 'other' });
+		const { runner, save } = await openPage(planOf([planned()]), memory(), planOf([other]));
+		runner.start(false);
+		await holdAll(runner);
+		runner.chooseFeedback('easy');
+		save.mockClear();
+
+		await Promise.all([runner.next(), runner.stop()]);
+		expect(save).toHaveBeenCalledOnce();
+		// `next` seul aurait commencé l'autre exercice.
+		expect(runner).toMatchObject({ draft: null, ended: true });
+	});
+});
+
 describe('failures', () => {
 	it.each([
 		['no network', async () => Promise.reject(new TypeError('Failed to fetch')), 'offline'],
@@ -479,6 +593,18 @@ describe('failures', () => {
 		expect(runner).toMatchObject({ problem, ended: false });
 		expect(runner.draft?.sets).toEqual([12, 12, 12]);
 		expect(storage.getItem('proga.session.jonas')).not.toBe(null);
+	});
+
+	it('tell a request the server cannot read from a cut network', async () => {
+		const { runner, save } = await openPage(planOf([planned()]));
+		runner.start(false);
+		hold(runner, 12);
+		save.mockRejectedValue(httpError(500));
+		await runner.stop();
+		expect(runner.problem).toBe('offline');
+		save.mockRejectedValue(httpError(400));
+		await runner.retry();
+		expect(runner.problem).toBe('refused');
 	});
 
 	it('finish what was asked once the network is back', async () => {
@@ -533,5 +659,73 @@ describe('coming back to the page', () => {
 		await runner.wake();
 		expect(save.mock.lastCall?.[0]).toMatchObject({ date: TODAY, sets: [12] });
 		expect(runner).toMatchObject({ draft: null, plan: next });
+	});
+
+	describe('on a page left open since yesterday', () => {
+		const tomorrow = '2026-12-30';
+		async function leftOpen(plan = planOf([planned()])) {
+			const page = await openPage(plan, memory(), planOf([planned()], tomorrow));
+			vi.setSystemTime(new Date(`${tomorrow}T08:00:00Z`));
+			return page;
+		}
+
+		it('reads the session again before starting', async () => {
+			const { runner, reload } = await leftOpen();
+			await runner.start(false);
+			expect(reload).toHaveBeenCalledOnce();
+			expect(runner.draft?.date).toBe(tomorrow);
+		});
+
+		it('waits for the reading under way', async () => {
+			const { runner, reload } = await leftOpen();
+			const waking = runner.wake();
+			const starting = runner.start(false);
+			expect(runner).toMatchObject({ draft: null, starting: true });
+			await Promise.all([waking, starting]);
+			expect(reload).toHaveBeenCalledOnce();
+			expect(runner).toMatchObject({ draft: { date: tomorrow }, starting: false });
+		});
+
+		it('reads once when woken twice', async () => {
+			const { runner, reload } = await leftOpen();
+			await Promise.all([runner.wake(), runner.wake()]);
+			expect(reload).toHaveBeenCalledOnce();
+		});
+
+		it('says so without network, instead of starting', async () => {
+			const { runner, reload } = await leftOpen();
+			reload.mockRejectedValue(new TypeError('Failed to fetch'));
+			await runner.wake();
+			await runner.start(false);
+			expect(runner).toMatchObject({ draft: null, outdated: true, starting: false });
+
+			reload.mockResolvedValue(planOf([planned()], tomorrow));
+			await runner.start(false);
+			expect(runner).toMatchObject({ draft: { date: tomorrow }, outdated: false });
+		});
+
+		it('asks again when the light day is not proposed in the same way', async () => {
+			const { runner } = await leftOpen({
+				...planOf([planned()]),
+				light: { reason: 'failure', chosen: null }
+			});
+			await runner.start(true);
+			expect(runner).toMatchObject({ draft: null, outdated: false });
+			expect(runner.message).toBe('La session du jour a changé. Choisis à nouveau.');
+		});
+
+		it('does not chain the next exercise on yesterday', async () => {
+			const { runner, reload } = await openPage(
+				planOf([planned()]),
+				memory(),
+				planOf([planned({ exerciseId: 'other' })])
+			);
+			reload.mockRejectedValue(new TypeError('Failed to fetch'));
+			runner.start(false);
+			await holdAll(runner);
+			vi.setSystemTime(new Date(`${tomorrow}T08:00:00Z`));
+			await runner.next();
+			expect(runner).toMatchObject({ draft: null, ended: false });
+		});
 	});
 });

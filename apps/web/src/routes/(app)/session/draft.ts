@@ -47,6 +47,19 @@ export function isIdle(draft: Draft, now: number): boolean {
 	return now - draft.touchedAt > IDLE_AFTER;
 }
 
+const civilDay = new Intl.DateTimeFormat('sv-SE', {
+	dateStyle: 'short',
+	timeZone: 'Europe/Zurich'
+});
+
+/**
+ * Vrai si `today`, lu sur le serveur, n'est plus le jour en cours d'après ce téléphone. Sert à
+ * savoir quand relire : la date notée vient toujours du serveur.
+ */
+export function isPast(today: string, now: number): boolean {
+	return today < civilDay.format(now);
+}
+
 /** Laissé un autre jour. Une session qui passe minuit garde le sien. */
 export function isAbandoned(draft: Draft, today: string, now: number): boolean {
 	return draft.date < today && isIdle(draft, now);

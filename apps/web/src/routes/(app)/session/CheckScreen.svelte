@@ -5,6 +5,8 @@
 	import ValueStepper from './ValueStepper.svelte';
 	import type { Draft } from './draft.js';
 	import type { SessionRunner } from './runner.svelte.js';
+	import Notice from '#lib/ui/Notice.svelte';
+	import { formatDay } from '#lib/format/dates.js';
 	import { amount } from './text.js';
 
 	// Série d'ouverture à confirmer : l'app en tire l'objectif, ou franchit l'étape.
@@ -27,6 +29,9 @@
 </script>
 
 <Screen {title} subtitle={exercise.name}>
+	{#if draft.date !== runner.plan.today}
+		<Notice>Ta série du {formatDay(draft.date)} attend ta confirmation.</Notice>
+	{/if}
 	<div class="rounded-2xl bg-surface p-4">
 		<ValueStepper
 			label="Ta série"

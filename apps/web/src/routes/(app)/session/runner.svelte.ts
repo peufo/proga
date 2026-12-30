@@ -5,6 +5,7 @@ import type { Feedback, PlannedExercise, Result, SessionPlan } from '#lib/server
 import {
 	isAbandoned,
 	isIdle,
+	isPast,
 	isSame,
 	newDraft,
 	VALUE_MAX,
@@ -110,12 +111,17 @@ export class SessionRunner {
 	opened = $state(false);
 	/** Brouillon d'un autre jour, en cours d'envoi. */
 	closing = $state(false);
+	/** Départ demandé, en attente de la session du jour. */
+	starting = $state(false);
+	/** La session du jour n'a pas pu être relue : on ne démarre pas sur celle d'hier. */
+	outdated = $state(false);
 
 	readonly #store: DraftStore;
 	readonly #save: Options['save'];
 	readonly #reload: Options['reload'];
 	readonly #signal: () => void;
 	#sending: Promise<boolean> | null = null;
+	#reading: Promise<boolean> | null = null;
 	/** Heure à laquelle la dernière tenue s'est finie seule. */
 	#heldAt = 0;
 	/** Ce que « Réessayer » doit terminer. */
@@ -140,7 +146,9 @@ export class SessionRunner {
 		this.opened = true;
 		const { draft } = this;
 		if (!draft) return;
-		if (isAbandoned(draft, this.plan.today, Date.now())) {
+		const abandoned = isAbandoned(draft, this.plan.today, Date.now());
+		// Une série à confirmer peut franchir une étape : elle attend la réponse, même le lendemain.
+		if (abandoned && !(draft.phase === 'check' && draft.sets.length > 0)) {
 			this.closing = true;
 			await this.#send(() => {
 				this.closing = false;
@@ -159,17 +167,38 @@ export class SessionRunner {
 		if (this.saving || this.closing || this.work) return;
 		const { draft } = this;
 		if (draft && !isIdle(draft, Date.now())) return;
+		if ((await this.#read()) && draft) await this.open();
+	}
+
+	/** Relit le plan, une seule fois à la fois. Rend `false` s'il n'a pas pu être remplacé. */
+	#read(): Promise<boolean> {
+		this.#reading ??= this.#readOnce().finally(() => (this.#reading = null));
+		return this.#reading;
+	}
+
+	async #readOnce(): Promise<boolean> {
+		const { draft } = this;
 		try {
 			const plan = await this.#reload();
 			// Une série a pu commencer pendant la lecture.
-			if (this.draft !== draft || this.saving) return;
-			if (plan.today !== this.plan.today) this.ended = false;
-			this.plan = plan;
+			if (this.draft !== draft || this.saving) return false;
+			this.#take(plan);
+			return true;
 		} catch {
 			// Sans réseau, on garde ce qui est affiché.
-			return;
+			return false;
 		}
-		if (draft) await this.open();
+	}
+
+	#take(plan: SessionPlan) {
+		if (plan.today !== this.plan.today) this.ended = false;
+		this.plan = plan;
+		this.outdated = false;
+	}
+
+	/** Vrai si le plan est celui d'un jour passé. */
+	#isStale(): boolean {
+		return isPast(this.plan.today, Date.now());
 	}
 
 	/** Prend la version d'un autre onglet, s'il a écrit depuis. */
@@ -205,8 +234,25 @@ export class SessionRunner {
 		}
 	}
 
-	start(light: boolean) {
-		if (this.adopt()) return;
+	/** Commence le premier exercice, sur un plan à jour. */
+	async start(light: boolean) {
+		if (this.adopt() || this.starting) return;
+		if (this.#reading || this.#isStale()) {
+			const { reason, chosen } = this.plan.light;
+			this.starting = true;
+			await this.#reading;
+			const ready = !this.#isStale() || (await this.#read());
+			this.starting = false;
+			// Un autre onglet a pu commencer entre-temps.
+			if (this.adopt() || this.draft) return;
+			this.outdated = !ready;
+			if (!ready) return;
+			// Le choix du jour léger ne se présente plus pareil : c'est à refaire.
+			if (this.plan.light.reason !== reason || this.plan.light.chosen !== chosen) {
+				this.message = 'La session du jour a changé. Choisis à nouveau.';
+				return;
+			}
+		}
 		this.message = null;
 		const [exercise] = this.plan.exercises;
 		if (exercise) this.#begin(exercise, light);
@@ -266,6 +312,7 @@ export class SessionRunner {
 
 	/** Série d'ouverture confirmée, ou exercice terminé : la suite, ou la fin. */
 	async next() {
+		if (this.adopt()) return;
 		await this.#send(() => this.#advance());
 	}
 
@@ -277,6 +324,7 @@ export class SessionRunner {
 	}
 
 	async retry() {
+		if (this.adopt()) return;
 		await this.#send(this.#afterSave);
 	}
 
@@ -285,11 +333,7 @@ export class SessionRunner {
 		this.#write(null);
 		this.problem = null;
 		this.closing = false;
-		try {
-			this.plan = await this.#reload();
-		} catch {
-			// La prochaine lecture le fera.
-		}
+		await this.#read();
 	}
 
 	#begin(exercise: PlannedExercise, light: boolean, restEndsAt: number | null = null) {
@@ -305,7 +349,7 @@ export class SessionRunner {
 		const [exercise] = plan.exercises;
 		if (isPassed(draft)) this.message = passedText(draft.exercise);
 		// Passé minuit, le plan est celui du nouveau jour : rien ne s'enchaîne.
-		if (!exercise || plan.today !== draft.date) {
+		if (!exercise || plan.today !== draft.date || this.#isStale()) {
 			this.#leave();
 			return;
 		}
@@ -317,7 +361,7 @@ export class SessionRunner {
 	#leave() {
 		const { draft } = this;
 		if (!draft || !this.#write(null)) return;
-		this.ended = draft.date === this.plan.today;
+		this.ended = draft.date === this.plan.today && !this.#isStale();
 		if (!this.ended && draft.sets.length > 0) this.message ??= closedDraftText(draft);
 	}
 
@@ -387,7 +431,7 @@ export class SessionRunner {
 				return false;
 			}
 			this.problem = null;
-			this.plan = outcome.plan;
+			this.#take(outcome.plan);
 			if (this.draft === draft) this.#write({ synced: true });
 			return true;
 		} catch (error) {
