@@ -1,6 +1,6 @@
 # Story : une banque d'exercices et un grand arbre
 
-Statut : décisions prises du 2026-12-28 au 2026-12-29, découpage en tickets à faire. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
+Statut : décisions prises du 2026-12-28 au 2026-12-29, première version en place. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
 
 ## Le besoin
 
@@ -67,8 +67,8 @@ Conséquences, vérifiées dans la maquette :
 - **Séries :** de 1 à 20, chacune en nombre entier de 0 à 3600. L'objectif du jour va de 1 à 3600.
 - **0 veut dire « tentée et ratée ».** La série ne franchit rien, mais le jour compte dans la suite. Une série sautée ne se note pas.
 - **Un exercice fait d'un côté à la fois :** une série couvre les deux côtés et vaut le plus faible des deux.
-- **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. Corrigé ou supprimé, il efface le brouillon que la session en gardait sur ce téléphone, qui réécrirait les anciennes séries. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
-- **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double. Quitter la fiche avant qu'une saisie soit enregistrée demande confirmation.
+- **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Elles ne remplacent pas la session du jour : si elle propose cet exercice, elle le propose encore, et la feuille le dit, sauf si une série atteint le critère. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. Corrigé ou supprimé, il efface le brouillon que la session en gardait sur ce téléphone, qui réécrirait les anciennes séries. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
+- **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double. Quitter la fiche avant qu'une saisie soit enregistrée demande confirmation. La page ouverte ensuite se relit à la réponse, sauf une session : une panne la couperait en pleine série.
 - **Plusieurs résultats le même jour,** même pour le même exercice : tous sont gardés, et le jour compte une fois.
 - **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux. Retiré, l'exercice quitte la liste, mais sa fiche reste accessible par son adresse.
 - **Une étape disparue de l'arbre :** si elle était l'objectif, il n'y en a plus ; si elle était déclarée acquise, elle est ignorée. Rien n'est effacé : tout revient si l'étape revient.
@@ -77,7 +77,7 @@ Conséquences, vérifiées dans la maquette :
 
 Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : encore 4 × 6 s.
 
-- **Contenu :** les étapes en cours du chemin, une à trois par jour (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait aujourd'hui n'est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
+- **Contenu :** les étapes en cours du chemin, une à trois par jour (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait en session aujourd'hui n'est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
 - **Séries, repos et cran :** fixés pour chaque étape, dans le fichier de l'arbre, avec leurs sources.
 - **Première fois :** une série pour se situer, et l'app part de là. Le premier objectif vaut deux tiers de cette série, au moins 1, et elle compte comme la première du jour. Des séries déjà notées sur la fiche de l'exercice en tiennent lieu : l'app prend la première série de la saisie la plus récente. Après 14 jours sans l'exercice, on se situe à nouveau.
 - **Retour, une fois par exercice, après la dernière série :**
@@ -90,8 +90,8 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 - **Pourquoi ne pas viser l'échec :** pas de gain net trouvé ([méta-analyse sur la force et le muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9068575), [sur le muscle](https://pubmed.ncbi.nlm.nih.gov/36334240/)) et une récupération plus lente entre 24 et 48 h ([étude](https://pubmed.ncbi.nlm.nih.gov/28965198/)), ce qui compte quand on s'entraîne chaque jour. Lu dans les résumés seulement. Rien trouvé sur les positions tenues : les y appliquer est une supposition.
 - **Jour léger :** deux fois moins de séries, arrondi vers le bas, une au moins, même objectif. Il est proposé le lendemain d'un échec, ou après deux jours normaux d'affilée, et se refuse. L'app n'y demande pas de retour, et il ne change pas l'objectif suivant. Un échec un jour léger n'en propose pas un autre.
 - **Deux jours de suite à 0 :** l'app dit que l'étape est trop dure pour l'instant et cite les étapes d'avant. Elle la propose encore dès la session suivante, en commençant par une série pour se situer.
-- **Session interrompue :** les séries faites sont notées sans retour. Le jour compte, l'objectif ne bouge pas. Des séries laissées en plan un autre jour sont notées à leur date à l'ouverture suivante. Seule une série pour se situer ou un essai pas encore confirmé attend sa confirmation, car il peut franchir une étape.
-- **L'app chronomètre la tenue :** cinq secondes pour se mettre en place, le décompte, puis le repos part seul. On ne peut ni compter juste ni toucher l'écran en plein L-sit. La valeur notée se corrige pendant le repos et à la fin.
+- **Session interrompue :** les séries faites sont notées sans retour. Le jour compte, l'objectif ne bouge pas. L'exercice n'est plus proposé ce jour-là, et la question d'arrêt le dit ; après une seule série pour se situer ou un essai manqué, il l'est encore. Des séries laissées en plan un autre jour sont notées à leur date à l'ouverture suivante. Seule une série pour se situer ou un essai pas encore confirmé attend sa confirmation, car il peut franchir une étape.
+- **L'app chronomètre la tenue :** cinq secondes pour se mettre en place, le décompte, puis le repos part seul. On ne peut ni compter juste ni toucher l'écran en plein L-sit. La valeur notée se corrige pendant le repos et à la fin. Les touchers sont ignorés pendant 0,8 s après chaque série, répétitions comprises : un double toucher sauterait le repos ou le retour.
 - **D'un côté puis de l'autre :** le repos ne part qu'après le second côté.
 - **Dosage et critère sont distincts :** le dosage sert à s'entraîner, le critère à passer à la suite. Une série qui atteint le critère franchit l'étape, même si les autres sont ratées.
 - L'objectif du jour est enregistré avec le résultat : les valeurs seules ne disent pas si la session était réussie.
@@ -152,7 +152,7 @@ Poj a déjà une courbe (`ProgressCurve.svelte`), reprise pour l'accueil, une gr
 - **Arbre :** la grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
-**Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et un ou deux exercices de souplesse pour les jours légers.
+**Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et deux étirements. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
 
 **Reportés à la deuxième figure :** les filtres par domaine, « Chemin seul » et les étapes facultatives, presque inutiles avec le seul chemin du L-sit. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
 
