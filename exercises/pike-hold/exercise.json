@@ -1,7 +1,7 @@
 {
 	"name": "Position piquée",
-	"domain": "push",
-	"secondaryDomains": [],
+	"domain": "balance",
+	"secondaryDomains": ["push"],
 	"zone": "push",
 	"measure": "seconds",
 	"muscles": ["deltoïde antérieur", "trapèze supérieur", "dentelé", "triceps"],

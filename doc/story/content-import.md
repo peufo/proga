@@ -35,6 +35,7 @@ Les valeurs et leurs sources sont dans `tree.json`. Ici, seulement les choix, en
 - **5 séries dès qu'il faut trouver l'équilibre,** contre 3 ailleurs : c'est de la pratique, en essais courts. Estimation. *4 pour les 10 s libres :* à 5, la fatigue simulée retarde l'étape au-delà des 8 jours que le test de la règle accepte.
 - **Renforcement :** pompe piquée, gainage creux et grenouille partout, ventre au mur à partir du dos au mur. Trois progressions de poussée et une d'abdos : c'est peu, mais une figure d'équilibre laisse moins de temps au renforcement.
 - **Étirement :** épaules, bras devant, à partir du dos au mur.
+- **Domaine :** `balance` pour tout le chemin, la grenouille et le ventre au mur, afin que la figure se lise d'une traite dans l'arbre. La position piquée est pourtant surtout de la force : la session (t16) lui donnera le temps d'une figure d'équilibre.
 
 Sources, d'après leurs transcriptions :
 A. [Brieuc Le Dantec, Faire ses premiers équilibres](https://www.youtube.com/watch?v=59ttse_W0gk) ;

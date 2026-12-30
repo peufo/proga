@@ -622,37 +622,6 @@
 			"estimated": ["increment"]
 		},
 		{
-			"id": "handstand-side-exit-1",
-			"exercise": "handstand-side-exit",
-			"criterion": 5,
-			"requires": ["back-to-wall-handstand-1"],
-			"reinforcedBy": [
-				"pike-push-up-1",
-				"hollow-hold-1",
-				"frog-stand-1",
-				"chest-to-wall-handstand-1"
-			],
-			"stretches": ["puppy-pose"],
-			"sets": 3,
-			"rest": 60,
-			"increment": 1,
-			"sources": [
-				{
-					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (4:26)",
-					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=266s"
-				},
-				{
-					"title": "Fitness Volt, Handstand",
-					"url": "https://fitnessvolt.com/calisthenics/handstand/"
-				},
-				{
-					"title": "Coach, Start Building Up To Do A Handstand",
-					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
-				}
-			],
-			"estimated": ["criterion", "increment"]
-		},
-		{
 			"id": "wall-handstand-balance-1",
 			"exercise": "wall-handstand-balance",
 			"criterion": 15,
@@ -682,6 +651,37 @@
 				}
 			],
 			"estimated": ["sets", "increment"]
+		},
+		{
+			"id": "handstand-side-exit-1",
+			"exercise": "handstand-side-exit",
+			"criterion": 5,
+			"requires": ["back-to-wall-handstand-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (4:26)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=266s"
+				},
+				{
+					"title": "Fitness Volt, Handstand",
+					"url": "https://fitnessvolt.com/calisthenics/handstand/"
+				},
+				{
+					"title": "Coach, Start Building Up To Do A Handstand",
+					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+				}
+			],
+			"estimated": ["criterion", "increment"]
 		},
 		{
 			"id": "handstand-1",
