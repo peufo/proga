@@ -99,4 +99,6 @@ Simulation jetable (vrai arbre, athlète simulé, une session par jour) : à 40 
 - 2026-12-30 — t20 intégré, pris en session
 - 2026-12-30 — codé (`1686d46`). check, lint, tests unitaires, api:check, catalog:check et 69 e2e verts. `VERSION` du brouillon passe à 3, t20 avait déjà pris 2
 - 2026-12-30 — simulation sur 6 semaines à la durée proposée : jamais la même zone principale deux fois de suite ; 43 % de sessions légères avec une session par jour, 41 % avec trois
-- 2026-12-30 — intégré sur `main` par avance rapide (`1686d46`), à la demande de Jonas
+- 2026-12-30 — clos trop tôt (`80a4ee4`) : l'avance rapide avait été refusée, `main` ayant avancé avec t21
+- 2026-12-30 — rebasé sans conflit sur t21 (`1686d46` devient `d45966c`), tout relancé : 667 tests unitaires et 70 e2e verts. Vérifié aussi en simulation sur le chemin du handstand
+- 2026-12-30 — intégré sur `main` par avance rapide (`d45966c`), à la demande de Jonas
