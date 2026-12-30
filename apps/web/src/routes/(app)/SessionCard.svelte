@@ -35,8 +35,7 @@
 	let { plan, minutes, pending, notice, reading, onretry }: Props = $props();
 
 	const selection = $derived(selectionOf(plan, minutes));
-	const figure = $derived(selection.exercises.filter(({ zone }) => zone === null));
-	const reinforcement = $derived(selection.exercises.filter(({ zone }) => zone !== null));
+	const { figure, reinforcement } = $derived(selection);
 	const names = new Intl.ListFormat('fr', { type: 'unit' });
 	const over = $derived(overText(plan));
 	const passed = $derived(passedStepsText(plan));
@@ -90,7 +89,7 @@
 	{#snippet content()}<p class="text-ink-2">{unsentDraftText(pending.draft)}</p>{/snippet}
 	{#snippet action()}{@render openSession('Ouvrir la session')}{/snippet}
 	{@render card('Séries à enregistrer', content, action)}
-{:else if selection.exercises.length > 0 || selection.stretches.length > 0}
+{:else if !selection.isEmpty}
 	{#snippet content()}
 		<p class="text-sm text-ink-2 tabular-nums">
 			{durationText(plan, selection)}{selection.light ? '\u00a0· session légère' : ''}

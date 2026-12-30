@@ -44,7 +44,7 @@
 	function readDraft() {
 		const draft = new DraftStore(data.user.id, () => localStorage).read();
 		pending = pendingDraft(draft, Date.now());
-		chosen = new ChoiceStore(data.user.id, () => localStorage).minutesFor(home.plan);
+		chosen = new ChoiceStore(data.user.id, () => localStorage).choicesFor(home.plan).minutes;
 	}
 
 	async function read(): Promise<HomeView> {

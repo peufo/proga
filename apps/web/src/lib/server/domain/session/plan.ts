@@ -21,7 +21,7 @@ import { reinforcementQueue } from './reinforcement';
 const FIGURE_MAX = 3;
 
 /** Mise en place avant chaque tenue, en secondes. */
-const SETUP_SECONDS = 5;
+export const SETUP_SECONDS = 5;
 /** Durée estimée d'une répétition. */
 const REP_SECONDS = 3;
 /** Pour passer à l'exercice suivant. */

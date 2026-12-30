@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { ChoiceStore } from './choices.js';
-import { stretch, warmUp } from './fixtures.js';
+import { exercise, plan as bare, stretch, warmUp } from './fixtures.js';
 import { DraftStore, pendingDraft, type DraftStorage } from './draft.js';
 import { READ_TIMEOUT_MS } from './in-time.js';
 import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
@@ -23,41 +23,15 @@ let ids = 0;
 function planned(changes: Partial<PlannedExercise> = {}): PlannedExercise {
 	ids += 1;
 	return {
+		...exercise,
 		ids: { opening: `opening-${ids}`, sets: `sets-${ids}` },
-		exerciseId: 'hold',
-		name: 'Tenue',
-		measure: 'seconds',
-		oneSided: false,
-		cues: [],
-		criterion: 20,
-		rest: 60,
-		objective: objective(12),
-		normal: { opening: null, count: 3 },
-		light: { opening: null, count: 1 },
 		next: { easy: objective(14), good: objective(13), failure: objective(12) },
-		zone: null,
-		balance: false,
-		seconds: { normal: 200, light: 50 },
-		opened: false,
-		passed: false,
-		done: false,
 		...changes
 	};
 }
 
 function planOf(exercises: PlannedExercise[], today = TODAY): SessionPlan {
-	return {
-		sessionId: `session-${today}`,
-		today,
-		goal: 'open',
-		lightReason: null,
-		queue: exercises,
-		warmUp: { normal: [], short: [] },
-		stretches: [],
-		tooHard: [],
-		done: [],
-		passed: []
-	};
+	return { ...bare, sessionId: `session-${today}`, today, queue: exercises };
 }
 
 /** Une session légère proposée, à 20 min. */

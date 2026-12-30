@@ -13,10 +13,7 @@
 
 	const { done, tooHard } = $derived(runner.plan);
 	const over = $derived(overText(runner.plan));
-	const { exercises, stretches } = $derived(runner.selection);
-	const title = $derived(
-		exercises.length > 0 || stretches.length > 0 ? 'Session arrêtée' : over.title
-	);
+	const title = $derived(runner.selection.isEmpty ? over.title : 'Session arrêtée');
 	const announced = $derived(runner.message ?? passedStepsText(runner.plan));
 </script>
 

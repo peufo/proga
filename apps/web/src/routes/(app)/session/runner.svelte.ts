@@ -89,15 +89,13 @@ export function targetOf(draft: Draft): number | null {
 }
 
 /** Une série sous l'objectif : l'exercice est un échec, quel que soit le retour. */
-export function isMissed(draft: Draft): boolean {
+export function isMissed(draft: ExerciseDraft): boolean {
 	const target = targetOf(draft) ?? 0;
 	return draft.sets.some((value) => value < target);
 }
 
 /** Une série au critère franchit l'étape, même si une autre est ratée. Une seule fois. */
-export function isPassed(draft: Draft): boolean {
-	if (draft.kind === 'stretch') return false;
-	const { sets, exercise } = draft;
+export function isPassed({ sets, exercise }: ExerciseDraft): boolean {
 	return !exercise.passed && sets.some((value) => value >= exercise.criterion);
 }
 
@@ -221,7 +219,7 @@ export class SessionRunner {
 		const { draft } = this;
 		if (!draft) {
 			const index = this.#warmUpProgress;
-			if (typeof index === 'number' && this.#warmUpMoves[index])
+			if (typeof index === 'number' && this.selection.warmUp[index])
 				this.warmUp = { index, time: null };
 			return;
 		}
@@ -301,8 +299,9 @@ export class SessionRunner {
 	}
 
 	#readChoices() {
-		this.minutes = this.#choices.minutesFor(this.plan);
-		this.#warmUpProgress = this.#choices.warmUpFor(this.plan);
+		const { minutes, warmUp } = this.#choices.choicesFor(this.plan);
+		this.minutes = minutes;
+		this.#warmUpProgress = warmUp;
 	}
 
 	/** Vrai si le plan est celui d'un jour passé. */
@@ -339,20 +338,13 @@ export class SessionRunner {
 
 	/** Plus rien à faire à la durée choisie. */
 	get #isEmpty(): boolean {
-		const { exercises, stretches } = this.selection;
-		return exercises.length === 0 && stretches.length === 0 && !this.#adjusting;
-	}
-
-	/** Mouvements de l'échauffement à faire : sans exercice, il ne prépare à rien. */
-	get #warmUpMoves(): WarmUpMove[] {
-		const { warmUp, exercises } = this.selection;
-		return exercises.length > 0 ? warmUp : [];
+		return this.selection.isEmpty && !this.#adjusting;
 	}
 
 	/** Le mouvement en cours, et si c'est le dernier. */
 	get warmUpMove(): { move: WarmUpMove; isLast: boolean } | null {
-		const move = this.warmUp && this.#warmUpMoves[this.warmUp.index];
-		return move ? { move, isLast: move === this.#warmUpMoves.at(-1) } : null;
+		const move = this.warmUp && this.selection.warmUp[this.warmUp.index];
+		return move ? { move, isLast: move === this.selection.warmUp.at(-1) } : null;
 	}
 
 	/** Avance l'heure, et termine une tenue ou signale la fin d'un repos. */
@@ -362,41 +354,44 @@ export class SessionRunner {
 		const { work, draft } = this;
 		this.#tickWarmUp(previous, now);
 		if (work?.stage === 'hold' && work.endsAt !== null && now >= work.endsAt) {
-			if (now - work.endsAt < SIGNAL_LATE_MS) this.#signal();
+			this.#signalAt(work.endsAt, now);
 			this.#finishHold((work.endsAt - work.startsAt) / 1000, work.endsAt);
 			return;
 		}
 		const restEndsAt = !work && draft?.phase === 'rest' ? draft.restEndsAt : null;
 		if (restEndsAt !== null && previous < restEndsAt && now >= restEndsAt) {
-			if (now - restEndsAt < SIGNAL_LATE_MS) this.#signal();
+			this.#signalAt(restEndsAt, now);
 		}
+	}
+
+	/** Signale `at`, sauf s'il est passé depuis trop longtemps. */
+	#signalAt(at: number, now: number) {
+		if (now - at < SIGNAL_LATE_MS) this.#signal();
 	}
 
 	/** Au changement de côté et à la fin, un signal ; puis le mouvement suivant. */
 	#tickWarmUp(previous: number, now: number) {
-		const current = this.warmUpMove;
 		const time = this.warmUp?.time;
-		if (!current || !time) return;
-		const reached = (at: number) => previous < at && now >= at;
-		const signalFrom = (at: number) => {
-			if (now - at < SIGNAL_LATE_MS) this.#signal();
-		};
+		if (!time) return;
+		const half = halfOf(time);
 		if (now >= time.endsAt) {
-			signalFrom(time.endsAt);
+			this.#signalAt(time.endsAt, now);
 			void this.nextMove();
-		} else if (current.move.oneSided && reached(halfOf(time))) {
-			signalFrom(halfOf(time));
+		} else if (this.warmUpMove?.move.oneSided && previous < half && now >= half) {
+			this.#signalAt(half, now);
 		}
 	}
 
-	#startMove(index: number) {
-		const move = this.#warmUpMoves[index];
-		if (!move) return;
+	/** Lance un mouvement. Rend `false` s'il n'y en a plus. */
+	#startMove(index: number): boolean {
+		const move = this.selection.warmUp[index];
+		if (!move) return false;
 		this.now = Date.now();
 		const startsAt = this.now + SETUP_MS;
 		this.warmUp = { index, time: { startsAt, endsAt: startsAt + move.seconds * 1000 } };
 		this.#warmUpProgress = index;
 		this.#keepChoices();
+		return true;
 	}
 
 	/** Reprend l'échauffement au mouvement où la page a été rechargée. */
@@ -407,9 +402,7 @@ export class SessionRunner {
 	/** Mouvement suivant ; après le dernier, la session. */
 	async nextMove() {
 		if (!this.warmUp || this.adopt()) return;
-		const next = this.warmUp.index + 1;
-		if (this.#warmUpMoves[next]) this.#startMove(next);
-		else await this.skipWarmUp();
+		if (!this.#startMove(this.warmUp.index + 1)) await this.skipWarmUp();
 	}
 
 	/** Termine l'échauffement, fait ou passé. */
@@ -450,10 +443,7 @@ export class SessionRunner {
 		}
 		this.message = null;
 		const progress = this.#warmUpProgress ?? 0;
-		if (progress !== 'done' && this.#warmUpMoves[progress]) {
-			this.#startMove(progress);
-			return;
-		}
+		if (progress !== 'done' && this.#startMove(progress)) return;
 		if (!this.#beginNext()) this.ended = true;
 	}
 

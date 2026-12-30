@@ -30,7 +30,7 @@
 		{:else if time}
 			<BigNumber value={clock(secondsUntil(time.endsAt, runner.now))} {label} timer />
 		{/if}
-		<Cues cues={move.cues} />
+		<Cues class="rounded-2xl bg-surface p-4 pl-9" cues={move.cues} />
 
 		{#snippet actions()}
 			{#if !time}

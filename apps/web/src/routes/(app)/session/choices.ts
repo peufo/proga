@@ -30,7 +30,7 @@ const BALANCE_MINUTES = [
 
 /** Jusqu'à cette durée, l'échauffement prend sa liste courte. */
 const SHORT_MINUTES = 20;
-/** Mise en place avant un mouvement d'échauffement ou un côté d'étirement, en secondes. */
+/** Mise en place avant une tenue ou un mouvement d'échauffement, en secondes : celle du serveur. */
 export const SETUP_SECONDS = 5;
 /** Pour changer d'étirement ou se replacer entre deux tenues. */
 const STRETCH_CHANGE_SECONDS = 10;
@@ -57,13 +57,13 @@ const stretchSeconds = (chosen: readonly ChosenStretch[]) =>
 
 /** La liste entière, autant de fois qu'elle tient ; si elle ne tient pas une fois, son début. */
 function chooseStretches(stretches: readonly PlannedStretch[], seconds: number): ChosenStretch[] {
-	const times = (count: number, of = stretches) => of.map((stretch) => ({ stretch, count }));
-	for (let count = HOLDS_MAX; count > 0; count -= 1) {
-		if (stretchSeconds(times(count)) <= seconds) return times(count);
-	}
+	const once = (list: readonly PlannedStretch[]) =>
+		list.reduce((total, stretch) => total + holdSeconds(stretch), 0);
+	const count = Math.min(HOLDS_MAX, Math.floor(seconds / once(stretches)));
+	if (count > 0) return stretches.map((stretch) => ({ stretch, count }));
 	let kept = stretches;
-	while (kept.length > 0 && stretchSeconds(times(1, kept)) > seconds) kept = kept.slice(0, -1);
-	return times(1, kept);
+	while (once(kept) > seconds) kept = kept.slice(0, -1);
+	return kept.map((stretch) => ({ stretch, count: 1 }));
 }
 
 function balanceMinutes(minutes: number): number {
@@ -91,13 +91,17 @@ export function isStarted({ done }: Pick<SessionPlan, 'done'>): boolean {
 export interface Selection {
 	/** Vrai si la figure a deux fois moins de séries, pour récupérer. */
 	light: boolean;
-	/** Ce qui reste à faire, dans l'ordre. */
+	/** Ce qui reste à faire, dans l'ordre : la figure, puis le renforcement. */
 	exercises: PlannedExercise[];
+	figure: PlannedExercise[];
+	reinforcement: PlannedExercise[];
 	/** Zones du renforcement, déjà fait compris, la principale d'abord. */
 	zones: NonNullable<PlannedExercise['zone']>[];
+	/** Plus rien à faire à cette durée. */
+	isEmpty: boolean;
 	/** Durée estimée de ce qui reste, échauffement et souplesse compris. */
 	minutes: number;
-	/** Mouvements d'échauffement ; aucun une fois la session commencée. */
+	/** Mouvements d'échauffement ; aucun une fois la session commencée, ni sans exercice. */
 	warmUp: WarmUpMove[];
 	/** Étirements qui restent à faire, à la fin. */
 	stretches: ChosenStretch[];
@@ -139,15 +143,15 @@ export function selectionOf(
 		}
 	};
 
-	const figure = expected.filter(({ zone }) => zone === null);
-	const [first] = figure;
+	const ofFigure = expected.filter(({ zone }) => zone === null);
+	const [first] = ofFigure;
 	// Le premier exercice de la figure se fait toujours, même un peu trop long.
 	if (first && !chosen.has(first)) {
 		chosen.add(first);
 		left -= secondsOf(first);
 	}
-	fill(figure);
-	const practiced = figure.filter((exercise) => chosen.has(exercise));
+	fill(ofFigure);
+	const practiced = ofFigure.filter((exercise) => chosen.has(exercise));
 	const balance = practiced.some((exercise) => exercise.balance) ? balanceMinutes(minutes) : null;
 	/** Temps d'essais libres, après les séries. */
 	const free = balance === null ? 0 : Math.max(0, balance * 60 - sum(practiced));
@@ -157,17 +161,21 @@ export function selectionOf(
 	const kept = plan.queue.filter((exercise) => exercise.opened || chosen.has(exercise));
 	const exercises = kept.filter(({ done }) => !done);
 	const toPractice = exercises.some((exercise) => exercise.balance);
-	const warmUp = isStarted(plan) ? [] : moves;
+	const figure = exercises.filter(({ zone }) => zone === null);
+	const reinforcement = exercises.filter(({ zone }) => zone !== null);
+	const warmUp = isStarted(plan) || exercises.length === 0 ? [] : moves;
 	const stretchesLeft = stretches.filter(({ stretch }) => !stretch.done);
-	const figureSeconds =
-		sum(exercises.filter(({ zone }) => zone === null)) + (toPractice ? free : 0);
-	const reinforcementSeconds = sum(exercises.filter(({ zone }) => zone !== null));
+	const figureSeconds = sum(figure) + (toPractice ? free : 0);
+	const reinforcementSeconds = sum(reinforcement);
 	const inMinutes = (seconds: number) => Math.round(seconds / 60);
 	const before = warmUp.length > 0 ? inMinutes(warmUpSeconds) : 0;
 	const after = Math.ceil(stretchSeconds(stretchesLeft) / 60);
 	return {
 		light,
 		exercises,
+		figure,
+		reinforcement,
+		isEmpty: exercises.length === 0 && stretchesLeft.length === 0,
 		zones: [...new Set(kept.flatMap(({ zone }) => zone ?? []))],
 		minutes: inMinutes(figureSeconds + reinforcementSeconds) + before + after,
 		warmUp,
@@ -225,24 +233,17 @@ export class ChoiceStore {
 	}
 
 	/**
-	 * Durée choisie pour la session de `plan`, ou celle par défaut. Tant qu'elle n'a aucun résultat,
-	 * chaque lecture lui donne un autre identifiant : un choix récent la suit.
+	 * Durée choisie pour la session de `plan`, ou celle par défaut, et où en est son échauffement.
+	 * Tant qu'elle n'a aucun résultat, chaque lecture lui donne un autre identifiant : un choix
+	 * récent la suit.
 	 */
-	minutesFor(plan: SessionPlan): number {
-		return this.#choiceFor(plan)?.minutes ?? defaultMinutes(plan);
-	}
-
-	/** Où en est l'échauffement de la session de `plan`. */
-	warmUpFor(plan: SessionPlan): WarmUpProgress {
-		return this.#choiceFor(plan)?.warmUp;
-	}
-
-	#choiceFor(plan: SessionPlan): Choice | null {
+	choicesFor(plan: SessionPlan): Pick<Choice, 'minutes' | 'warmUp'> {
 		const choice = this.#read();
-		if (!choice) return null;
-		const isWaiting =
-			!isStarted(plan) && !choice.started && Date.now() - choice.at < CHOICE_LIFE_MS;
-		return choice.sessionId === plan.sessionId || isWaiting ? choice : null;
+		const isWaiting = () =>
+			!isStarted(plan) && !choice?.started && Date.now() - (choice?.at ?? 0) < CHOICE_LIFE_MS;
+		return choice && (choice.sessionId === plan.sessionId || isWaiting())
+			? choice
+			: { minutes: defaultMinutes(plan) };
 	}
 
 	write(choice: Omit<Choice, 'at'>) {

@@ -27,7 +27,10 @@
 		{:else}
 			<BigNumber value={exercise.hold} label={unit(exercise.hold, exercise)} />
 		{/if}
-		{#if work?.stage !== 'hold'}<Cues cues={exercise.cues} />{/if}
+		{#if work?.stage !== 'hold'}<Cues
+				class="rounded-2xl bg-surface p-4 pl-9"
+				cues={exercise.cues}
+			/>{/if}
 	{/if}
 
 	{#snippet actions()}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
-import { ChoiceStore, defaultMinutes, selectionOf } from './choices';
+import {
+	SETUP_SECONDS as SERVER_SETUP_SECONDS,
+	type PlannedExercise,
+	type SessionPlan
+} from '#lib/server/domain/index.js';
+import { ChoiceStore, defaultMinutes, selectionOf, SETUP_SECONDS } from './choices';
 import { exercise, fold, plan as bare, reinforcement, stretch, warmUp } from './fixtures';
 
 const plan: SessionPlan = { ...bare, warmUp, stretches: [fold, stretch] };
@@ -151,10 +155,19 @@ describe('warm-up and stretches', () => {
 		]);
 	});
 
+	it('leave out the warm-up without any exercise', () => {
+		expect(select([], 40)).toMatchObject({ warmUp: [], isEmpty: false, minutes: 5 });
+		expect(select([], 10).isEmpty).toBe(true);
+	});
+
 	it('keep the same holds once one is done', () => {
 		const stretches = [{ ...fold, done: true }, stretch];
 		expect(chosen(40, { stretches, done })).toEqual([['lunge', 2]]);
 	});
+});
+
+it('gets into place for as long as the server counts', () => {
+	expect(SETUP_SECONDS).toBe(SERVER_SETUP_SECONDS);
 });
 
 it('proposes 40 min, or 20 to recover', () => {
@@ -175,29 +188,29 @@ describe('ChoiceStore', () => {
 	it('keeps the time chosen for the session', () => {
 		const store = storeOf();
 		store.write({ sessionId: plan.sessionId, minutes: 60, started: true });
-		expect(store.minutesFor({ ...plan, done })).toBe(60);
-		expect(store.minutesFor(other)).toBe(40);
+		expect(store.choicesFor({ ...plan, done }).minutes).toBe(60);
+		expect(store.choicesFor(other).minutes).toBe(40);
 	});
 
 	it('follows a session not started yet, for an hour', () => {
 		const store = storeOf();
 		store.write({ sessionId: plan.sessionId, minutes: 60, started: false });
-		expect(store.minutesFor(other)).toBe(60);
-		expect(store.minutesFor({ ...other, done })).toBe(40);
+		expect(store.choicesFor(other).minutes).toBe(60);
+		expect(store.choicesFor({ ...other, done }).minutes).toBe(40);
 		const old = { sessionId: plan.sessionId, minutes: 60, started: false };
 		const at = Date.now() - 61 * 60_000;
-		expect(storeOf(JSON.stringify({ ...old, at })).minutesFor(other)).toBe(40);
+		expect(storeOf(JSON.stringify({ ...old, at })).choicesFor(other).minutes).toBe(40);
 	});
 
 	it('remembers the warm-up of a session not started yet, not of the one after', () => {
 		const store = storeOf();
-		expect(store.warmUpFor(plan)).toBeUndefined();
+		expect(store.choicesFor(plan).warmUp).toBeUndefined();
 		const choice = { sessionId: plan.sessionId, minutes: 40, started: false };
 		store.write({ ...choice, warmUp: 1 });
-		expect(store.warmUpFor(other)).toBe(1);
+		expect(store.choicesFor(other).warmUp).toBe(1);
 		store.write({ ...choice, warmUp: 'done', started: true });
-		expect(store.warmUpFor(plan)).toBe('done');
-		expect(store.warmUpFor(other)).toBeUndefined();
+		expect(store.choicesFor(plan).warmUp).toBe('done');
+		expect(store.choicesFor(other).warmUp).toBeUndefined();
 	});
 
 	it('ignores what it cannot read, and a browser that refuses', () => {
@@ -208,13 +221,13 @@ describe('ChoiceStore', () => {
 			JSON.stringify({ ...choice, minutes: 45 }),
 			JSON.stringify(choice)
 		]) {
-			expect(storeOf(text).minutesFor(plan)).toBe(40);
+			expect(storeOf(text).choicesFor(plan).minutes).toBe(40);
 		}
 		const denied = new ChoiceStore('jonas', () => {
 			throw new DOMException('denied', 'SecurityError');
 		});
 		denied.write({ sessionId: plan.sessionId, minutes: 60, started: true });
-		expect(denied.minutesFor(plan)).toBe(40);
+		expect(denied.choicesFor(plan).minutes).toBe(40);
 	});
 });
 

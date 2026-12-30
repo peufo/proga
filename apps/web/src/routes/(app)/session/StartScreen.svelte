@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { formatValue } from '#lib/format/measures.js';
@@ -7,6 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import ActionBar from './ActionBar.svelte';
+	import Block from './Block.svelte';
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
 	import { isStarted, MINUTES } from './choices.js';
@@ -28,10 +28,7 @@
 
 	const plan = $derived(runner.plan);
 	const selection = $derived(runner.selection);
-	const figure = $derived(selection.exercises.filter(({ zone }) => zone === null));
-	const reinforcement = $derived(selection.exercises.filter(({ zone }) => zone !== null));
-	const hasExercises = $derived(selection.exercises.length > 0);
-	const isEmpty = $derived(!hasExercises && selection.stretches.length === 0);
+	const { figure, reinforcement } = $derived(selection);
 	const minutesId = $props.id();
 </script>
 
@@ -51,16 +48,6 @@
 	</li>
 {/snippet}
 
-{#snippet block(title: string, minutes: number, content: Snippet)}
-	<section class="flex flex-col gap-3">
-		<div class="flex items-baseline justify-between gap-3">
-			<h2 class="font-semibold">{title}</h2>
-			<p class="shrink-0 text-sm text-ink-2 tabular-nums">{minutes}&nbsp;min</p>
-		</div>
-		{@render content()}
-	</section>
-{/snippet}
-
 <!-- Avant et après les exercices : une ligne chacun, dans un seul panneau. -->
 {#snippet lines(items: { name: string; detail: string }[])}
 	<ul class="flex flex-col gap-2 rounded-2xl bg-surface p-4">
@@ -73,34 +60,10 @@
 	</ul>
 {/snippet}
 
-{#snippet warmUpContent()}
-	{@render lines(
-		selection.warmUp.map(({ name, seconds }) => ({ name, detail: restText(seconds) }))
-	)}
-{/snippet}
-{#snippet figureContent()}
+{#snippet list(exercises: PlannedExercise[])}
 	<ul class="flex flex-col gap-3">
-		{#each figure as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
+		{#each exercises as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
 	</ul>
-	{#if selection.balance}
-		<p class="text-sm text-ink-2">
-			Après tes séries, continue en essais libres et courts, sans les noter. Arrête quand la forme
-			se dégrade.
-		</p>
-	{/if}
-{/snippet}
-{#snippet reinforcementContent()}
-	<ul class="flex flex-col gap-3">
-		{#each reinforcement as exercise (exercise.exerciseId)}{@render item(exercise)}{/each}
-	</ul>
-{/snippet}
-{#snippet stretchContent()}
-	{@render lines(
-		selection.stretches.map((chosen) => ({
-			name: chosen.stretch.name,
-			detail: stretchSummary(chosen)
-		}))
-	)}
 {/snippet}
 
 <PageHeader title="Session" back={{ href: resolve('/(app)'), label: 'Accueil' }} />
@@ -132,28 +95,48 @@
 			oninput={(event) => runner.setMinutes(event.currentTarget.valueAsNumber)}
 		/>
 		{#if plan.lightReason}<p>{lightText(plan.lightReason, selection)}</p>{/if}
-		{#if isEmpty}
+		{#if selection.isEmpty}
 			<p>Rien de plus à faire à cette durée.</p>
 		{:else}
 			<p class="font-medium tabular-nums">{durationText(plan, selection)}</p>
 		{/if}
 	</div>
 
-	{#if hasExercises && selection.warmUp.length > 0}
-		{@render block(BLOCKS.warmUp, selection.times.warmUp, warmUpContent)}
+	{#if selection.warmUp.length > 0}
+		<Block title={BLOCKS.warmUp} minutes={selection.times.warmUp}>
+			{@render lines(
+				selection.warmUp.map(({ name, seconds }) => ({ name, detail: restText(seconds) }))
+			)}
+		</Block>
 	{/if}
 	{#if figure.length > 0}
-		{@render block(BLOCKS.figure, selection.times.figure, figureContent)}
+		<Block title={BLOCKS.figure} minutes={selection.times.figure}>
+			{@render list(figure)}
+			{#if selection.balance}
+				<p class="text-sm text-ink-2">
+					Après tes séries, continue en essais libres et courts, sans les noter. Arrête quand la
+					forme se dégrade.
+				</p>
+			{/if}
+		</Block>
 	{/if}
 	{#if reinforcement.length > 0}
-		{@render block(
-			zonesText(selection) ?? BLOCKS.reinforcement,
-			selection.times.reinforcement,
-			reinforcementContent
-		)}
+		<Block
+			title={zonesText(selection) ?? BLOCKS.reinforcement}
+			minutes={selection.times.reinforcement}
+		>
+			{@render list(reinforcement)}
+		</Block>
 	{/if}
 	{#if selection.stretches.length > 0}
-		{@render block(BLOCKS.stretches, selection.times.stretches, stretchContent)}
+		<Block title={BLOCKS.stretches} minutes={selection.times.stretches}>
+			{@render lines(
+				selection.stretches.map((chosen) => ({
+					name: chosen.stretch.name,
+					detail: stretchSummary(chosen)
+				}))
+			)}
+		</Block>
 	{/if}
 	<TooHard steps={plan.tooHard} />
 </div>
@@ -164,7 +147,7 @@
 		size="lg"
 		block
 		loading={runner.starting}
-		disabled={isEmpty}
+		disabled={selection.isEmpty}
 		onclick={() => runner.start()}
 	>
 		{isStarted(plan) ? 'Continuer' : 'Commencer'}

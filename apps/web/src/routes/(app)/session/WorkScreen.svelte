@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import BigNumber from './BigNumber.svelte';
+	import Cues from './Cues.svelte';
 	import Hold from './Hold.svelte';
 	import Screen from './Screen.svelte';
 	import type { ExerciseDraft } from './draft.js';
@@ -41,9 +42,7 @@
 	{/if}
 	<details class="rounded-2xl bg-surface p-4">
 		<summary class="cursor-pointer font-medium">Points d’attention</summary>
-		<ul class="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-ink-2">
-			{#each exercise.cues as cue (cue)}<li>{cue}</li>{/each}
-		</ul>
+		<Cues class="mt-3 pl-5" cues={exercise.cues} />
 	</details>
 {/snippet}
 
