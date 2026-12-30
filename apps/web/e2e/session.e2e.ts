@@ -88,6 +88,7 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 
 	await page.getByRole('radio', { name: /Facile/ }).check();
 	await expect(page.getByText('La prochaine fois : 14 s.')).toBeVisible();
+	await settle(page);
 	await button(page, 'Suivant').click();
 	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
 
