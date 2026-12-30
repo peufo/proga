@@ -50,7 +50,7 @@ async function seed() {
 }
 
 function dev() {
-	const child = spawn('bunx', ['vite', 'dev', '--port', String(PORT), '--strictPort'], {
+	const child = spawn('bunx', ['vite', 'dev', '--port', String(PORT), '--strictPort', '--host'], {
 		stdio: 'inherit',
 		env: { ...process.env, DATABASE_URL: url, ORIGIN: `http://localhost:${PORT}` }
 	});
