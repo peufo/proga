@@ -59,7 +59,7 @@ test('adds a goal, then removes it', async ({ page }) => {
 	await expect(step(page, lsit30)).toHaveAccessibleName(/objectif$/);
 
 	await step(page, lsit10).click();
-	await expect(sheet(page).getByText('C’est un de tes objectifs')).toBeVisible();
+	await expect(sheet(page).getByText('Objectif', { exact: true })).toBeVisible();
 	const choose = sheet(page).getByRole('button', { name: 'Viser cette étape', exact: true });
 	await expect(choose).toHaveCount(0);
 	await sheet(page).getByRole('button', { name: 'Ne plus viser cette étape' }).click();
@@ -67,7 +67,7 @@ test('adds a goal, then removes it', async ({ page }) => {
 	await expect(page.getByText(/^Objectif\s: L‑sit \(30\ss\)$/)).toBeVisible();
 	await expect(step(page, lsit10)).not.toHaveAccessibleName(/objectif$/);
 	await step(page, lsit30).click();
-	await expect(sheet(page).getByText('C’est ton objectif')).toBeVisible();
+	await expect(sheet(page).getByText('Objectif', { exact: true })).toBeVisible();
 });
 
 test('follows a second skill beside the first', async ({ page }) => {

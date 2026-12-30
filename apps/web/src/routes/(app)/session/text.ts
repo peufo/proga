@@ -1,6 +1,5 @@
 // Textes de la session. Les nombres y sont courts : ils se lisent de loin, téléphone au sol.
 import type {
-	LightReason,
 	Objective,
 	PlannedExercise,
 	PlannedStretch,
@@ -58,6 +57,9 @@ export const BLOCKS = {
 	stretches: 'Souplesse'
 } as const;
 
+/** La figure a deux fois moins de séries. */
+export const LIGHT_LABEL = 'session légère';
+
 /** Le bloc de ce qui est en cours. */
 export function blockOf(draft: Draft): string {
 	if (draft.kind === 'stretch') return BLOCKS.stretches;
@@ -82,20 +84,17 @@ export function exerciseSummary(exercise: PlannedExercise, light: boolean): stri
 /** Pourquoi la session ne propose rien, et le bouton vers la progression si elle attend un objectif. */
 export function overText({ goals, done }: SessionPlan): {
 	title: string;
-	advice?: string;
 	action?: string;
 } {
 	if (goals.total === 0) {
 		return {
 			title: 'Choisis d’abord une étape à viser',
-			advice: 'La session propose les étapes qui y mènent.',
 			action: 'Choisir un objectif'
 		};
 	}
 	if (goals.open === 0) {
 		return {
 			title: goals.total > 1 ? 'Objectifs atteints' : 'Objectif atteint',
-			advice: 'La session reprendra quand tu viseras une étape à franchir.',
 			action: 'Voir la progression'
 		};
 	}
@@ -172,18 +171,6 @@ export function nextText(
 		return `${next}, encore ${plural(holdLeft, 'session')} à réussir avant de remonter.`;
 	}
 	return `${next}.`;
-}
-
-const LIGHT_REASONS: Record<LightReason, string> = {
-	failure: 'Échec sur la figure à la dernière session.',
-	'two-sessions': 'Deux sessions normales d’affilée.'
-};
-
-/** Pourquoi la session est légère, ou comment elle le serait. */
-export function lightText(reason: LightReason, { light }: Selection): string {
-	return light
-		? `${LIGHT_REASONS[reason]} Pour récupérer, la figure garde deux fois moins de séries.`
-		: `${LIGHT_REASONS[reason]} Pour récupérer, choisis 20\u00a0min ou moins\u00a0: la figure aura deux fois moins de séries.`;
 }
 
 /** « Étape franchie : L-sit groupé, 20 s. » */

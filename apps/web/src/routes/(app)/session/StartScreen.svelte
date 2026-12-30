@@ -13,10 +13,9 @@
 	import {
 		BLOCKS,
 		canStartNew,
-		durationText,
 		exerciseSummary,
 		goalText,
-		lightText,
+		LIGHT_LABEL,
 		reasonText,
 		restText,
 		stretchSummary,
@@ -83,9 +82,12 @@
 	<div class="flex flex-col gap-1">
 		<div class="flex items-baseline justify-between gap-3">
 			<label for={minutesId} class="font-semibold">Durée</label>
-			<output for={minutesId} class="text-lg font-semibold tabular-nums">
-				{runner.minutes}&nbsp;min
-			</output>
+			<p class="flex items-baseline gap-2">
+				{#if selection.light}<span class="text-sm text-ink-2">{LIGHT_LABEL}</span>{/if}
+				<output for={minutesId} class="text-lg font-semibold tabular-nums">
+					{runner.minutes}&nbsp;min
+				</output>
+			</p>
 		</div>
 		<input
 			id={minutesId}
@@ -95,15 +97,10 @@
 			max={MINUTES.max}
 			step={MINUTES.step}
 			value={runner.minutes}
-			aria-valuetext="{runner.minutes} minutes"
+			aria-valuetext="{runner.minutes} minutes{selection.light ? `, ${LIGHT_LABEL}` : ''}"
 			oninput={(event) => runner.setMinutes(event.currentTarget.valueAsNumber)}
 		/>
-		{#if plan.lightReason}<p>{lightText(plan.lightReason, selection)}</p>{/if}
-		{#if selection.isEmpty}
-			<p>Rien de plus à faire à cette durée.</p>
-		{:else}
-			<p class="font-medium tabular-nums">{durationText(plan, selection)}</p>
-		{/if}
+		{#if selection.isEmpty}<p>Rien de plus à faire à cette durée.</p>{/if}
 	</div>
 
 	{#if selection.warmUp.length > 0}

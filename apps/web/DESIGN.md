@@ -166,6 +166,8 @@ Point de départ provisoire, repris de Poj : le même système calme, au niveau 
 
 Le clair et le sombre ont le même soin. Chaque couleur est une paire `light-dark()` conçue côte à côte. Le thème suit le système, et `data-theme="light|dark"` force un thème sur un sous-arbre.
 
+**Montrer au lieu d'expliquer.** L'écran n'est pas une documentation : un état se voit à sa valeur, à sa place ou à un libellé de deux ou trois mots. Une phrase n'y est que si elle est utile pour agir ; la raison d'une règle va dans la story.
+
 À éviter : le tableau de bord gamifié (trophées, confettis, badges) et la table grise de back-office.
 
 ## Colors
@@ -211,7 +213,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.
-- **Curseur de durée :** en tête de l'écran de départ, un `input` natif de type `range` en teal, haut de 44 px, sa valeur en gras à droite du libellé. Dessous, la durée estimée et la liste changent avec lui.
+- **Curseur de durée :** en tête de l'écran de départ, un `input` natif de type `range` en teal, haut de 44 px, sa valeur en gras à droite du libellé. Dessous, les blocs, leurs minutes et leurs séries changent avec lui. « session légère » s'écrit à côté de la valeur tant qu'elle l'est, sans dire pourquoi.
 - **Blocs de la session :** sur l'écran de départ, un titre par bloc avec ses minutes à droite. L'échauffement et la souplesse tiennent chacun dans un seul panneau, une ligne par mouvement ; un bloc vide ne s'affiche pas. Pendant la session, le nom du bloc est en haut à gauche, face à « Arrêter ».
 - **WarmUpScreen, StretchScreen :** le nom, le minuteur (`BigNumber`) et les points d'attention, ouverts faute d'animation. L'échauffement avance seul : ses boutons ne font que passer, aucun n'est plein.
 - **SessionCard :** en tête de l'accueil, un panneau bordé avec la durée estimée, la figure et ses séries, le renforcement en une ligne, et le seul bouton plein de l'écran.

@@ -22,7 +22,6 @@
 		{#if runner.outdated}
 			<Notice tone="warn" title="Nouvelle session pas prête">{UNREACHABLE} Réessaie.</Notice>
 		{/if}
-		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
 		{#if announced}<Notice icon="check">{announced}</Notice>{/if}
 		{#if done.length > 0}
 			<dl class="flex flex-col gap-3">

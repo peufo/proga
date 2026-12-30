@@ -60,9 +60,14 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await open(page, '/session');
 
 	// 20 min proposées pour récupérer, et refusées.
-	await expect(page.getByText(/^Deux sessions normales d’affilée/)).toBeVisible();
+	const light = page.getByText('session légère', { exact: true });
+	await expect(light).toBeVisible();
 	await expect(duration(page)).toHaveValue('20');
+	await expect(duration(page)).toHaveAttribute('aria-valuetext', '20 minutes, session légère');
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
+	await duration(page).fill('30');
+	await expect(light).toHaveCount(0);
+	await expect(page.getByText('3 × 12 s · repos 1 min')).toBeVisible();
 	await startNormal(page);
 	await settle(page);
 	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
@@ -149,10 +154,12 @@ test('fits the session to the time chosen, on the home page too', async ({ page 
 	// Pas de souplesse en 10 min.
 	expect(await blocks()).not.toContain('Souplesse');
 	await duration(page).fill('60');
-	const chosen = await page.getByText(/^Environ \d+\smin$/).innerText();
+	const chosen = await names();
+	expect(chosen.length).toBeGreaterThan(usual.length);
 	await page.context().setOffline(false);
 	await open(page, '/');
-	await expect(page.getByText(chosen)).toBeVisible();
+	const card = page.getByRole('region', { name: 'Session' });
+	for (const name of chosen) await expect(card).toContainText(name);
 	await page.getByRole('link', { name: 'Ouvrir la session' }).click();
 	await expect(duration(page)).toHaveValue('60');
 });
@@ -279,7 +286,7 @@ test('starts another session on the same day, from its end and from the home pag
 	await settle(page);
 	await button(page, 'Nouvelle session').click();
 	await expect(heading(page, 'Session')).toBeVisible();
-	await expect(page.getByText('Deux sessions normales d’affilée')).toBeVisible();
+	await expect(page.getByText('session légère', { exact: true })).toBeVisible();
 	await expect(page.getByText('1 × 13 s')).toBeVisible();
 
 	// Rien n'y est noté : la session en cours reste celle d'avant.

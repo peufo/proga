@@ -96,8 +96,7 @@
 		</p>
 		{#if isGoal}
 			<p class="flex items-center gap-1.5 font-medium text-accent-text">
-				<Icon name="flag" size={18} />
-				{tree.goalIds.length > 1 ? 'C’est un de tes objectifs' : 'C’est ton objectif'}
+				<Icon name="flag" size={18} />Objectif
 			</p>
 		{/if}
 		<p class="text-ink-2 tabular-nums">

@@ -14,6 +14,7 @@
 		durationText,
 		exerciseSummary,
 		goalText,
+		LIGHT_LABEL,
 		overText,
 		passedStepsText,
 		unsentDraftText,
@@ -102,7 +103,7 @@
 	{#snippet content()}
 		{#if goal}<p class="font-medium">{goal}</p>{/if}
 		<p class="text-sm text-ink-2 tabular-nums">
-			{durationText(plan, selection)}{selection.light ? '\u00a0· session légère' : ''}
+			{durationText(plan, selection)}{selection.light ? `\u00a0· ${LIGHT_LABEL}` : ''}
 		</p>
 		<ul class="flex flex-col gap-2">
 			{#each figure as exercise (exercise.exerciseId)}
@@ -129,7 +130,6 @@
 	{@render card(!started && others.length > 0 ? 'Session suggérée' : 'Session', content, action)}
 {:else}
 	{#snippet content()}
-		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
 		{#if passed}<p>{passed}</p>{/if}
 		{#if canStartNew(plan)}
 			<ul class="flex flex-col gap-2">

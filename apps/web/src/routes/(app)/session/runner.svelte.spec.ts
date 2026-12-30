@@ -1252,6 +1252,17 @@ describe('coming back to the page', () => {
 			expect(runner.message).toBe('La session a changé. Vérifie sa durée, puis commence.');
 		});
 
+		it('starts when only the reason for the same time has changed', async () => {
+			const { runner, reload } = await leftOpen({
+				...planOf([planned()]),
+				lightReason: 'failure'
+			});
+			const next = planOf([planned()], tomorrow);
+			reload.mockResolvedValue({ ...next, lightReason: 'two-sessions' });
+			await runner.start();
+			expect(runner).toMatchObject({ draft: { date: tomorrow }, message: null });
+		});
+
 		it('does not chain the next exercise on yesterday', async () => {
 			const { runner, reload } = await openPage(
 				planOf([planned()]),

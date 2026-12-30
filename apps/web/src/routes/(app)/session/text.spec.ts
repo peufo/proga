@@ -9,7 +9,6 @@ import {
 	durationText,
 	exerciseSummary,
 	goalText,
-	lightText,
 	nextText,
 	overText,
 	passedStepsText,
@@ -50,12 +49,6 @@ it('tells the time and the zones', () => {
 
 	expect(durationText({ ...full, done }, selection)).toBe('Encore environ 13\u00a0min');
 	expect(zonesText({ ...selection, zones: [] })).toBeNull();
-});
-
-it('says why the session is light, or how it would be', () => {
-	const light = { ...plan, lightReason: 'failure' as const };
-	expect(lightText('failure', selectionOf(light, 20))).toMatch(/garde deux fois moins de séries/);
-	expect(lightText('failure', selectionOf(light, 40))).toMatch(/choisis 20\u00a0min ou moins/);
 });
 
 it('says why nothing is proposed', () => {

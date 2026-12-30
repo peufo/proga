@@ -430,7 +430,7 @@ export class SessionRunner {
 	async start() {
 		if (this.adopt() || this.starting) return;
 		if (this.#reading || this.#isStale()) {
-			const { lightReason } = this.plan;
+			const proposed = defaultMinutes(this.plan);
 			const { minutes } = this;
 			this.starting = true;
 			await this.#reading;
@@ -441,7 +441,7 @@ export class SessionRunner {
 			this.outdated = !ready;
 			if (!ready) return;
 			// La durée proposée n'est plus la même : à revoir avant de commencer.
-			if (this.plan.lightReason !== lightReason) {
+			if (defaultMinutes(this.plan) !== proposed) {
 				this.message = 'La session a changé. Vérifie sa durée, puis commence.';
 				return;
 			}
