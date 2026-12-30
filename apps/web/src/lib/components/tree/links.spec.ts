@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD, columnLeft, rowTops, type Cell } from './geometry';
+import { CARD, columnLeft, rowTop, type Cell } from './geometry';
 import { linkPath, routeLinks, type Link, type Point } from './links';
 
 const cell = (column: number, row: number): Cell => ({ column, row });
@@ -10,8 +10,8 @@ interface Segment {
 	to: Point;
 }
 
-function segmentsOf(links: Link[], cells: Cell[], tops: number[]): Segment[] {
-	return routeLinks(links, cells, tops).flatMap(({ points, ...link }) =>
+function segmentsOf(links: Link[], cells: Cell[]): Segment[] {
+	return routeLinks(links, cells).flatMap(({ points, ...link }) =>
 		points.slice(1).flatMap((to, index) => {
 			const from = points[index];
 			return from ? [{ link, from, to }] : [];
@@ -29,10 +29,10 @@ function boxOf({ from, to }: Segment) {
 	};
 }
 
-function crossesCard(segment: Segment, { column, row }: Cell, tops: number[]) {
+function crossesCard(segment: Segment, { column, row }: Cell) {
 	const { left, right, top, bottom } = boxOf(segment);
 	const cardLeft = columnLeft(column);
-	const cardTop = tops[row] ?? 0;
+	const cardTop = rowTop(row);
 	return (
 		left < cardLeft + CARD.width &&
 		right > cardLeft &&
@@ -51,9 +51,9 @@ function shared(a: Segment, b: Segment) {
 
 const haveCommonEnd = (a: Link, b: Link) => a.from === b.from || a.to === b.to;
 
-function expectReadable(links: Link[], cells: Cell[], tops: number[]) {
-	const segments = segmentsOf(links, cells, tops);
-	const crossings = segments.filter((s) => cells.some((c) => crossesCard(s, c, tops)));
+function expectReadable(links: Link[], cells: Cell[]) {
+	const segments = segmentsOf(links, cells);
+	const crossings = segments.filter((s) => cells.some((c) => crossesCard(s, c)));
 	expect(crossings).toEqual([]);
 	const confusions = segments.flatMap((a, index) =>
 		segments
@@ -65,15 +65,10 @@ function expectReadable(links: Link[], cells: Cell[], tops: number[]) {
 }
 
 describe('routeLinks', () => {
-	const tops = rowTops([
-		{ domain: 'core', rows: 2 },
-		{ domain: 'push', rows: 2 }
-	]);
-
 	it('goes straight along a free line', () => {
 		const [from, to] = [cell(1, 0), cell(3, 0)];
-		const y = (tops[0] ?? 0) + CARD.height / 2;
-		const [link] = routeLinks([{ from, to }], [from, to], tops);
+		const y = rowTop(0) + CARD.height / 2;
+		const [link] = routeLinks([{ from, to }], [from, to]);
 		expect(link?.points).toEqual([
 			[columnLeft(1) + CARD.width, y],
 			[columnLeft(3), y]
@@ -82,16 +77,16 @@ describe('routeLinks', () => {
 
 	it('follows its line, then turns just before the arrival', () => {
 		const [from, to, other] = [cell(2, 1), cell(4, 0), cell(3, 0)];
-		const [link] = routeLinks([{ from, to }], [from, to, other], tops);
+		const [link] = routeLinks([{ from, to }], [from, to, other]);
 		expect(link?.points).toHaveLength(4);
-		expectReadable([{ from, to }], [from, to, other], tops);
+		expectReadable([{ from, to }], [from, to, other]);
 	});
 
 	it('goes under its line when a card is in the way', () => {
 		const [from, to, other] = [cell(1, 0), cell(3, 0), cell(2, 0)];
-		const [link] = routeLinks([{ from, to }], [from, to, other], tops);
+		const [link] = routeLinks([{ from, to }], [from, to, other]);
 		expect(link?.points).toHaveLength(6);
-		expectReadable([{ from, to }], [from, to, other], tops);
+		expectReadable([{ from, to }], [from, to, other]);
 	});
 
 	it('keeps two pairs of steps linked both ways apart', () => {
@@ -102,7 +97,7 @@ describe('routeLinks', () => {
 			{ from: c, to: d },
 			{ from: c, to: b }
 		];
-		expectReadable(links, [a, b, c, d], tops);
+		expectReadable(links, [a, b, c, d]);
 	});
 
 	it('stays readable whatever the tree', () => {
@@ -112,10 +107,6 @@ describe('routeLinks', () => {
 			seed = (seed * 48271) % 2147483647;
 			return seed % max;
 		};
-		const categories = [
-			{ domain: 'pull' as const, rows: 2 },
-			{ domain: 'core' as const, rows: 3 }
-		];
 		for (let tree = 0; tree < 200; tree++) {
 			const cells: Cell[] = [];
 			for (let row = 0; row < 5; row++) {
@@ -126,7 +117,7 @@ describe('routeLinks', () => {
 			const links = cells.flatMap((from) =>
 				cells.filter((to) => to.column > from.column && random(8) === 0).map((to) => ({ from, to }))
 			);
-			expectReadable(links, cells, rowTops(categories));
+			expectReadable(links, cells);
 		}
 	});
 });

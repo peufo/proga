@@ -2,11 +2,11 @@ import { page } from 'vitest/browser';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Thumbnail } from '#lib/server/catalog/schema.js';
-import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 import '../../../routes/layout.css';
+import type { ArrangedTree, PlacedStep } from './arrange';
 import TreeGrid from './TreeGrid.svelte';
 
-function step(id: string, column: number, row: number, more: Partial<TreeStep> = {}): TreeStep {
+function step(id: string, column: number, row: number, more: Partial<PlacedStep> = {}): PlacedStep {
 	return {
 		...{
 			id,
@@ -16,16 +16,17 @@ function step(id: string, column: number, row: number, more: Partial<TreeStep> =
 			thumbnail: null,
 			criterion: 20,
 			requires: [],
-			reinforcedBy: []
+			reinforcedBy: [],
+			reinforcement: false,
+			forGoal: null
 		},
-		...{ column, row, domain: 'core', status: 'later', best: 0, declaredOn: null },
+		...{ column, row, depth: column, domain: 'core', status: 'later', best: 0, declaredOn: null },
 		...{ passedBy: null, wouldPass: [], wouldLose: [] },
 		...more
 	};
 }
 
-const path: TreeView = {
-	categories: [{ domain: 'core', rows: 1 }],
+const path: ArrangedTree = {
 	steps: [
 		step('Appui', 1, 0, { status: 'passed', best: 30 }),
 		step('Groupé', 2, 0, { status: 'current', best: 11 }),
@@ -40,7 +41,7 @@ const path: TreeView = {
 };
 
 /** Affiche `tree` dans un écran de téléphone. */
-async function show(tree: TreeView, onselect = vi.fn()) {
+async function show(tree: ArrangedTree, onselect = vi.fn()) {
 	const target = document.createElement('div');
 	target.style.cssText = 'display: flex; flex-direction: column; height: 500px';
 	document.body.append(target);
@@ -63,12 +64,12 @@ describe('TreeGrid', () => {
 		const { onselect } = await show(path);
 
 		await expect
-			.element(page.getByRole('button', { name: /^Appui, 20\ss, franchie$/ }))
+			.element(page.getByRole('button', { name: /^Appui, 20\ss, gainage, franchie$/ }))
 			.toBeInTheDocument();
 		await expect
-			.element(page.getByRole('button', { name: /^Figure, 5\srép\., à venir, objectif$/ }))
+			.element(page.getByRole('button', { name: /^Figure, 5\srép\., gainage, à venir, objectif$/ }))
 			.toBeInTheDocument();
-		const current = page.getByRole('button', { name: /^Groupé, 11 sur 20\ss, en cours$/ });
+		const current = page.getByRole('button', { name: /^Groupé, 11 sur 20\ss, gainage, en cours$/ });
 		await current.click();
 		expect(onselect).toHaveBeenCalledExactlyOnceWith(path.steps[1]);
 	});
@@ -104,18 +105,30 @@ describe('TreeGrid', () => {
 		expect(card.right).toBeLessThanOrEqual(grid.right);
 	});
 
-	it('groups the steps by category', async () => {
-		await show(path);
-		const section = page.getByRole('region', { name: 'Gainage' });
-		await expect.element(section.getByRole('listitem').first()).toBeInTheDocument();
-		expect(section.getByRole('listitem').elements()).toHaveLength(3);
+	it('marks each step with the sign of its domain', async () => {
+		const [first, ...others] = path.steps;
+		assert.exists(first);
+		await show({ ...path, steps: [{ ...first, domain: 'balance' }, ...others] });
+		const signOf = (name: RegExp) =>
+			page.getByRole('button', { name }).element().querySelector('[data-domain]');
+		expect(signOf(/^Appui, 20\ss, équilibre/)?.getAttribute('data-domain')).toBe('balance');
+		expect(signOf(/^Groupé/)?.getAttribute('data-domain')).toBe('core');
+		expect(signOf(/^Appui/)?.innerHTML).not.toBe(signOf(/^Groupé/)?.innerHTML);
+	});
+
+	it('shows a long name whole', async () => {
+		const [first, ...others] = path.steps;
+		assert.exists(first);
+		const name = 'Sortie du handstand sur le côté';
+		await show({ ...path, steps: [{ ...first, name }, ...others] });
+		const text = page.getByText(name).element();
+		expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight);
 	});
 
 	it('opens on the current step, in a tree wider and taller than the screen', async () => {
 		const steps = Array.from({ length: 12 }, (_, row) => step(`Étape ${row}`, 1, row));
 		const current = step('Ici', 6, 9, { status: 'current' });
 		await show({
-			categories: [{ domain: 'core', rows: 12 }],
 			steps: [...steps, current],
 			links: [],
 			goalId: null,

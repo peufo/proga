@@ -10,8 +10,10 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import SubmitButton from '#lib/components/form/SubmitButton.svelte';
+	import DomainSign from '#lib/components/tree/DomainSign.svelte';
 	import { STATUS_LABELS, stepLabel } from '#lib/components/tree/labels.js';
 	import { formatDay } from '#lib/format/dates.js';
+	import { DOMAIN_LABELS } from '#lib/format/domains.js';
 	import { formatValue } from '#lib/format/measures.js';
 	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 	import Button from '#lib/ui/Button.svelte';
@@ -86,6 +88,9 @@
 
 <Sheet bind:open title={step.name} description="Une série de {value(step.criterion)}">
 	<div class="flex flex-col gap-1.5 text-[0.9375rem]">
+		<p class="flex items-center gap-1.5 text-ink-2">
+			<DomainSign domain={step.domain} />{DOMAIN_LABELS[step.domain]}
+		</p>
 		<p class="flex items-center gap-1.5 font-medium">
 			{#if step.status === 'passed'}<Icon name="check" size={18} class="text-ink-2" />{/if}
 			{STATUS_LABELS[step.status]}

@@ -58,6 +58,15 @@
 	--color-level-2: light-dark(oklch(0.52 0.016 266), oklch(0.72 0.009 95));
 	--color-level-3: light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95));
 
+	/* Domaines des exercices, toujours avec leur icône (`DomainSign.svelte`). Ni teal ni rouge :
+	   l'accent et le danger gardent leur sens. */
+	--color-domain-pull: light-dark(oklch(0.47 0.12 250), oklch(0.8 0.09 250));
+	--color-domain-core: light-dark(oklch(0.47 0.14 295), oklch(0.8 0.1 295));
+	--color-domain-push: light-dark(oklch(0.5 0.12 48), oklch(0.8 0.1 55));
+	--color-domain-balance: light-dark(oklch(0.48 0.14 340), oklch(0.8 0.1 340));
+	--color-domain-mobility: light-dark(oklch(0.47 0.1 140), oklch(0.8 0.1 140));
+	--color-domain-legs: light-dark(oklch(0.47 0.09 105), oklch(0.8 0.1 105));
+
 	/* Fond qui relie les jours d'une suite dans le calendrier, et rien d'autre. Teinté pour ne pas se
 	   confondre avec la rampe neutre des cases. */
 	--color-streak: light-dark(oklch(0.9 0.04 186), oklch(0.33 0.045 186));

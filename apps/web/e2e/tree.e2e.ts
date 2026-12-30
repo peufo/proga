@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { holdThenFail, signIn } from './helpers';
+import { holdThenFail, open, signIn } from './helpers';
 
 // L'arbre au format téléphone. La seed : les deux points de départ sont franchis, le L-sit groupé
 // est en cours et l'objectif est le L-sit de 30 s. Chaque test remet l'objectif et les acquis.
@@ -33,7 +33,7 @@ test('opens on the current step, without scrolling the page', async ({ page }) =
 		'page'
 	);
 	await expect(step(page, tuck)).toBeInViewport({ ratio: 1 });
-	await expect(step(page, tuck)).toHaveAccessibleName(/11 sur 20\ss, en cours$/);
+	await expect(step(page, tuck)).toHaveAccessibleName(/11 sur 20\ss, gainage, en cours$/);
 	await expect(step(page, lsit30)).not.toBeInViewport();
 	await expect(step(page, lsit30)).toHaveAccessibleName(/à venir, objectif$/);
 
@@ -73,6 +73,32 @@ test('follows a second skill, apart from the first', async ({ page }) => {
 
 	await act(page, lsit30, 'Viser cette étape');
 	await expect(step(page, lsit30)).toHaveAccessibleName(/objectif$/);
+});
+
+test('shows less of the tree, and remembers it', async ({ page }) => {
+	const option = (name: string) => page.getByRole('button', { name, exact: true });
+	const crunch = step(page, /^Crunch, /);
+	const handstand = step(page, /^Handstand, 30\ss/);
+	await expect(option('Renforcement')).toHaveAttribute('aria-pressed', 'true');
+	await expect(crunch).toHaveCount(1);
+
+	await option('Renforcement').click();
+	await expect(crunch).toHaveCount(0);
+	await expect(handstand).toHaveCount(1);
+	await expect(step(page, tuck)).toBeInViewport({ ratio: 1 });
+
+	await option('Mon objectif seul').click();
+	await expect(handstand).toHaveCount(0);
+	await expect(step(page, lsit30)).toHaveCount(1);
+
+	await open(page, '/tree');
+	await expect(option('Renforcement')).toHaveAttribute('aria-pressed', 'false');
+	await expect(option('Mon objectif seul')).toHaveAttribute('aria-pressed', 'true');
+	await expect(handstand).toHaveCount(0);
+
+	await option('Renforcement').click();
+	await expect(crunch).toHaveCount(1);
+	await expect(handstand).toHaveCount(0);
 });
 
 test('declares a step, then takes it back', async ({ page }) => {

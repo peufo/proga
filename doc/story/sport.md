@@ -13,7 +13,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 - **Usage personnel, pour tester.** Comptes multiples, droits et contributions de tous sont écartés pour l'instant. L'architecture doit seulement permettre d'y passer plus tard.
 - **La banque d'exercices et l'arbre sont deux choses séparées.** On ajoute et on modifie des exercices d'un côté, on manipule l'arbre de l'autre.
 - **Un seul grand arbre, pas plusieurs, mais sans racine unique.** Il a plusieurs points de départ : les étapes qui n'en demandent aucune autre. Les feuilles sont les figures les plus techniques ; les branches se relient entre elles. *Rejeté :* « Marcher » comme racine commune, qui n'est un vrai prérequis de rien et n'apporte rien.
-- **L'arbre s'affiche en grille à deux axes.** De haut en bas, les exercices par catégorie, triés pour que les relations soient cohérentes. Vers la droite, ce qui demande les étapes d'avant. Pas de zoom : les exercices restent visibles, quitte à tronquer et à faire défiler. Une carte libre à zoomer a été essayée et écartée (« c'est le bordel »).
+- **L'arbre s'affiche en grille serrée, le domaine en signe sur chaque case** (décision du 2026-12-30). Les dépendances vont vers la droite, et les progressions courtes se partagent les lignes. Pas de zoom : une carte libre à zoomer a été essayée et écartée (« c'est le bordel »). *Rejeté :* une rangée par catégorie, 18 lignes dès la deuxième figure pour 34 étapes, contre 7 ; et le renforcement regroupé sous les figures, 11 lignes.
 - **Un exercice est un dossier**, avec les fichiers qui produisent son rendu et toutes ses métadonnées.
 - **Le rendu est une animation jouée sur l'appareil**, avec un avatar au choix. Voir « Les animations » plus bas.
 - **Notre propre catalogue d'exercices**, au poids du corps et orienté calisthénie (handstand, L-sit, planche), fondé à terme sur une recherche approfondie de la littérature scientifique. [free-exercise-db](https://github.com/yuhonas/free-exercise-db) est trop léger et peu adapté.
@@ -24,7 +24,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 - **Une seule bonne série franchit une étape.** Le critère est une valeur, par exemple « 10 s » ou « 8 répétitions » : simple à lire et à appliquer. On sait soi-même si on est en forme ou non. *Rejeté :* plusieurs séries dans la séance, ou une confirmation sur deux séances.
 - **On ne prouve pas ce qu'on sait déjà faire.** Franchir une étape acquiert toutes les étapes obligatoires d'avant. On peut aussi déclarer une étape « déjà acquise », sans créer de faux résultat.
 - **L'arbre est un fichier versionné, séparé de la banque.** Un script le contrôle et l'app l'affiche sans le modifier. *Rejeté pour la première version :* l'arbre en base avec un éditeur dans l'app, trop coûteux pour un seul utilisateur. Le passer en base plus tard reste possible, car les résultats n'en dépendent pas.
-- **Un exercice a un domaine principal et des domaines secondaires.** Le principal donne sa ligne dans la grille, les secondaires servent aux filtres. Liste fermée, contrôlée par le script : tirage, gainage, poussée, équilibre, souplesse, jambes. Ni « bras » (les muscles sont déjà dans la fiche) ni « force » (elle s'appliquerait à presque tout). *Rejeté :* des tags sans domaine principal, qui dupliquent les étapes et leurs liens ; *remis à plus tard :* le choix des axes.
+- **Un exercice a un domaine principal et des domaines secondaires.** Le principal donne son signe dans la grille, les secondaires serviront aux filtres. Liste fermée, contrôlée par le script : tirage, gainage, poussée, équilibre, souplesse, jambes. Ni « bras » (les muscles sont déjà dans la fiche) ni « force » (elle s'appliquerait à presque tout). *Rejeté :* des tags sans domaine principal, qui dupliquent les étapes et leurs liens ; *remis à plus tard :* le choix des axes.
 - **L'app dose la session, par une règle fixe et lisible.** Elle dit quoi faire, combien de séries, à quel objectif et avec quel repos. Voir « Une session ». *Rejeté :* un dosage fixe par étape, trop dur au début et trop facile à la fin, et une app qui ne fait que noter.
 - **On vise une session difficile, pas l'échec musculaire.** Un seul retour par exercice, après la dernière série : facile, bien dosé ou échec. *Rejeté :* une question après chaque série, trop de saisie, et aucune question, qui ne voit pas quand c'est trop facile.
 - **Une saisie se corrige.** On peut modifier ou supprimer un résultat, et retirer un acquis déclaré.
@@ -51,15 +51,15 @@ Le reste se calcule, sans être enregistré :
 - **chemin :** l'étape visée et toutes les étapes obligatoires qui y mènent. « L'arbre de la planche » n'est donc rien d'autre que son chemin ;
 - **avancement :** la somme, sur le chemin, de l'avancement de chaque étape : meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie, même par un acquis déclaré. L'accueil l'affiche en part du chemin ;
 - **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
-- **catégorie :** le domaine principal de l'exercice ;
-- **colonne :** la première pour un point de départ, sinon celle juste après l'étape demandée la plus à droite ;
-- **ligne :** calculée d'après la catégorie et les liens. Aucune coordonnée enregistrée.
+- **renforcement :** une étape qui ne mène à aucune figure. Une figure est une étape qui a un « renforcé par » ; ce qu'elle demande n'est pas du renforcement ;
+- **colonne :** celle juste après l'étape demandée la plus à droite ; la première de sa progression pour un point de départ ;
+- **ligne :** calculée d'après les liens et la place libre. Aucune coordonnée enregistrée.
 
 Conséquences, vérifiées dans la maquette :
 
 - Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, l'avancement se recalcule avec le nouvel arbre, et retirer une étape peut faire perdre celles qui n'étaient franchies que grâce à elle.
 - Un même exercice peut servir deux fois, avec deux critères (équilibre libre 10 s, puis 30 s). C'est pour cela que l'étape a son propre identifiant.
-- C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres catégories (la planche groupée demande le L-sit et la grenouille). Le script de contrôle refuse les boucles et les références inconnues. Il liste aussi les points de départ, pour repérer un lien oublié.
+- C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres domaines (la planche groupée demande le L-sit et la grenouille). Le script de contrôle refuse les boucles et les références inconnues. Il liste aussi les points de départ, pour repérer un lien oublié.
 
 ### La saisie d'un résultat
 
@@ -112,13 +112,19 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 
 ### La grille
 
-- Une progression tient sur une ligne : une étape se place à la suite de celle qu'elle demande, si elles sont de la même catégorie.
-- Une étape qui ne peut pas prolonger une ligne en ouvre une, juste sous celle qu'elle demande. *Reporté à la deuxième figure :* ordonner les lignes pour raccourcir les liens, et partager une ligne entre deux courtes progressions, inutile avec les deux lignes du L-sit.
-- L'ordre des catégories (tirage, gainage, poussée, équilibre, souplesse, jambes) est fixe. Parmi les 720 ordres possibles, c'est celui qui raccourcit le plus les liens de l'exemple.
-- À colonne et longueur égales, l'ordre du fichier décide de la ligne.
-- L'onglet s'ouvre sur l'étape en cours la plus à droite du chemin, ou de tout l'arbre sans objectif ; à égalité, sur celle de la ligne du haut. « Chemin seul » ne garde que ce qui mène à l'objectif.
-- Limite : au format téléphone, trois colonnes tiennent en largeur. Un lien entre deux catégories éloignées sort donc de l'écran ; « Chemin seul » en raccourcit une partie.
-- La maquette montre encore « Marcher » comme départ commun et une difficulté par étape : elle est antérieure à ces décisions.
+- Les étapes reliées forment un bloc. Dans un bloc, une étape prolonge la ligne de celle qu'elle demande, la plus longue suite d'abord : le chemin d'une figure tient sur une ligne. Les autres vont dessous, dans une ligne libre à partir de leur colonne, ou dans une nouvelle.
+- Les blocs des figures viennent en haut, dans l'ordre du fichier. Les autres suivent, du plus grand au plus petit, chacun à la première place libre, sans élargir la grille.
+- Deux cases voisines sans trait n'ont donc aucun lien. La colonne ne dit l'avancement qu'à l'intérieur d'un bloc.
+- La grille ne bouge pas quand on change d'objectif, sauf avec « Mon objectif seul ».
+- **Signe du domaine :** une icône et une teinte sur chaque case, jamais la teinte seule. La feuille de l'étape écrit son nom.
+- **Options d'affichage,** en haut de l'écran et gardées sur le téléphone. Elles se combinent, et la grille se resserre à chaque choix :
+  - *Renforcement,* activé au départ : le couper ne laisse que les figures ;
+  - *Mon objectif seul,* coupé au départ : il ne laisse que le chemin de l'objectif, avec ce qui le renforce si *Renforcement* est activé. Il n'apparaît pas sans objectif.
+- Le chemin de l'objectif reste visible dans tous les cas, même si l'objectif est une étape de renforcement.
+- *Rejeté :* un filtre par domaine, qui couperait les chemins qui en traversent deux.
+- L'onglet s'ouvre sur l'étape en cours la plus avancée du chemin, ou de tout l'arbre sans objectif ; à égalité, sur celle de la ligne du haut.
+- Au format téléphone, trois colonnes tiennent en largeur.
+- La maquette montre encore les catégories en rangées, « Marcher » comme départ commun et une difficulté par étape : elle est antérieure à ces décisions.
 
 ### Le dossier d'un exercice
 
@@ -172,7 +178,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 
 **Dans la banque, hors de l'arbre :** les étirements et les exercices d'échauffement. Le handstand a son chemin depuis t21 : voir [content-import.md](content-import.md). La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
 
-**Reportés à la deuxième figure :** les filtres par domaine, « Chemin seul » et les étapes facultatives, presque inutiles avec le seul chemin du L-sit. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
+**Reportées :** les étapes facultatives. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
 
 ### Le chemin du L-sit
 

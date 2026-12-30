@@ -25,6 +25,13 @@
 		today:
 			'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2.5 2.5 4.5-4.5"/>',
 		home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9M10 21v-6h4v6"/>',
+		'domain-pull': '<path d="M4 4h16M12 20V9M7.5 13.5 12 9l4.5 4.5"/>',
+		'domain-core': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',
+		'domain-push': '<path d="M4 20h16M12 4v11M7.5 10.5 12 15l4.5-4.5"/>',
+		'domain-balance': '<path d="M3 9h18M12 9 7 20h10Z"/>',
+		'domain-mobility':
+			'<path d="M4 15a8.5 8.5 0 0 1 16 0M4 15l-1-4.5M4 15l4.5-1M20 15l1-4.5M20 15l-4.5-1"/>',
+		'domain-legs': '<path d="M9 3v8l-2 4v6M15 3v8l2 4v6"/>',
 		tree: '<rect x="2.5" y="4" width="6" height="6" rx="1.5"/><rect x="2.5" y="14" width="6" height="6" rx="1.5"/><rect x="15.5" y="9" width="6" height="6" rx="1.5"/><path d="M8.5 7H12v10H8.5M12 12h3.5"/>',
 		body: '<circle cx="12" cy="4.5" r="2"/><path d="M4.5 9.5h15M12 9.5V15M12 15l-3.5 6M12 15l3.5 6"/>',
 		flag: '<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>',

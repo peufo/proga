@@ -1,16 +1,38 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import {
+		arrange,
+		DEFAULT_OPTIONS,
+		OptionsStore,
+		type ViewOptions
+	} from '#lib/components/tree/arrange.js';
 	import { stepLabel } from '#lib/components/tree/labels.js';
 	import TreeGrid from '#lib/components/tree/TreeGrid.svelte';
 	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import ToggleChip from '#lib/ui/ToggleChip.svelte';
 	import type { PageProps } from './$types';
 	import StepSheet, { type SentForm } from './StepSheet.svelte';
 
 	let { data }: PageProps = $props();
 
 	const goal = $derived(data.tree.steps.find(({ id }) => id === data.tree.goalId));
+
+	// Lues sur le téléphone : le serveur affiche celles par défaut.
+	let options = $state.raw(DEFAULT_OPTIONS);
+	const arranged = $derived(arrange(data.tree, options));
+	const store = () => new OptionsStore(data.user.id, () => localStorage);
+
+	onMount(() => {
+		options = store().read();
+	});
+
+	function choose(change: Partial<ViewOptions>) {
+		options = { ...options, ...change };
+		store().write(options);
+	}
 
 	// Un nouvel objet à chaque ouverture : la feuille repart de zéro, même sur la même étape.
 	let opened = $state.raw<{ step: TreeStep; tree: TreeView }>();
@@ -64,16 +86,35 @@
 					: 'Touche une étape pour choisir ton objectif.'}
 			</p>
 		</PageHeader>
+		<div class="flex gap-2" role="group" aria-label="Affichage">
+			<ToggleChip
+				pressed={options.reinforcement}
+				onclick={() => choose({ reinforcement: !options.reinforcement })}
+			>
+				Renforcement
+			</ToggleChip>
+			{#if goal}
+				<ToggleChip
+					pressed={options.goalOnly}
+					onclick={() => choose({ goalOnly: !options.goalOnly })}
+				>
+					Mon objectif seul
+				</ToggleChip>
+			{/if}
+		</div>
 		<!-- La feuille ouverte cache la page : elle affiche alors les échecs elle-même. -->
 		{#if !open}{@render notice()}{/if}
 	</div>
-	<TreeGrid
-		tree={data.tree}
-		onselect={(step) => {
-			opened = { step, tree: data.tree };
-			open = true;
-		}}
-	/>
+	<!-- Une autre disposition se rouvre sur l'étape en cours. -->
+	{#key options}
+		<TreeGrid
+			tree={arranged}
+			onselect={(step) => {
+				opened = { step, tree: data.tree };
+				open = true;
+			}}
+		/>
+	{/key}
 </div>
 
 {#if opened}

@@ -89,4 +89,4 @@ Une dizaine d'exercices nouveaux au plus par figure. Au-delà, la couper en deux
 ## Hors périmètre
 
 - Import automatique depuis wger ou free-exercise-db : peu de figures, et des textes à réécrire de toute façon.
-- Filtres par domaine et « Chemin seul », que `sport.md` reporte à la deuxième figure : à décider pendant la relecture, une fois la grille à deux figures sous les yeux.
+- Affichage de l'arbre à deux figures : décidé dans t23, voir « La grille » dans `sport.md`.

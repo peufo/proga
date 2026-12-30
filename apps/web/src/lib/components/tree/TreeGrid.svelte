@@ -2,26 +2,19 @@
 	import { onMount } from 'svelte';
 	import { DOMAIN_LABELS } from '#lib/format/domains.js';
 	import { formatValue } from '#lib/format/measures.js';
-	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
+	import type { TreeStep } from '#lib/server/web/tree.js';
 	import StepArt from '#lib/components/step/StepArt.svelte';
 	import StepTrack from '#lib/components/step/StepTrack.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import {
-		CARD,
-		categoryHeight,
-		columnLeft,
-		HEADING_HEIGHT,
-		MARGIN,
-		rem,
-		rowTops
-	} from './geometry';
+	import type { ArrangedTree } from './arrange';
+	import DomainSign from './DomainSign.svelte';
+	import { CARD, columnLeft, MARGIN, rem, rowTop } from './geometry';
 	import { STATUS_LABELS, stepScore } from './labels';
 	import { linkPath, routeLinks } from './links';
 
-	// L'arbre en grille : les catégories de haut en bas, et chaque étape à droite de ce qu'elle
-	// demande. Elle remplit son parent et défile seule, dans les deux sens. Elle s'ouvre sur l'étape
-	// `focusId`.
-	type Props = { tree: TreeView; onselect: (step: TreeStep) => void };
+	// L'arbre en grille : chaque étape à droite de ce qu'elle demande, son domaine en signe sur la case.
+	// Elle remplit son parent et défile seule, dans les deux sens. Elle s'ouvre sur l'étape `focusId`.
+	type Props = { tree: ArrangedTree; onselect: (step: TreeStep) => void };
 
 	let { tree, onselect }: Props = $props();
 
@@ -33,10 +26,9 @@
 
 	let scroller: HTMLElement;
 
-	const tops = $derived(rowTops(tree.categories));
 	const columns = $derived(Math.max(0, ...tree.steps.map(({ column }) => column)));
 	const width = $derived(columnLeft(columns) + CARD.width + MARGIN);
-	const height = $derived(tree.categories.reduce((sum, { rows }) => sum + categoryHeight(rows), 0));
+	const height = $derived(rowTop(1 + Math.max(0, ...tree.steps.map(({ row }) => row))));
 
 	const links = $derived.by(() => {
 		const byId = new Map(tree.steps.map((step) => [step.id, step]));
@@ -46,7 +38,7 @@
 			return from && to ? [{ id: `${fromId} ${toId}`, from, to, ahead }] : [];
 		});
 		return (
-			routeLinks(ends, tree.steps, tops)
+			routeLinks(ends, tree.steps)
 				// Le chemin vers l'objectif par-dessus les autres liens.
 				.sort((a, b) => Number(a.ahead) - Number(b.ahead))
 		);
@@ -86,30 +78,19 @@
 			{/each}
 		</svg>
 
-		{#each tree.categories as { domain, rows } (domain)}
-			<section style:height={rem(categoryHeight(rows))} aria-labelledby="tree-{domain}">
-				<h2
-					id="tree-{domain}"
-					class="sticky left-2 z-10 flex w-fit items-center rounded-lg bg-canvas px-2 text-[0.9375rem] font-semibold"
-					style:height={rem(HEADING_HEIGHT)}
+		<ul>
+			{#each tree.steps as step (step.id)}
+				<li
+					class="absolute"
+					style:left={rem(columnLeft(step.column))}
+					style:top={rem(rowTop(step.row))}
+					style:width={rem(CARD.width)}
+					style:height={rem(CARD.height)}
 				>
-					{DOMAIN_LABELS[domain]}
-				</h2>
-				<ul>
-					{#each tree.steps.filter((step) => step.domain === domain) as step (step.id)}
-						<li
-							class="absolute"
-							style:left={rem(columnLeft(step.column))}
-							style:top={rem(tops[step.row] ?? 0)}
-							style:width={rem(CARD.width)}
-							style:height={rem(CARD.height)}
-						>
-							{@render card(step)}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
+					{@render card(step)}
+				</li>
+			{/each}
+		</ul>
 	</div>
 </div>
 
@@ -123,6 +104,7 @@
 		aria-label={[
 			step.name,
 			value,
+			DOMAIN_LABELS[step.domain].toLowerCase(),
 			STATUS_LABELS[step.status].toLowerCase(),
 			...(isGoal ? ['objectif'] : [])
 		].join(', ')}
@@ -135,12 +117,13 @@
 			isGoal ? 'bg-accent-soft text-ink' : COLORS[step.status]
 		]}
 	>
-		<StepArt thumbnail={step.thumbnail} size={28} class="h-13" />
+		<StepArt thumbnail={step.thumbnail} size={26} class="h-11" />
+		<DomainSign domain={step.domain} class="absolute top-1 left-1" />
 		{#if isGoal}
 			<Icon name="flag" size={16} class="absolute top-1.5 right-1.5 text-accent-text" />
 		{/if}
 		<span class="flex flex-1 flex-col justify-between px-2 py-1.5">
-			<span class="line-clamp-2 font-semibold text-balance">{step.name}</span>
+			<span class="line-clamp-3 font-semibold text-balance">{step.name}</span>
 			<span class="flex flex-col">
 				{#if step.status === 'current'}
 					<StepTrack parts={[step.best / step.criterion]} class="mb-1 h-1" />

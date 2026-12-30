@@ -1,7 +1,7 @@
 // Tracé des liens de l'arbre, à angles droits. Un lien suit la ligne de son départ si elle est
 // libre jusqu'à l'arrivée, sinon l'espace sous cette ligne ; il rejoint l'arrivée dans l'espace
 // juste avant elle. Il ne passe donc jamais sur une carte.
-import { CARD, COLUMN_GAP, columnLeft, ROW_GAP, type Cell } from './geometry';
+import { CARD, COLUMN_GAP, columnLeft, ROW_GAP, rowTop, type Cell } from './geometry';
 
 export interface Link {
 	from: Cell;
@@ -60,12 +60,10 @@ class Lanes {
  * aucun tronçon.
  *
  * @param cells cases occupées par une carte
- * @param tops haut de chaque ligne (`rowTops`)
  */
 export function routeLinks<L extends Link>(
 	links: readonly L[],
-	cells: readonly Cell[],
-	tops: readonly number[]
+	cells: readonly Cell[]
 ): (L & { points: Point[] })[] {
 	const occupied = new Set(cells.map(keyOf));
 	const isRowFree = ({ from, to }: Link) => {
@@ -96,7 +94,7 @@ export function routeLinks<L extends Link>(
 	const xIn = vertical.positions();
 	const yIn = horizontal.positions();
 
-	const middle = (row: number) => (tops[row] ?? 0) + CARD.height / 2;
+	const middle = (row: number) => rowTop(row) + CARD.height / 2;
 	const laneX = (column: number, owner: string) =>
 		columnLeft(column) + CARD.width + COLUMN_GAP * xIn(column, owner);
 
@@ -114,7 +112,7 @@ export function routeLinks<L extends Link>(
 		if (free) return [start, [arrivalX, start[1]], ...arrival];
 
 		const departureX = laneX(from.column, `from ${keyOf(from)}`);
-		const gapY = (tops[from.row] ?? 0) + CARD.height + ROW_GAP * yIn(from.row, keyOf(from));
+		const gapY = rowTop(from.row) + CARD.height + ROW_GAP * yIn(from.row, keyOf(from));
 		return [start, [departureX, start[1]], [departureX, gapY], [arrivalX, gapY], ...arrival];
 	};
 	return routes.map(({ link, free, straight }) => ({
