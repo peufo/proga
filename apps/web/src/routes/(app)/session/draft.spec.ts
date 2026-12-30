@@ -86,6 +86,8 @@ describe('pendingDraft', () => {
 	it.each([today, yesterday])('leaves sets already on the server alone, on %s', (date) => {
 		const over: Partial<Draft> = { date, phase: 'feedback', sets: [12, 12, 12] };
 		expect(pending({ ...over, synced: true, sent: true })).toBeNull();
+		// Écrit avant que le brouillon ne porte `sent`.
+		expect(pending({ ...over, synced: true })).toBeNull();
 		// Retour choisi depuis, pas encore envoyé.
 		expect(pending({ ...over, synced: false, sent: true })).toBeNull();
 		expect(pending(over)).not.toBeNull();

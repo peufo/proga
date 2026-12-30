@@ -305,8 +305,14 @@ export class SessionRunner {
 		this.#write({ sets, synced: false, sent: false });
 	}
 
+	/** Envoyé aussitôt si le serveur a déjà les séries : on peut fermer sans passer par « Suivant ». */
 	chooseFeedback(feedback: Feedback) {
-		this.#write({ feedback, synced: false });
+		const { draft } = this;
+		if (!draft) return;
+		const sent = draft.synced || draft.sent;
+		if (!this.#write({ feedback, synced: false, sent })) return;
+		// Un envoi en cours recommence de lui-même, et garde ce qu'il doit faire ensuite.
+		if (sent && !this.saving) void this.#send();
 	}
 
 	/** Série d'ouverture confirmée, ou exercice terminé : la suite, ou la fin. */

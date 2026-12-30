@@ -107,8 +107,13 @@ for (const answer of ['received', 'lost']) {
 		await holdFor(page, 12);
 		await button(page, 'Série suivante').click();
 		await holdFor(page, 12);
-		// Retour choisi mais pas confirmé : il n'est encore que sur le téléphone.
+		// Retour choisi sans réseau, puis page fermée : il n'est encore que sur le téléphone.
+		await page.waitForLoadState('networkidle');
+		await page.context().setOffline(true);
 		await page.getByRole('radio', { name: /Facile/ }).check();
+		await expect(page.getByText('Pas enregistré')).toBeVisible();
+		await page.goto('about:blank');
+		await page.context().setOffline(false);
 
 		await open(page, '/exercises/tuck-l-sit');
 		const first = page.getByRole('region', { name: 'Résultats' }).getByRole('button').first();

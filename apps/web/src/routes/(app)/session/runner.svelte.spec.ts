@@ -215,12 +215,75 @@ describe('saving', () => {
 		]);
 	});
 
+	it.each(['easy', 'failure'] as const)('sends %s at once, without going on', async (feedback) => {
+		const { runner, save } = await openPage(planOf([planned()]));
+		runner.start(false);
+		await holdAll(runner);
+		runner.chooseFeedback(feedback);
+		await vi.waitFor(() => expect(runner.draft?.synced).toBe(true));
+
+		expect(save).toHaveBeenCalledTimes(2);
+		expect(save.mock.lastCall?.[0]).toMatchObject({
+			sets: [12, 12, 12],
+			session: { feedback }
+		});
+		expect(runner).toMatchObject({ ended: false, draft: { phase: 'feedback', feedback } });
+	});
+
+	it('sends the feedback changed while sending, then goes on as asked', async () => {
+		const { runner, save } = await openPage(planOf([planned()]));
+		runner.start(false);
+		await holdAll(runner);
+		runner.chooseFeedback('easy');
+		const next = runner.next();
+		runner.chooseFeedback('failure');
+		await next;
+
+		expect(save.mock.calls.map(([{ session }]) => session?.feedback)).toEqual([
+			'good',
+			'easy',
+			'failure'
+		]);
+		expect(runner).toMatchObject({ draft: null, ended: true });
+	});
+
+	it('sends the feedback of a draft written before it told what was sent', async () => {
+		const storage = memory();
+		const exercise = planned();
+		const { runner: before } = await openPage(planOf([exercise]), storage);
+		before.start(false);
+		await holdAll(before);
+		const draft = JSON.parse(storage.getItem('proga.session.jonas') ?? '{}');
+		storage.setItem('proga.session.jonas', JSON.stringify({ ...draft, sent: undefined }));
+
+		const { runner, save } = await openPage(planOf([exercise]), storage);
+		runner.chooseFeedback('easy');
+		await vi.waitFor(() => expect(runner.draft?.synced).toBe(true));
+		expect(save.mock.lastCall?.[0].session?.feedback).toBe('easy');
+	});
+
+	/** Ce que l'accueil lirait du brouillon. */
+	function pendingIn(storage: DraftStorage) {
+		const draft = new DraftStore('jonas', () => storage).read();
+		return pendingDraft(draft, TODAY, Date.now())?.action ?? null;
+	}
+
+	it('keeps waiting for a set corrected while sending', async () => {
+		const { runner, save, storage } = await openPage(planOf([planned()]));
+		runner.start(false);
+		save.mockImplementationOnce(async () => {
+			save.mockRejectedValue(new TypeError('Failed to fetch'));
+			runner.setValue(2, 8);
+			return { status: 'saved', plan: planOf([]) };
+		});
+		for (let set = 0; set < 3; set++) hold(runner, 12);
+		await vi.waitFor(() => expect(runner.problem).toBe('offline'));
+		expect(runner.draft).toMatchObject({ sets: [12, 12, 8], synced: false });
+		expect(pendingIn(storage)).toBe('resume');
+	});
+
 	it('tells sets on the server from sets corrected since', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
-		const pending = () => {
-			const draft = new DraftStore('jonas', () => storage).read();
-			return pendingDraft(draft, TODAY, Date.now())?.action ?? null;
-		};
 		runner.start(false);
 		// Un retour choisi pendant l'envoi, puis plus de réseau.
 		save.mockImplementationOnce(async () => {
@@ -231,10 +294,10 @@ describe('saving', () => {
 		for (let set = 0; set < 3; set++) hold(runner, 12);
 		await vi.waitFor(() => expect(runner.problem).toBe('offline'));
 		expect(runner.draft).toMatchObject({ synced: false, sent: true });
-		expect(pending()).toBeNull();
+		expect(pendingIn(storage)).toBeNull();
 
 		runner.setValue(2, 8);
-		expect(pending()).toBe('resume');
+		expect(pendingIn(storage)).toBe('resume');
 	});
 
 	it('takes a set below the target as a failure, until it is corrected', async () => {
@@ -250,11 +313,11 @@ describe('saving', () => {
 		const { runner, save } = await openPage(planOf([planned()]));
 		runner.start(false);
 		await holdAll(runner);
-		runner.chooseFeedback('easy');
 		save.mockImplementationOnce(async () => {
 			runner.setValue(0, 11);
 			return { status: 'saved', plan: planOf([]) };
 		});
+		runner.chooseFeedback('easy');
 		await runner.next();
 
 		expect(save.mock.lastCall?.[0]).toMatchObject({
@@ -561,7 +624,10 @@ describe('a tab that is behind', () => {
 
 	it('does not go on without showing what was corrected elsewhere', async () => {
 		const { ahead, late, save } = await twoTabs(3);
+		save.mockRejectedValue(new TypeError('Failed to fetch'));
 		late.chooseFeedback('easy');
+		await vi.waitFor(() => expect(late.problem).toBe('offline'));
+		save.mockClear();
 		ahead.adopt();
 		ahead.setValue(0, 10);
 		await late.next();
@@ -591,7 +657,7 @@ describe('two requests at once', () => {
 		const { runner, save } = await openPage(planOf([planned()]), memory(), planOf([other]));
 		runner.start(false);
 		await holdAll(runner);
-		runner.chooseFeedback('easy');
+		runner.setValue(0, 13);
 		save.mockClear();
 
 		await Promise.all([runner.next(), runner.stop()]);
