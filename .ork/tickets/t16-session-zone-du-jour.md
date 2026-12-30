@@ -30,12 +30,16 @@ Faits :
 - `lightDayReason` (`apps/web/src/lib/server/domain/session/dosage.ts`) lit les résultats de tous les exercices : avec six exercices dosés, le jour léger serait proposé presque trois jours sur quatre.
 - Le brouillon gardé sur le téléphone copie l'exercice : si `PlannedExercise` change de forme, monter `VERSION` dans `draft.ts`.
 
+- Le temps de figure dépend de son type, force ou équilibre, lu sur le domaine principal de l'exercice (`balance`) : voir « Temps de figure selon son type » dans la story. Aucune étape d'équilibre n'est encore dans `tree.json` : à tester avec un arbre de test.
+- Le matériel disponible filtrera la session dans t19 : garder un seul endroit qui reçoit les choix du jour (durée, puis matériel).
+
 ## Done criteria
 - [ ] La zone du jour est, parmi celles que demandent les étapes en cours par « renforcé par », la moins récemment travaillée en renforcement ; jamais celle de la veille s'il y en a une autre.
 - [ ] Le renforcement propose, pour chaque progression de la zone, son étape en cours, ou la dernière si tout est franchi ; la moins récemment travaillée d'abord, sans répéter un exercice de la figure.
 - [ ] Un curseur sur l'écran de départ choisit la durée, de 10 à 80 min par pas de 10. Il est à 40 par défaut chaque jour, s'utilise au clavier et annonce sa valeur aux lecteurs d'écran.
 - [ ] Bouger le curseur met à jour la liste des exercices et la durée estimée. Le choix vaut pour la journée, sur ce téléphone, et l'accueil montre la même liste.
 - [ ] La session vise la durée choisie, échauffement et souplesse compris, d'après une durée estimée par exercice (séries, côtés, mise en place, repos). Le renforcement prend le temps que la figure laisse.
+- [ ] Une figure d'équilibre (domaine principal `balance`) reçoit le temps prévu par son tableau dans la story, 15 min sur 40, et le renforcement en reçoit d'autant moins ; une figure de force garde le sien. Le type suit l'étape en cours.
 - [ ] Quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste.
 - [ ] À 10 min, la figure passe avant le renforcement ; à 80 min, la session ne répète aucun exercice.
 - [ ] Enregistrer un exercice ne change ni la zone, ni la liste de ce qui reste ce jour-là, sauf la figure suivante ouverte par une étape franchie.
@@ -52,6 +56,7 @@ Faits :
 ## Questions
 - 2026-12-30 — quand la zone du jour n'a plus d'exercice, la suivante de la rotation remplit-elle le reste d'une longue session ? Jonas : oui
 - 2026-12-30 — un jour léger place-t-il le curseur sur 20, avec deux fois moins de séries sur la figure et toutes celles du renforcement ? Jonas : oui
+- 2026-12-30 — comment remplir les 15 min d'une figure d'équilibre, alors que le dosage donne environ 3 séries : plus de séries courtes, ou des essais libres dans un temps donné ? (ouverte, à trancher dans le plan)
 
 ## Review
 
@@ -59,3 +64,4 @@ Faits :
 - 2026-12-30 — créé depuis l'idéation avec Jonas sur la session complète
 - 2026-12-30 — ajout de l'affichage de « renforcé par », oublié au découpage (validé par Jonas)
 - 2026-12-30 — Jonas : un curseur de 10 à 80 min par pas de 10, à 40 par défaut, remplace les durées de 45 et 22 min
+- 2026-12-30 — ajout du temps de figure selon son type, force ou équilibre (demandé par Jonas)

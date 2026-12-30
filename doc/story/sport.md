@@ -205,6 +205,19 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
   | 80 min | 5 min | 5 à 10 min | 60 à 65 min | 5 min |
 
   L'échauffement est une liste fixe, sans objectif du jour ni critère. La figure prend les étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord. Les étirements sont liés à la figure. Le renforcement reçoit tout le temps que les autres n'utilisent pas : un L-sit seul prend 4 à 6 minutes.
+- **Temps de figure selon son type** (ajouté le 2026-12-30). Le type se lit sur le domaine principal de l'exercice de l'étape en cours, sans champ de plus : `balance` donne une figure d'équilibre, tout autre domaine une figure de force. Une même progression peut donc changer de type d'une étape à l'autre.
+  - *Force* (L-sit) : les muscles limitent et fatiguent vite, le renforcement construit la figure. Le tableau ci-dessus s'applique.
+  - *Équilibre* (handstand) : la technique limite, il faut pratiquer. La figure prend plus de temps, en essais courts arrêtés quand la forme se dégrade, et le renforcement en reçoit d'autant moins :
+
+    | Durée | Échauffement | Figure | Renforcement | Souplesse |
+    | --- | --- | --- | --- | --- |
+    | 10 min | 3 min | 7 min | aucun | aucune |
+    | 20 min | 3 min | 10 min | 4 min | 3 min |
+    | 40 min | 5 min | 15 min | 15 min | 5 min |
+    | 80 min | 5 min | 20 min | 50 min | 5 min |
+
+  Ces parts sont des estimations : aucune étude trouvée ne donne de bon rapport entre figure et renforcement.
+- **La souplesse sert la figure, pas la récupération.** Après l'effort, les étirements n'ont d'effet démontré ni sur les courbatures ni sur le retour de la force ([méta-analyse de 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/), preuves faibles). Ils améliorent la souplesse, avec un plafond vers 4 min par séance et 10 min par semaine ([méta-analyse de 2024](https://pubmed.ncbi.nlm.nih.gov/39614059/)). D'où un bloc court, le premier à sauter.
 - **Jour léger :** seul un échec sur la figure le propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
 - **Session longue :** quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
 - **Jour léger et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.

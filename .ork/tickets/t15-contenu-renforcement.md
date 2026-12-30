@@ -1,7 +1,7 @@
 ---
 id: t15
 title: "Contenu : 15 à 20 exercices de renforcement pour le L-sit"
-status: idea
+status: in-progress
 priority: normal
 story: doc/story/sport.md
 depends_on: [t14]
@@ -11,8 +11,8 @@ review:
 model: opus
 effort:
 zones: [exercises, tree.json, doc/story/sport.md]
-branch:
-agent:
+branch: ticket/t15-contenu-renforcement
+agent: session
 paused:
 created: 2026-12-30
 updated: 2026-12-30
@@ -31,17 +31,28 @@ Les exercices sont utilisables sans `movement.json`. Les animations sont hors de
 - [ ] Le plan donne la liste des exercices, leurs progressions et leurs critères ; Jonas l'a validée avant la rédaction.
 - [ ] Au moins 4 ou 5 progressions par zone abdos, hanches et poussée, pour remplir les 20 à 25 minutes de renforcement d'une session de 40 min sans doublon, avec 20 nouveaux exercices au plus ; si les deux ne tiennent pas ensemble, le plan le dit.
 - [ ] Chaque progression renforce au moins une étape du L-sit.
-- [ ] Tout se fait avec le matériel de Jonas.
+- [ ] Tout se fait avec le matériel de Jonas, et chaque fiche dit lequel il faut.
 - [ ] Chaque valeur a une source, ou figure dans `estimated`.
 - [ ] Un échauffement d'environ 5 minutes (`normal`) et sa version de 3 minutes (`short`) sont renseignés.
 - [ ] Les tests passent, `catalog:check` compris
 
 ## Plan
+Validé par Jonas le 2026-12-30. 20 nouveaux exercices, 13 progressions ; critère = une seule série. `*` : estimé. Les autres valeurs se confirment sur la page source, sinon elles vont dans `estimated`.
+
+- **Abdos :** gainage creux groupé 20 s → gainage creux 45 s ; crunch 20* ; crunch inversé 15* ; relevé de genoux suspendu 10* → relevé de jambes suspendu 10 ; dead bug 15 par côté.
+- **Hanches :** levée de jambe assis (existe) → levée des deux jambes assis 15 ; levée assise jambes écartées 10* ; relevé de jambes allongé 15* ; genou levé debout, tenu 30 s* par côté.
+- **Poussée :** pompe inclinée 15* → pompe 15* → pompe déclinée 12* ; pompe → pompe piquée 10 ; pompe → pompe diamant 10* ; abaissement d'épaules sur cales, bras tendus 15*.
+- **Échauffement (5 min / 3 min) :** jumping jacks 90 / 60 s, cercles de poignets 60 / 45 s, pompes scapulaires 60 / 30 s, balancés de jambe 90 / 45 s.
+- **Durées estimées par zone,** des deux tiers du critère au critère : abdos 27 à 31 min, hanches 19 à 22, poussée 22 à 25.
+- **Limite connue :** tant que la pompe n'est pas franchie, trois progressions de poussée proposent le même exercice.
 
 ## Questions
-- 2026-12-30 — quel matériel a Jonas : barre de traction, barres parallèles, cales ? (ouverte)
+- 2026-12-30 — Jonas a aussi des poignées (pompes, L-sit). Le matériel requis est inscrit sur chaque exercice (`equipment`) ; le réglage et le filtre sont dans t19
+- 2026-12-30 — quel matériel a Jonas : barre de traction, barres parallèles, cales ? Jonas : une barre de traction et des cales
 
 ## Review
 
 ## Log
 - 2026-12-30 — créé depuis l'idéation avec Jonas sur la session complète
+- 2026-12-30 — pris en session. Matériel : barre de traction et cales, donc pas de dips aux barres parallèles
+- 2026-12-30 — liste validée par Jonas
