@@ -2,12 +2,13 @@
 	import { resolve } from '$app/paths';
 	import type { PlannedExercise } from '#lib/server/domain/index.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { formatValue } from '#lib/format/measures.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import ActionBar from './ActionBar.svelte';
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
-	import { amount, dose, lightReasonText, reasonText, restText } from './text.js';
+	import { dose, lightReasonText, reasonText, restText } from './text.js';
 
 	// Ce qui attend aujourd'hui, et le choix d'un jour léger s'il est proposé.
 	let { runner }: { runner: SessionRunner } = $props();
@@ -49,7 +50,7 @@
 				{/if}
 				{#if daySets(exercise).opening === 'trial'}
 					<p class="text-sm text-ink-2">
-						Essai à {amount(exercise.criterion, exercise.measure)} proposé pour commencer.
+						Essai à {formatValue(exercise.criterion, exercise.measure)} proposé pour commencer.
 					</p>
 				{/if}
 			</li>

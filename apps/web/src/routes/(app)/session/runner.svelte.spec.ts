@@ -307,7 +307,7 @@ describe('opening set', () => {
 			sets: [20],
 			session: { target: 20, feedback: null, light: false }
 		});
-		expect(runner.message).toBe('Étape franchie : Tenue, 20 s.');
+		expect(runner.message).toBe('Étape franchie : Tenue, 20\u00a0s.');
 	});
 
 	it('leaves the trial out when refused, and on a light day', async () => {

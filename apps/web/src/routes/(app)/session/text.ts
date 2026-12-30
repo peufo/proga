@@ -6,18 +6,10 @@ import type {
 	PlannedExercise
 } from '#lib/server/domain/index.js';
 import { formatDay } from '#lib/format/dates.js';
+import { formatValue } from '#lib/format/measures.js';
 import type { Draft } from './draft.js';
 
 type Measure = PlannedExercise['measure'];
-
-/** « 12 s », « 10 rép. ». */
-export function amount(value: number, measure: Measure): string {
-	return `${value} ${shortUnit(measure)}`;
-}
-
-export function shortUnit(measure: Measure): string {
-	return measure === 'seconds' ? 's' : 'rép.';
-}
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
@@ -30,7 +22,7 @@ export function unit(value: number, { measure, oneSided }: PlannedExercise): str
 
 /** « 3 × 12 s ». */
 export function dose(sets: number, target: number, measure: Measure): string {
-	return `${sets} × ${amount(target, measure)}`;
+	return `${sets} × ${formatValue(target, measure)}`;
 }
 
 /** Repos : « 45 s », « 1 min », « 1 min 30 ». */
@@ -52,7 +44,7 @@ export function secondsUntil(end: number, now: number): number {
 
 /** Pourquoi cet objectif. */
 export function reasonText({ reason, change, holdLeft }: Objective, measure: Measure): string {
-	const by = amount(Math.abs(change), measure);
+	const by = formatValue(Math.abs(change), measure);
 	const raised = change > 0 ? `${by} de plus` : 'l’objectif est au niveau du critère';
 	switch (reason) {
 		case 'first':
@@ -72,7 +64,7 @@ export function reasonText({ reason, change, holdLeft }: Objective, measure: Mea
 
 /** Objectif annoncé avec le retour. */
 export function nextText({ target, reason, holdLeft }: Objective, measure: Measure): string {
-	const next = `La prochaine fois : ${amount(target, measure)}`;
+	const next = `La prochaine fois : ${formatValue(target, measure)}`;
 	if (reason === 'lowered') return `${next}. Deux échecs de suite, on baisse un peu.`;
 	if (reason === 'failure') return `${next}, comme aujourd’hui.`;
 	if (reason === 'hold') {
@@ -98,7 +90,7 @@ export function passedText({
 	criterion,
 	measure
 }: Pick<PlannedExercise, 'name' | 'criterion' | 'measure'>): string {
-	return `Étape franchie : ${name}, ${amount(criterion, measure)}.`;
+	return `Étape franchie : ${name}, ${formatValue(criterion, measure)}.`;
 }
 
 /** Séries d'un autre jour, enregistrées à l'ouverture. */

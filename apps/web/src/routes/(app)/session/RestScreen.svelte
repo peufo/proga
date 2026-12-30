@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatValue } from '#lib/format/measures.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import BigNumber from './BigNumber.svelte';
@@ -7,7 +8,7 @@
 	import ValueStepper from './ValueStepper.svelte';
 	import type { Draft } from './draft.js';
 	import { setCount, targetOf, type SessionRunner } from './runner.svelte.js';
-	import { amount, clock, secondsUntil } from './text.js';
+	import { clock, secondsUntil } from './text.js';
 
 	// Repos entre deux séries, et correction de celle qui vient de finir.
 	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
@@ -16,7 +17,7 @@
 	const left = $derived(secondsUntil(draft.restEndsAt ?? 0, runner.now));
 	const last = $derived(sets.at(-1));
 	const next = $derived(
-		`Ensuite : série ${sets.length + 1} sur ${setCount(draft)}, ${amount(targetOf(draft) ?? 0, exercise.measure)}`
+		`Ensuite : série ${sets.length + 1} sur ${setCount(draft)}, ${formatValue(targetOf(draft) ?? 0, exercise.measure)}`
 	);
 </script>
 

@@ -7,6 +7,8 @@
 
 	// Tout ce qui n'est pas l'arbre s'empile sur l'accueil, réglages compris.
 	const current = $derived(page.url.pathname.startsWith('/tree') ? 'tree' : 'home');
+	// La session occupe tout l'écran : pas d'onglet à toucher par mégarde en plein effort.
+	const focus = $derived(page.url.pathname.startsWith('/session'));
 </script>
 
-<AppShell {current}>{@render children()}</AppShell>
+<AppShell {current} {focus}>{@render children()}</AppShell>

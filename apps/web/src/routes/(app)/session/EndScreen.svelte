@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { formatValue } from '#lib/format/measures.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Screen from './Screen.svelte';
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
-	import { amount } from './text.js';
 
 	// Fin de la session, ou rien à proposer aujourd'hui.
 	let { runner }: { runner: SessionRunner } = $props();
@@ -20,7 +20,7 @@
 	const announced = $derived(
 		runner.message ??
 			(passed.length > 0
-				? `Franchi aujourd’hui : ${passed.map(({ name, criterion, measure }) => `${name}, ${amount(criterion, measure)}`).join(' · ')}.`
+				? `Franchi aujourd’hui : ${passed.map(({ name, criterion, measure }) => `${name}, ${formatValue(criterion, measure)}`).join(' · ')}.`
 				: null)
 	);
 </script>
@@ -39,7 +39,7 @@
 					<div class="flex flex-col gap-0.5 rounded-2xl bg-surface p-4">
 						<dt class="font-semibold">{name}</dt>
 						<dd class="text-ink-2 tabular-nums">
-							{sets.map((value) => amount(value, measure)).join(' · ')}
+							{sets.map((value) => formatValue(value, measure)).join(' · ')}
 						</dd>
 					</div>
 				{/each}
@@ -48,7 +48,17 @@
 		<TooHard steps={tooHard} />
 
 		{#snippet actions()}
-			<Button variant="primary" size="lg" block href={resolve('/(app)')}>Accueil</Button>
+			{#if goal !== 'open'}
+				<Button variant="primary" size="lg" block href={resolve('tree')}>Ouvrir l’arbre</Button>
+			{/if}
+			<Button
+				variant={goal === 'open' ? 'primary' : 'ghost'}
+				size="lg"
+				block
+				href={resolve('/(app)')}
+			>
+				Accueil
+			</Button>
 		{/snippet}
 	</Screen>
 </div>

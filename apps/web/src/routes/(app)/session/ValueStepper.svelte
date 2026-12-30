@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
 	import { VALUE_MAX } from './draft.js';
-	import { shortUnit } from './text.js';
+	import { UNITS } from '#lib/format/measures.js';
 
 	// Valeur d'une série, à corriger d'un pouce ou au clavier.
 	type Props = {
@@ -59,7 +59,7 @@
 				onblur={restore}
 				class="field-sizing-content min-w-6 rounded-md bg-transparent text-center text-xl font-semibold tabular-nums"
 			/>
-			<span class="text-sm text-ink-2">{shortUnit(measure)}</span>
+			<span class="text-sm text-ink-2">{UNITS[measure]}</span>
 		</div>
 		<button
 			type="button"

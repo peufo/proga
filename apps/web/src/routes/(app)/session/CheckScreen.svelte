@@ -6,8 +6,8 @@
 	import type { Draft } from './draft.js';
 	import type { SessionRunner } from './runner.svelte.js';
 	import Notice from '#lib/ui/Notice.svelte';
+	import { formatValue } from '#lib/format/measures.js';
 	import { formatDay } from '#lib/format/dates.js';
-	import { amount } from './text.js';
 
 	// Série d'ouverture à confirmer : l'app en tire l'objectif, ou franchit l'étape.
 	let { runner, draft }: { runner: SessionRunner; draft: Draft } = $props();
@@ -15,10 +15,10 @@
 	const { exercise, kind } = $derived(draft);
 	const value = $derived(draft.sets[0] ?? null);
 	const timed = $derived(exercise.measure === 'seconds');
-	const criterion = $derived(amount(exercise.criterion, exercise.measure));
+	const criterion = $derived(formatValue(exercise.criterion, exercise.measure));
 	const title = $derived.by(() => {
 		if (value === null) return 'Combien de répétitions ?';
-		return `${timed ? 'Tenu' : 'Fait'} ${amount(value, exercise.measure)} ?`;
+		return `${timed ? 'Tenu' : 'Fait'} ${formatValue(value, exercise.measure)} ?`;
 	});
 	const consequence = $derived.by(() => {
 		if (value === null) return exercise.oneSided ? 'Compte le côté le plus faible.' : '';
