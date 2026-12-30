@@ -214,14 +214,13 @@ export class SessionRunner {
 		return true;
 	}
 
-	/** Écran affiché, d'où viennent ses boutons ; `null` avant la lecture du brouillon. */
-	get screen(): string | null {
-		const { draft, work, problem } = this;
-		if (!this.opened) return null;
-		if (this.closing) return `closing ${problem}`;
+	/** Écran affiché ; `undefined` avant la lecture du brouillon. */
+	get screen(): string | undefined {
+		const { draft, work } = this;
+		if (!this.opened) return undefined;
+		if (this.closing) return 'closing';
 		if (!draft) return this.ended || this.plan.exercises.length === 0 ? 'end' : 'start';
-		// Un envoi raté remplace le bouton de l'écran.
-		return work?.stage ?? `${draft.phase} ${draft.kind} ${problem}`;
+		return work?.stage ?? `${draft.phase} ${draft.kind}`;
 	}
 
 	/** Avance l'heure, et termine une tenue ou signale la fin d'un repos. */

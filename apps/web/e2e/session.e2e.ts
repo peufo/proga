@@ -85,7 +85,6 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await settle(page);
 	await button(page, 'Réessayer').click();
 	await expect(page.getByText('Pas enregistré')).toBeHidden();
-	await settle(page);
 
 	await page.getByRole('radio', { name: /Facile/ }).check();
 	await expect(page.getByText('La prochaine fois : 14 s.')).toBeVisible();

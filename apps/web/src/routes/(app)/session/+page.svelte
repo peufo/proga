@@ -12,6 +12,7 @@
 	import WorkScreen from './WorkScreen.svelte';
 	import { beep, keepScreenOn, releaseSound, unlockSound } from './device.js';
 	import { DraftStore } from './draft.js';
+	import { ignoreLateTouches } from './late-touches.svelte.js';
 	import { SessionRunner } from './runner.svelte.js';
 	import { readPlan, saveResult } from './session.remote.js';
 	import { stopText } from './text.js';
@@ -39,17 +40,7 @@
 	const inSession = $derived(draft !== null && !runner.closing);
 	let confirming = $state(false);
 
-	/** Après un changement d'écran, temps pendant lequel un toucher visait encore celui d'avant. */
-	const SETTLE_MS = 800;
-	const screen = $derived(runner.screen);
-	let shown: string | null = null;
-	let changedAt = -Infinity;
-
-	$effect(() => {
-		// À l'ouverture de la page, il n'y a pas d'écran d'avant.
-		if (shown !== null) changedAt = performance.now();
-		shown = screen;
-	});
+	const ignoreLateTouch = ignoreLateTouches(() => runner.screen);
 
 	onMount(() => void runner.open());
 
@@ -67,9 +58,7 @@
 	/** Avant tout bouton : autorise le son, et écarte un toucher destiné à l'écran d'avant. */
 	function onclickcapture(event: MouseEvent) {
 		if (inSession) unlockSound();
-		if (performance.now() - changedAt >= SETTLE_MS) return;
-		event.preventDefault();
-		event.stopPropagation();
+		ignoreLateTouch(event);
 	}
 
 	function onstorage({ key }: StorageEvent) {
@@ -124,7 +113,7 @@
 			</Screen>
 		</div>
 	{:else if runner.opened}
-		{#if screen === 'end'}
+		{#if runner.screen === 'end'}
 			<EndScreen {runner} />
 		{:else}
 			<StartScreen {runner} />

@@ -262,6 +262,21 @@ it('takes a second touch as meant once the screen has settled', async () => {
 	expect(state().buttons).toContain('Démarrer');
 });
 
+it('takes a feedback chosen as soon as the sets are sent again', async () => {
+	const saved: SaveOutcome = { status: 'saved', plan: planOf([]) };
+	await openPage(planOf([{ ...reps, normal: once }]), ['offline', saved]);
+	for (const name of ['Commencer', 'Série faite']) {
+		touch(...placeOf(name));
+		await pass(1000);
+	}
+	touch(...placeOf('Réessayer'));
+	await pass(100);
+	expect(state().buttons).toContain('Suivant');
+	document.querySelector<HTMLElement>('input[type=radio][value=easy]')?.click();
+	await pass(0);
+	expect(JSON.parse(state().draft ?? '{}').feedback).toBe('easy');
+});
+
 it('takes every touch that stays on the same screen, and the one that follows', async () => {
 	await openPage(planOf([reps]), []);
 	touch(...placeOf('Commencer'));
