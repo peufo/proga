@@ -11,6 +11,33 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 /** Mise en place, tenue, puis le temps où l'écran suivant ignore les touchers. */
 const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + seconds) * 1000);
 
+test('reads the session again before starting on a page left open overnight', async ({
+	page,
+	context
+}) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	await expect(heading(page, 'Session du jour')).toBeVisible();
+	const start = page.getByRole('button', { name: /^(Commencer|Continuer|Session normale)$/ });
+
+	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+	await context.setOffline(true);
+	await start.click();
+	await expect(page.getByText('Session du jour pas à jour')).toBeVisible();
+
+	await context.setOffline(false);
+	await start.click();
+	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
+	await button(page, 'Terminer').click();
+	await expect(heading(page, 'Session du jour')).toBeVisible();
+
+	// Connexion expirée : relire la session mène à la connexion.
+	await context.clearCookies();
+	await start.click();
+	await expect(page).toHaveURL(/\/login\?redirectTo=/);
+});
+
 test('runs a session, through a reload and a network cut', async ({ page, context }) => {
 	await signIn(page);
 	await page.clock.install();

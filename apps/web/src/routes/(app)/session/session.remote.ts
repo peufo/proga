@@ -1,6 +1,6 @@
+import { redirect } from '@sveltejs/kit';
 import { command, getRequestEvent, query } from '$app/server';
 import { ConflictError, NotFoundError, type SessionPlan } from '#lib/server/domain/index.js';
-import { ownerOf } from '#lib/server/web/guards.js';
 import { results, sessions } from '#lib/server/web/services.js';
 import { sessionResultSchema } from '#lib/server/web/schemas/results.js';
 
@@ -34,6 +34,9 @@ export const saveResult = command(
 );
 
 /** La session du jour, relue au retour sur la page. */
-export const readPlan = query((): Promise<SessionPlan> =>
-	sessions.plan(ownerOf(getRequestEvent()))
-);
+export const readPlan = query((): Promise<SessionPlan> => {
+	// Pas de `ownerOf` : une `query` n'a pas le droit de lire l'adresse de la page.
+	const { user } = getRequestEvent().locals;
+	if (!user) redirect(303, '/login?redirectTo=/session');
+	return sessions.plan(user.id);
+});
