@@ -54,6 +54,19 @@ test('chooses a goal', async ({ page }) => {
 	await expect(page.getByText(/^Objectif\s: L‑sit \(30\ss\)$/)).toBeVisible();
 });
 
+test('follows a second skill, apart from the first', async ({ page }) => {
+	const handstand30 = /^Handstand, 30\ss/;
+	await act(page, handstand30, 'Viser cette étape');
+	await expect(page.getByText(/^Objectif\s: Handstand \(30\ss\)$/)).toBeVisible();
+	await expect(step(page, handstand30)).toHaveAccessibleName(/à venir, objectif$/);
+	await expect(step(page, /^Position piquée, (0 sur )?20\ss/)).toHaveAccessibleName(/en cours$/);
+	await expect(step(page, /^Handstand dos au mur, /)).toHaveAccessibleName(/à venir$/);
+	await expect(step(page, lsit30)).not.toHaveAccessibleName(/objectif$/);
+
+	await act(page, lsit30, 'Viser cette étape');
+	await expect(step(page, lsit30)).toHaveAccessibleName(/objectif$/);
+});
+
 test('declares a step, then takes it back', async ({ page }) => {
 	await step(page, oneLeg).click();
 	await expect(

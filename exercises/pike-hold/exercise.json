@@ -1,0 +1,26 @@
+{
+	"name": "Position piquée",
+	"domain": "push",
+	"secondaryDomains": [],
+	"zone": "push",
+	"measure": "seconds",
+	"muscles": ["deltoïde antérieur", "trapèze supérieur", "dentelé", "triceps"],
+	"cues": [
+		"Mains à largeur d’épaules, bassin haut, corps en V renversé",
+		"Bras tendus, pieds le plus près possible des mains",
+		"Pousser le sol, épaules vers les oreilles",
+		"Si l’arrière des jambes tire, plier un peu les genoux",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Faire ses premiers équilibres (0:12)",
+			"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=12s"
+		},
+		{
+			"title": "Brieuc Le Dantec, Réussir la montée en force (13:40)",
+			"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=820s"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

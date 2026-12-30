@@ -61,7 +61,11 @@ describe('placeSteps', () => {
 			'l-sit-3': '6:0',
 			'seated-leg-lift-1': '1:1'
 		});
-		expect(placeSteps(catalog).categories.map(({ domain }) => domain)).toEqual(['core', 'push']);
+		expect(placeSteps(catalog).categories.map(({ domain }) => domain)).toEqual([
+			'core',
+			'push',
+			'balance'
+		]);
 	});
 
 	it('puts a step right after the furthest one it requires, whatever the file order', () => {
@@ -143,7 +147,11 @@ describe('treeView', () => {
 		const states = stepStates(catalog.steps, new Map(), new Map());
 		const { steps } = treeView(catalog, placeSteps(catalog), { goal: null, path: [], states });
 		const drawn = steps.filter(({ thumbnail }) => thumbnail).map(({ exerciseId }) => exerciseId);
-		expect(drawn).toEqual(['l-sit', 'l-sit', 'l-sit', 'push-up']);
+		expect(drawn).toEqual([
+			...['l-sit', 'l-sit', 'l-sit'],
+			'push-up',
+			...['handstand', 'handstand', 'handstand']
+		]);
 	});
 
 	/** a → b → c → d, et e → f à part, plus bas dans la grille. */

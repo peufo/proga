@@ -1,0 +1,32 @@
+{
+	"name": "Handstand décollé du mur",
+	"domain": "balance",
+	"secondaryDomains": ["push"],
+	"zone": "push",
+	"measure": "seconds",
+	"equipment": ["wall"],
+	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
+	"cues": [
+		"Partir du handstand dos au mur, corps bien gainé",
+		"Appuyer du bout des doigts : les pieds quittent le mur",
+		"Relâcher un peu : ils y reviennent",
+		"Décoller avec les mains, sans pousser le mur du pied",
+		"Compter seulement le temps sans toucher le mur",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Apprendre l’équilibre chez soi (0:52)",
+			"url": "https://www.youtube.com/watch?v=A4x8HDRVvqA&t=52s"
+		},
+		{
+			"title": "Brieuc Le Dantec, Faire ses premiers équilibres (3:20)",
+			"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=200s"
+		},
+		{
+			"title": "Tom Merrick, How To Actually Use The Wall",
+			"url": "https://www.youtube.com/watch?v=0WHLf5KmG84"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

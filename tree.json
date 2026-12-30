@@ -543,6 +543,258 @@
 				}
 			],
 			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "pike-hold-1",
+			"exercise": "pike-hold",
+			"criterion": 20,
+			"requires": [],
+			"reinforcedBy": ["pike-push-up-1", "hollow-hold-1", "frog-stand-1"],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (0:12)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=12s"
+				},
+				{
+					"title": "Brieuc Le Dantec, Réussir la montée en force (9:45)",
+					"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=585s"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "elevated-pike-hold-1",
+			"exercise": "elevated-pike-hold",
+			"criterion": 20,
+			"requires": ["pike-hold-1"],
+			"reinforcedBy": ["pike-push-up-1", "hollow-hold-1", "frog-stand-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (0:50)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=50s"
+				},
+				{
+					"title": "Brieuc Le Dantec, Réussir la montée en force (9:45)",
+					"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=585s"
+				}
+			],
+			"estimated": ["criterion", "sets", "rest", "increment"]
+		},
+		{
+			"id": "back-to-wall-handstand-1",
+			"exercise": "back-to-wall-handstand",
+			"criterion": 30,
+			"requires": ["elevated-pike-hold-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Apprendre l’équilibre chez soi (0:46)",
+					"url": "https://www.youtube.com/watch?v=A4x8HDRVvqA&t=46s"
+				},
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (3:08)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=188s"
+				},
+				{
+					"title": "Brieuc Le Dantec, Réussir la montée en force (16:15)",
+					"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=975s"
+				},
+				{
+					"title": "Coach, Start Building Up To Do A Handstand",
+					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+				}
+			],
+			"estimated": ["increment"]
+		},
+		{
+			"id": "handstand-side-exit-1",
+			"exercise": "handstand-side-exit",
+			"criterion": 5,
+			"requires": ["back-to-wall-handstand-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (4:26)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=266s"
+				},
+				{
+					"title": "Fitness Volt, Handstand",
+					"url": "https://fitnessvolt.com/calisthenics/handstand/"
+				},
+				{
+					"title": "Coach, Start Building Up To Do A Handstand",
+					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+				}
+			],
+			"estimated": ["criterion", "increment"]
+		},
+		{
+			"id": "wall-handstand-balance-1",
+			"exercise": "wall-handstand-balance",
+			"criterion": 15,
+			"requires": ["back-to-wall-handstand-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 5,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Apprendre l’équilibre chez soi (1:02)",
+					"url": "https://www.youtube.com/watch?v=A4x8HDRVvqA&t=62s"
+				},
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (5:09)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=309s"
+				},
+				{
+					"title": "Coach, Start Building Up To Do A Handstand",
+					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+				}
+			],
+			"estimated": ["sets", "increment"]
+		},
+		{
+			"id": "handstand-1",
+			"exercise": "handstand",
+			"criterion": 10,
+			"requires": ["wall-handstand-balance-1", "handstand-side-exit-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 4,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Fitness Volt, Handstand",
+					"url": "https://fitnessvolt.com/calisthenics/handstand/"
+				},
+				{
+					"title": "Brieuc Le Dantec, Faire ses premiers équilibres (5:09)",
+					"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=309s"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "handstand-2",
+			"exercise": "handstand",
+			"criterion": 20,
+			"requires": ["handstand-1"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 5,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Brieuc Le Dantec, Réussir la montée en force (21:43)",
+					"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=1303s"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "handstand-3",
+			"exercise": "handstand",
+			"criterion": 30,
+			"requires": ["handstand-2"],
+			"reinforcedBy": [
+				"pike-push-up-1",
+				"hollow-hold-1",
+				"frog-stand-1",
+				"chest-to-wall-handstand-1"
+			],
+			"stretches": ["puppy-pose"],
+			"sets": 5,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Fitness Volt, Handstand",
+					"url": "https://fitnessvolt.com/calisthenics/handstand/"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "frog-stand-1",
+			"exercise": "frog-stand",
+			"criterion": 20,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Coach, Start Building Up To Do A Handstand",
+					"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+				},
+				{
+					"title": "Breaking Muscle, 4-Week Handstand Program (semaine 1)",
+					"url": "https://breakingmuscle.com/strength-conditioning-pamela-gagnon-week-1/"
+				}
+			],
+			"estimated": ["increment"]
+		},
+		{
+			"id": "chest-to-wall-handstand-1",
+			"exercise": "chest-to-wall-handstand",
+			"criterion": 30,
+			"requires": ["elevated-pike-hold-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Fitness Volt, Handstand",
+					"url": "https://fitnessvolt.com/calisthenics/handstand/"
+				},
+				{
+					"title": "Tom Merrick, The Complete Handstand Guide (4:15)",
+					"url": "https://www.youtube.com/watch?v=2-3wv5kLNnw&t=255s"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
 		}
 	]
 }

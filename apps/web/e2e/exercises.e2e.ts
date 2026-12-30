@@ -46,7 +46,7 @@ test('lists the bank by domain, without sideways scrolling', async ({ page }) =>
 		'Souplesse',
 		'Jambes'
 	]);
-	await expect(page.locator('section').getByRole('listitem')).toHaveCount(29);
+	await expect(page.locator('section').getByRole('listitem')).toHaveCount(37);
 	// L'onglet est le bon dès le rendu serveur.
 	const html = await (await page.request.get('/exercises/push-up')).text();
 	expect(html).toMatch(/aria-current="page"[^>]*>(?:(?!<\/a>).)*Exercices/s);
@@ -216,7 +216,7 @@ test('says that sets noted here leave the session to do', async ({ page }) => {
 	await expect(note).toHaveCount(0);
 
 	// Étape déjà franchie, puis exercice hors de l'arbre.
-	for (const id of ['foot-supported-l-sit', 'handstand']) {
+	for (const id of ['foot-supported-l-sit', 'hip-flexor-stretch']) {
 		await open(page, `/exercises/${id}`);
 		await button(page, 'Noter mes séries').click();
 		await expect(field(page, 'Série 1')).toBeVisible();

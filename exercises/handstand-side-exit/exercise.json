@@ -1,0 +1,32 @@
+{
+	"name": "Sortie du handstand sur le côté",
+	"domain": "balance",
+	"secondaryDomains": ["push"],
+	"zone": "push",
+	"measure": "reps",
+	"oneSided": true,
+	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
+	"cues": [
+		"Sol dégagé, rien derrière ni sur les côtés",
+		"Monter à mi-hauteur, puis basculer le bassin d’un côté",
+		"Reposer les pieds l’un après l’autre, sur le côté",
+		"Monter un peu plus haut à chaque fois, sans se presser",
+		"Une série : un côté, puis l’autre ; noter le plus faible",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Faire ses premiers équilibres (4:26)",
+			"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=266s"
+		},
+		{
+			"title": "Brieuc Le Dantec, Apprendre l’équilibre chez soi (1:09)",
+			"url": "https://www.youtube.com/watch?v=A4x8HDRVvqA&t=69s"
+		},
+		{
+			"title": "Fitness Volt, Handstand",
+			"url": "https://fitnessvolt.com/calisthenics/handstand/"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

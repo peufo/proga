@@ -1,0 +1,27 @@
+{
+	"name": "Grenouille",
+	"domain": "balance",
+	"secondaryDomains": ["push"],
+	"zone": "push",
+	"measure": "seconds",
+	"muscles": ["fléchisseurs du poignet", "deltoïde antérieur", "triceps", "dentelé"],
+	"cues": [
+		"Accroupi, mains à largeur d’épaules, doigts écartés",
+		"Coudes un peu pliés, contre l’intérieur des genoux",
+		"Avancer les épaules jusqu’à ce que les pieds se décollent, sans sauter",
+		"Bascule en avant : appuyer du bout des doigts",
+		"Un coussin devant la tête au début",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Tom Merrick, The Complete Handstand Guide (2:15)",
+			"url": "https://www.youtube.com/watch?v=2-3wv5kLNnw&t=135s"
+		},
+		{
+			"title": "Coach, Start Building Up To Do A Handstand",
+			"url": "https://www.coachweb.com/bodyweight-workouts/8537/start-building-up-to-do-a-handstand-with-this-workout"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

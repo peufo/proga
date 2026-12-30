@@ -1,0 +1,36 @@
+{
+	"name": "Handstand ventre au mur",
+	"domain": "push",
+	"secondaryDomains": ["balance"],
+	"zone": "push",
+	"measure": "seconds",
+	"equipment": ["wall"],
+	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
+	"cues": [
+		"Départ en position de pompe, pieds contre le mur",
+		"Monter les pieds et rapprocher les mains, peu à peu",
+		"Côtes rentrées, fessiers serrés, corps en ligne",
+		"Repousser le sol, épaules vers les oreilles",
+		"Garder assez de force pour redescendre en marchant avec les mains",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Réussir la montée en force (18:58)",
+			"url": "https://www.youtube.com/watch?v=BlxdYllF2jI&t=1138s"
+		},
+		{
+			"title": "Tom Merrick, The Complete Handstand Guide (4:15)",
+			"url": "https://www.youtube.com/watch?v=2-3wv5kLNnw&t=255s"
+		},
+		{
+			"title": "Fitness Volt, Handstand",
+			"url": "https://fitnessvolt.com/calisthenics/handstand/"
+		},
+		{
+			"title": "Steven Low, The Handstand (extrait d’Overcoming Gravity)",
+			"url": "https://www.artofmanliness.com/strength/fitness/build-ability-full-handstand/"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

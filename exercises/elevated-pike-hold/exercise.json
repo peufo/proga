@@ -1,0 +1,27 @@
+{
+	"name": "Position piquée, pieds surélevés",
+	"domain": "push",
+	"secondaryDomains": [],
+	"zone": "push",
+	"measure": "seconds",
+	"equipment": ["support"],
+	"muscles": ["deltoïde antérieur", "trapèze supérieur", "dentelé", "triceps"],
+	"cues": [
+		"Pieds sur un support stable, qui ne glisse pas",
+		"Reculer les mains vers le support, bassin au-dessus des épaules",
+		"Bras tendus, épaules vers les oreilles",
+		"Plus le support est haut, plus les épaules portent",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Faire ses premiers équilibres (0:50)",
+			"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=50s"
+		},
+		{
+			"title": "Tom Merrick, The Complete Handstand Guide (3:33)",
+			"url": "https://www.youtube.com/watch?v=2-3wv5kLNnw&t=213s"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

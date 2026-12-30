@@ -157,7 +157,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
-**Dans la banque, hors de l'arbre :** le handstand, déjà animé, deux étirements et les exercices d'échauffement. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
+**Dans la banque, hors de l'arbre :** les étirements et les exercices d'échauffement. Le handstand a son chemin depuis t21 : voir [content-import.md](content-import.md). La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
 
 **Reportés à la deuxième figure :** les filtres par domaine, « Chemin seul » et les étapes facultatives, presque inutiles avec le seul chemin du L-sit. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
 
@@ -231,7 +231,7 @@ La session ne s'en sert pas encore.
 
 - **`zone`,** sur l'exercice : obligatoire dès qu'une étape l'utilise. La zone d'une progression de renforcement est celle de l'étape citée.
 - **`reinforcedBy`,** sur l'étape : la plus avancée de chaque progression. Elle ne peut être ni sur le chemin de l'étape, ni une étape qui la demande : une figure ne se renforce pas par plus dur qu'elle.
-- **`equipment`,** sur l'exercice : le matériel qui convient, un seul de la liste suffit. Barre de traction (`bar`), cales (`blocks`), poignées de pompes (`handles`), support stable comme une chaise ou un banc (`support`). Absent si rien n'est nécessaire.
+- **`equipment`,** sur l'exercice : le matériel qui convient, un seul de la liste suffit. Barre de traction (`bar`), cales (`blocks`), poignées de pompes (`handles`), support stable comme une chaise ou un banc (`support`), mur (`wall`). Absent si rien n'est nécessaire.
 - **`stretches`,** sur l'étape : des exercices d'étirement, qui ont chacun une durée de tenue (`hold`, en secondes).
 - **`warm-up.json` :** une liste normale et une courte (`short`, pour 20 min ou moins), faites d'exercices de la banque avec une durée, les deux côtés compris. Le nom, les points d'attention et l'animation y servent donc aussi. *Rejeté :* du texte libre.
 

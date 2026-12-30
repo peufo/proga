@@ -1,0 +1,21 @@
+{
+	"name": "Étirement des épaules, bras devant",
+	"domain": "mobility",
+	"secondaryDomains": [],
+	"measure": "seconds",
+	"hold": 30,
+	"muscles": ["épaules", "haut du dos"],
+	"cues": [
+		"À quatre pattes, bassin au-dessus des genoux",
+		"Avancer les mains, bras tendus, et descendre la poitrine vers le sol",
+		"Tenir 10 à 30 s, en respirant",
+		"Trop raide : poser les mains sur des cales ou une chaise",
+		"Pincement en haut de l’épaule ou fourmis dans les doigts : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Dani Winks, Puppy Pose",
+			"url": "https://daniwinks.squarespace.com/flexopedia/puppy-pose"
+		}
+	]
+}

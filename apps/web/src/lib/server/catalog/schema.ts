@@ -10,10 +10,10 @@ export const DOMAINS = ['pull', 'core', 'push', 'balance', 'mobility', 'legs'] a
 export const ZONES = ['abs', 'hips', 'push', 'pull', 'legs'] as const;
 
 /**
- * Matériel : barre de traction, cales, poignées de pompes, et support stable pour surélever les
+ * Matériel : barre de traction, cales, poignées de pompes, mur, et support stable pour surélever les
  * mains ou les pieds (chaise, banc, marche).
  */
-export const EQUIPMENT = ['bar', 'blocks', 'handles', 'support'] as const;
+export const EQUIPMENT = ['bar', 'blocks', 'handles', 'support', 'wall'] as const;
 
 /** Unité des valeurs d'un exercice. */
 export const MEASURES = ['seconds', 'reps'] as const;

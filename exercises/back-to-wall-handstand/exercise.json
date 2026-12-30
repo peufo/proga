@@ -1,0 +1,29 @@
+{
+	"name": "Handstand dos au mur",
+	"domain": "push",
+	"secondaryDomains": ["balance"],
+	"zone": "push",
+	"measure": "seconds",
+	"equipment": ["wall"],
+	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
+	"cues": [
+		"Mains à largeur d’épaules, à un pied environ du mur",
+		"Départ de sprinteur : une jambe pousse, l’autre va chercher le mur",
+		"Regard fixe, juste devant la ligne des mains",
+		"Repousser le sol, bras tendus, jambes tirées vers le haut",
+		"Ventre serré, sans cambrer",
+		"Redescendre une jambe après l’autre, avant d’être à bout",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Brieuc Le Dantec, Apprendre l’équilibre chez soi (0:07)",
+			"url": "https://www.youtube.com/watch?v=A4x8HDRVvqA&t=7s"
+		},
+		{
+			"title": "Brieuc Le Dantec, Faire ses premiers équilibres (1:05)",
+			"url": "https://www.youtube.com/watch?v=59ttse_W0gk&t=65s"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}
