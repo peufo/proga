@@ -6,20 +6,23 @@
 	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
 	import type { PendingDraft } from './session/draft.js';
+	import { isStarted, selectionOf } from './session/choices.js';
 	import {
 		canStartNew,
+		durationText,
 		exerciseSummary,
-		isStarted,
-		lightSession,
 		overText,
 		passedStepsText,
-		unsentDraftText
+		unsentDraftText,
+		zonesText
 	} from './session/text.js';
 
 	// La session en cours ou la prochaine, avec les règles et les mots de l'écran Session : le brouillon
 	// du téléphone passe d'abord, comme à son ouverture.
 	type Props = {
 		plan: SessionPlan;
+		/** Durée choisie sur ce téléphone, ou celle par défaut. */
+		minutes: number;
 		pending: PendingDraft | null;
 		/** À la place de la session, quand le jour a changé et qu'elle n'est pas relue. */
 		notice: string | null;
@@ -28,9 +31,12 @@
 		onretry?: () => void;
 	};
 
-	let { plan, pending, notice, reading, onretry }: Props = $props();
+	let { plan, minutes, pending, notice, reading, onretry }: Props = $props();
 
-	const { proposed, light } = $derived(lightSession(plan));
+	const selection = $derived(selectionOf(plan, minutes));
+	const figure = $derived(selection.exercises.filter(({ zone }) => zone === null));
+	const reinforcement = $derived(selection.exercises.filter(({ zone }) => zone !== null));
+	const names = new Intl.ListFormat('fr', { type: 'unit' });
 	const over = $derived(overText(plan));
 	const passed = $derived(passedStepsText(plan));
 </script>
@@ -83,15 +89,21 @@
 	{#snippet content()}<p class="text-ink-2">{unsentDraftText(pending.draft)}</p>{/snippet}
 	{#snippet action()}{@render openSession('Ouvrir la session')}{/snippet}
 	{@render card('Séries à enregistrer', content, action)}
-{:else if plan.exercises.length > 0}
+{:else if selection.exercises.length > 0}
 	{#snippet content()}
-		{#if light}
-			<p class="text-sm text-ink-2">{proposed ? 'Session légère proposée' : 'Session légère'}</p>
-		{/if}
+		<p class="text-sm text-ink-2 tabular-nums">
+			{durationText(plan, selection)}{selection.light ? '\u00a0· session légère' : ''}
+		</p>
 		<ul class="flex flex-col gap-2">
-			{#each plan.exercises as exercise (exercise.exerciseId)}
-				{@render line(exercise.name, exerciseSummary(exercise, light))}
+			{#each figure as exercise (exercise.exerciseId)}
+				{@render line(exercise.name, exerciseSummary(exercise, selection.light))}
 			{/each}
+			{#if reinforcement.length > 0}
+				{@render line(
+					zonesText(selection) ?? 'Renforcement',
+					names.format(reinforcement.map(({ name }) => name))
+				)}
+			{/if}
 		</ul>
 	{/snippet}
 	{#snippet action()}

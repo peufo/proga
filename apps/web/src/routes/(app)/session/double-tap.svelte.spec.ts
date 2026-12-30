@@ -29,8 +29,8 @@ vi.mock('./session.remote.js', () => ({
 const planOf = (exercises: PlannedExercise[], reason: 'failure' | null = null): SessionPlan => ({
 	...plan,
 	today: calendarDay(new Date()),
-	light: { reason, chosen: null },
-	exercises
+	lightReason: reason,
+	queue: exercises
 });
 
 const hold = exercise;
@@ -110,8 +110,7 @@ const refused: SaveOutcome = { status: 'refused' };
 const cases: Case[] = [
 	{ first: reps, button: 'Commencer', shows: 'Série faite' },
 	{ first: hold, button: 'Commencer', shows: 'Démarrer' },
-	{ first: reps, proposed: true, button: 'Commencer en léger', shows: 'Série faite' },
-	{ first: reps, proposed: true, button: 'Session normale', shows: 'Série faite' },
+	{ first: reps, proposed: true, button: 'Commencer', shows: 'Série faite' },
 	{
 		first: { ...reps, ...trial },
 		path: ['Commencer'],

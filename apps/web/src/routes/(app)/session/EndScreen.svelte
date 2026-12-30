@@ -11,9 +11,9 @@
 	// Fin de la session, ou rien à proposer.
 	let { runner }: { runner: SessionRunner } = $props();
 
-	const { goal, exercises, done, tooHard } = $derived(runner.plan);
+	const { done, tooHard } = $derived(runner.plan);
 	const over = $derived(overText(runner.plan));
-	const title = $derived(goal === 'open' && exercises.length > 0 ? 'Session arrêtée' : over.title);
+	const title = $derived(runner.selection.exercises.length > 0 ? 'Session arrêtée' : over.title);
 	const announced = $derived(runner.message ?? passedStepsText(runner.plan));
 </script>
 

@@ -15,7 +15,8 @@ function step(id: string, column: number, row: number, more: Partial<TreeStep> =
 			measure: 'seconds',
 			thumbnail: null,
 			criterion: 20,
-			requires: []
+			requires: [],
+			reinforcedBy: []
 		},
 		...{ column, row, domain: 'core', status: 'later', best: 0, declaredOn: null },
 		...{ passedBy: null, wouldPass: [], wouldLose: [] },

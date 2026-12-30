@@ -44,6 +44,14 @@ test('opens on the current step, without scrolling the page', async ({ page }) =
 	expect(overflow).toEqual([0, 0]);
 });
 
+test('says what reinforces a step, without an arrow for it', async ({ page }) => {
+	await step(page, tuck).click();
+	await expect(sheet(page).getByText(/^Renforcée par .*Crunch.*\.$/)).toBeVisible();
+	await sheet(page).getByRole('button', { name: 'Fermer' }).click();
+	await step(page, /^Crunch, /).click();
+	await expect(sheet(page).getByText(/^Renforcée par/)).toHaveCount(0);
+});
+
 test('chooses a goal', async ({ page }) => {
 	await act(page, lsit10, 'Viser cette étape');
 	await expect(page.getByText(/^Objectif\s: L‑sit \(10\ss\)$/)).toBeVisible();

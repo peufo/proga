@@ -106,6 +106,11 @@
 		{#if step.requires.length > 0}
 			<p class="text-ink-2">Demande {quote(step.requires)}.</p>
 		{/if}
+		{#if step.reinforcedBy.length > 0}
+			<p class="text-ink-2">
+				Renforcée par {new Intl.ListFormat('fr').format(step.reinforcedBy)}.
+			</p>
+		{/if}
 		<a
 			href={resolve(`exercises/${step.exerciseId}`)}
 			class="-mb-2.5 inline-flex h-11 items-center gap-0.5 self-start font-medium text-accent-text hover:underline"

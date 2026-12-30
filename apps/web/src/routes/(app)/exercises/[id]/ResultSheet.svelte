@@ -36,7 +36,7 @@
 		limits: { dateMin: string; sets: number };
 		/** La session partira de la première série notée. */
 		setsFirstObjective: boolean;
-		/** Critère de l'étape que la session propose encore aujourd'hui avec cet exercice. */
+		/** Critère de l'étape de la figure que la session propose encore avec cet exercice. */
 		plannedCriterion: number | null;
 		/** Un envoi est en cours, celui-ci ou un autre. */
 		busy: boolean;

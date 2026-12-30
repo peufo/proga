@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { SessionPlan } from '#lib/server/domain/index.js';
 import '../layout.css';
 import { newDraft, type PendingDraft } from './session/draft.js';
-import { exercise, plan as session } from './session/fixtures.js';
+import { exercise, plan as session, reinforcement } from './session/fixtures.js';
 import SessionCard from './SessionCard.svelte';
 
 const plan: SessionPlan = { ...session, today: '2026-12-30' };
@@ -16,12 +16,14 @@ function pending(action: PendingDraft['action'], date: string): PendingDraft {
 
 const show = (props: {
 	plan?: SessionPlan;
+	minutes?: number;
 	pending?: PendingDraft;
 	notice?: string;
 	onretry?: () => void;
 }) =>
 	render(SessionCard, {
 		plan,
+		minutes: 40,
 		pending: null,
 		notice: null,
 		reading: false,
@@ -39,29 +41,39 @@ describe('SessionCard', () => {
 			name,
 			exerciseId: name
 		}));
-		await show({ plan: { ...plan, exercises: three } });
+		await show({ plan: { ...plan, queue: three } });
 		await expect.element(title('Session')).toBeVisible();
 		expect(page.getByText('3 × 12 s · repos 1 min').elements()).toHaveLength(3);
 		await expect.element(link('Ouvrir la session')).toHaveAttribute('href', '/session');
 	});
 
-	it('proposes a light session, then shows the one chosen', async () => {
-		const light = (chosen: boolean | null) =>
-			({ ...plan, light: { reason: 'failure', chosen } }) satisfies SessionPlan;
-		const { rerender } = await show({ plan: light(null) });
-		await expect.element(page.getByText('Session légère proposée')).toBeVisible();
+	it('shows the time, the zone and what the time chosen leaves', async () => {
+		const kick = { ...reinforcement, exerciseId: 'kick', name: 'Battement' };
+		const full = { ...plan, queue: [exercise, reinforcement, kick] };
+		const { rerender } = await show({ plan: full });
+		await expect.element(page.getByText('Environ 23 min')).toBeVisible();
+		await expect.element(page.getByText('Renforcement : abdos')).toBeVisible();
+		await expect.element(page.getByText(/Crunch.*Battement/)).toBeVisible();
+
+		await rerender({ plan: full, minutes: 20 });
+		await expect.element(page.getByText('Battement')).not.toBeInTheDocument();
+	});
+
+	it('tells a light session, up to 20 min', async () => {
+		const light: SessionPlan = { ...plan, lightReason: 'failure' };
+		const { rerender } = await show({ plan: light, minutes: 20 });
+		await expect.element(page.getByText(/session légère/)).toBeVisible();
 		await expect.element(page.getByText('1 × 12 s')).toBeVisible();
 
-		await rerender({ plan: light(true) });
-		await expect.element(page.getByText('Session légère', { exact: true })).toBeVisible();
-		await expect.element(link('Continuer la session')).toBeVisible();
+		await rerender({ plan: light, minutes: 40 });
+		await expect.element(page.getByText('3 × 12 s · repos 1 min')).toBeVisible();
 	});
 
 	it('shows what was done, and offers another session', async () => {
 		await show({
 			plan: {
 				...plan,
-				exercises: [],
+				queue: [],
 				done: [{ name: 'Tenue', measure: 'seconds', sets: [20, 12] }],
 				passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }]
 			}
@@ -76,7 +88,7 @@ describe('SessionCard', () => {
 		['missing', 'Choisis d’abord une étape à viser', 'Choisir un objectif'],
 		['passed', 'Objectif atteint', 'Voir la progression']
 	] as const)('leads to the tree with a goal %s', async (goal, name, action) => {
-		await show({ plan: { ...plan, goal, exercises: [] } });
+		await show({ plan: { ...plan, goal, queue: [] } });
 		await expect.element(title(name)).toBeVisible();
 		await expect.element(link(action)).toHaveAttribute('href', '/tree');
 	});
@@ -93,7 +105,7 @@ describe('SessionCard', () => {
 
 	it('offers another session beside the one stopped', async () => {
 		const done = [{ name: 'Appui', measure: 'seconds' as const, sets: [12] }];
-		await show({ plan: { ...plan, light: { reason: null, chosen: false }, done } });
+		await show({ plan: { ...plan, done } });
 		await expect.element(link('Continuer la session')).toHaveAttribute('href', '/session');
 		await expect.element(link('Nouvelle session')).toBeVisible();
 	});

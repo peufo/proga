@@ -1,6 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { button, hold, holdThenFail, open, reseed, settle, signIn, submitSignIn } from './helpers';
+import {
+	button,
+	hold,
+	holdThenFail,
+	open,
+	reseed,
+	settle,
+	signIn,
+	startNormal,
+	submitSignIn
+} from './helpers';
 
 // La banque et les fiches au téléphone, sur la seed : sept résultats de pompes, notés hors session.
 
@@ -597,7 +607,7 @@ for (const after of ['given up', 'saved']) {
 			await trying;
 		}
 		await page.getByRole('link', { name: 'Ouvrir la session' }).click();
-		await expect(button(page, 'Session normale')).toBeVisible();
+		await expect(button(page, 'Commencer')).toBeVisible();
 
 		// Le réseau retombe juste après l'essai : relire la page l'aurait remplacée par une erreur.
 		let readings = 0;
@@ -608,7 +618,7 @@ for (const after of ['given up', 'saved']) {
 		const tried = page.waitForResponse((response) => response.request().method() === 'HEAD');
 		answerTry();
 		await tried;
-		await button(page, 'Session normale').click();
+		await startNormal(page);
 		await expect(page.getByText('Série 1 sur 3')).toBeVisible();
 		await settle(page);
 		await button(page, 'Terminer').click();

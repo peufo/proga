@@ -19,6 +19,8 @@ export interface TreeStep
 	exerciseId: string;
 	criterion: number;
 	requires: string[];
+	/** Exercices qui la renforcent sans être obligatoires, par leur nom. */
+	reinforcedBy: string[];
 	column: number;
 	row: number;
 	/**
@@ -148,6 +150,10 @@ export function treeView(
 			thumbnail: exercise.thumbnail,
 			criterion: step.criterion,
 			requires: step.requires,
+			reinforcedBy: (step.reinforcedBy ?? []).flatMap((id) => {
+				const other = tree.get(id);
+				return other ? (exercises.get(other.exercise)?.name ?? []) : [];
+			}),
 			...cell,
 			status: state.status,
 			best: state.best,

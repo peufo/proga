@@ -1,18 +1,21 @@
 import { expect, it } from 'vitest';
 import type { Objective, SessionPlan } from '#lib/server/domain/index.js';
+import { selectionOf } from './choices';
 import { newDraft } from './draft';
-import { exercise, plan } from './fixtures';
+import { exercise, plan, reinforcement } from './fixtures';
 import {
+	aroundText,
 	canStartNew,
+	durationText,
 	exerciseSummary,
-	isStarted,
-	lightSession,
+	lightText,
 	nextText,
 	overText,
 	passedStepsText,
 	reasonText,
 	stopText,
-	unsentDraftText
+	unsentDraftText,
+	zonesText
 } from './text';
 
 const done: SessionPlan['done'] = [{ name: 'Pompe', measure: 'reps', sets: [12] }];
@@ -25,18 +28,25 @@ it('sums up an exercise on a normal and in a light session', () => {
 	);
 });
 
-it('plans a light session once proposed, until it is refused', () => {
-	const light = (reason: 'failure' | null, chosen: boolean | null) =>
-		lightSession({ ...plan, light: { reason, chosen } });
-	expect(light(null, null)).toEqual({ proposed: false, light: false });
-	expect(light('failure', null)).toEqual({ proposed: true, light: true });
-	expect(light('failure', false)).toEqual({ proposed: false, light: false });
-	expect(light(null, true)).toEqual({ proposed: false, light: true });
+it('tells the time, what it counts, and the zones', () => {
+	const kick = { ...reinforcement, exerciseId: 'kick', zone: 'hips' as const };
+	const full = { ...plan, queue: [exercise, reinforcement, kick] };
+	const selection = selectionOf(full, 40);
+	expect(durationText(full, selection)).toBe('Environ 23\u00a0min');
+	expect(aroundText(selection)).toBe(
+		'Dont 5\u00a0min d’échauffement et 5\u00a0min de souplesse, à faire de ton côté.'
+	);
+	expect(zonesText(selection)).toBe('Renforcement\u00a0: abdos, puis hanches');
+
+	expect(durationText({ ...full, done }, selection)).toBe('Encore environ 23\u00a0min');
+	expect(aroundText({ ...selection, warmUp: 0, stretches: 0 })).toBeNull();
+	expect(zonesText({ ...selection, zones: [] })).toBeNull();
 });
 
-it('is started by a result of the session, not by one noted on a sheet', () => {
-	expect(isStarted({ ...plan, done })).toBe(false);
-	expect(isStarted({ ...plan, light: { reason: null, chosen: false } })).toBe(true);
+it('says why the session is light, or how it would be', () => {
+	const light = { ...plan, lightReason: 'failure' as const };
+	expect(lightText('failure', selectionOf(light, 20))).toMatch(/garde deux fois moins de séries/);
+	expect(lightText('failure', selectionOf(light, 40))).toMatch(/choisis 20\u00a0min ou moins/);
 });
 
 it('says why nothing is proposed', () => {

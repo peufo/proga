@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, holdFor, open, reseed, settle, signIn, waitForApp } from './helpers';
+import { button, holdFor, open, reseed, settle, signIn, startNormal, waitForApp } from './helpers';
 
 // L'accueil sur le plus petit téléphone. La seed : 19 jours entraînés jusqu'à hier, le L-sit groupé
-// en cours et une session légère proposée.
+// en cours et 20 min proposées pour récupérer.
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
@@ -27,7 +27,7 @@ async function firstSet(page: Page) {
 	await page.clock.install();
 	await open(page, '/');
 	await link(page, 'Ouvrir la session').click();
-	await button(page, 'Session normale').click();
+	await startNormal(page);
 	await settle(page);
 	await button(page, 'Démarrer').click();
 	await holdFor(page, 12);
@@ -35,7 +35,7 @@ async function firstSet(page: Page) {
 }
 
 test('shows the session, the streak and the way to the goal', async ({ page }) => {
-	await expect(page.getByText('Session légère proposée')).toBeVisible();
+	await expect(page.getByText(/^Environ \d+\smin\s· session légère$/)).toBeVisible();
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
 	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
 	await expect(page.getByText('19 jours entraînés')).toBeInViewport({ ratio: 1 });
@@ -78,7 +78,7 @@ test('tells the sets of a day touched, up to a year back', async ({ page }) => {
 	await expect(page.getByText(/ : aucune série$/)).toBeHidden();
 });
 
-test('resumes a session left in the middle, then says it is done', async ({ page }) => {
+test('resumes a session left in the middle, then offers what is left', async ({ page }) => {
 	await firstSet(page);
 
 	await open(page, '/');
@@ -101,12 +101,12 @@ test('resumes a session left in the middle, then says it is done', async ({ page
 
 	// Un accueil ouvert avant la fin se relit au retour.
 	await other.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
-	await expect(heading(other, 'Session terminée')).toBeVisible();
+	await expect(link(other, 'Continuer la session')).toBeVisible();
 	await other.close();
 
 	// Fermée sur le retour : tout est déjà noté, rien à reprendre.
 	await open(page, '/');
-	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await expect(link(page, 'Continuer la session')).toBeVisible();
 	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
 
 	// Même fermée sur un retour changé hors réseau : les séries, elles, sont au serveur.
@@ -116,14 +116,13 @@ test('resumes a session left in the middle, then says it is done', async ({ page
 	await page.goto('about:blank');
 	await page.context().setOffline(false);
 	await open(page, '/');
-	await expect(heading(page, 'Session terminée')).toBeVisible();
-	await expect(page.getByText('12 s · 12 s · 12 s')).toBeVisible();
+	await expect(link(page, 'Continuer la session')).toBeVisible();
 	await expect(page.getByText('20 jours entraînés')).toBeVisible();
 	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
 	await expect(link(page, 'Reprendre')).toBeHidden();
 });
 
-test('says it is done once the last save answers', async ({ page }) => {
+test('says what is left once the last save answers', async ({ page }) => {
 	await firstSet(page);
 	await button(page, 'Série suivante').click();
 	await holdFor(page, 12);
@@ -143,7 +142,7 @@ test('says it is done once the last save answers', async ({ page }) => {
 	await expect(heading(page, 'Session commencée')).toBeVisible();
 
 	answer();
-	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await expect(link(page, 'Continuer la session')).toBeVisible();
 	await expect(page.getByText('20 jours entraînés')).toBeVisible();
 });
 
@@ -174,7 +173,7 @@ test('keeps the feedback chosen without going on', async ({ page }) => {
 	await button(page, 'Suivant').click();
 	await expect(button(page, 'Suivant')).toBeDisabled();
 	answer();
-	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await expect(button(page, 'Terminer')).toBeVisible();
 });
 
 test('opens the session at the first touch after midnight', async ({ page }) => {

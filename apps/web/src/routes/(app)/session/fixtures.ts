@@ -13,15 +13,30 @@ export const exercise: PlannedExercise = {
 	objective: { target: 12, reason: 'good', change: 1, holdLeft: 0 },
 	normal: { opening: null, count: 3 },
 	light: { opening: null, count: 1 },
-	next: null
+	next: null,
+	zone: null,
+	balance: false,
+	seconds: { normal: 200, light: 50 },
+	opened: false,
+	passed: false,
+	done: false
+};
+
+export const reinforcement: PlannedExercise = {
+	...exercise,
+	ids: { opening: 'opening-2', sets: 'sets-2' },
+	exerciseId: 'crunch',
+	name: 'Crunch',
+	zone: 'abs',
+	seconds: { normal: 300, light: 300 }
 };
 
 export const plan: SessionPlan = {
 	sessionId: 'session-1',
 	today: '2026-12-29',
 	goal: 'open',
-	light: { reason: null, chosen: null },
-	exercises: [exercise],
+	lightReason: null,
+	queue: [exercise],
 	tooHard: [],
 	done: [],
 	passed: []

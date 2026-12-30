@@ -76,3 +76,12 @@ export const settle = (page: Page) => page.clock.runFor(800);
 
 /** Dans une session : mise en place, tenue, puis le temps où l'écran suivant ignore les touchers. */
 export const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + seconds) * 1000);
+
+/** Le curseur de durée, sur l'écran de départ d'une session. */
+export const duration = (page: Page) => page.getByRole('slider', { name: 'Durée' });
+
+/** Commence une session de 40 min, donc normale, même si 20 min sont proposées pour récupérer. */
+export async function startNormal(page: Page) {
+	await duration(page).fill('40');
+	await button(page, 'Commencer').click();
+}

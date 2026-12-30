@@ -55,7 +55,7 @@ export interface Dosage {
 	/** `null` tant qu'on ne s'est pas situé. */
 	objective: Objective | null;
 	normal: SessionSets;
-	/** Deux fois moins de séries, et jamais d'essai au critère. */
+	/** Pour la figure seulement : deux fois moins de séries, et jamais d'essai au critère. */
 	light: SessionSets;
 	/** Objectif de la fois suivante, selon le retour ; `null` tant qu'on ne s'est pas situé. */
 	next: Record<Feedback, Objective> | null;
@@ -243,10 +243,12 @@ export function isTooHard(results: readonly SessionResult[], today: string): boo
 export type LightReason = 'failure' | 'two-sessions';
 
 /**
- * Raison de proposer une session légère, d'après les sessions d'avant, tous exercices confondus : un
- * échec à la dernière, ou deux sessions normales d'affilée. Un échec en session légère ne compte
- * pas, sinon on pourrait y rester sans fin. La récupération demande
- * du temps : la dernière doit dater d'hier au plus, et celle d'avant d'avant-hier au plus.
+ * Raison de proposer une session légère, d'après les sessions d'avant : un échec à la dernière, ou
+ * deux sessions normales d'affilée. Un échec en session légère ne compte pas, sinon on pourrait y
+ * rester sans fin. La récupération demande du temps : la dernière doit dater d'hier au plus, et
+ * celle d'avant d'avant-hier au plus.
+ *
+ * @param results résultats de la figure seulement : un exercice de renforcement n'en propose pas
  */
 export function lightReason(results: readonly SessionResult[], at: SessionAt): LightReason | null {
 	const before = results.filter((result) => result.sessionId !== null && !isIn(result, at));

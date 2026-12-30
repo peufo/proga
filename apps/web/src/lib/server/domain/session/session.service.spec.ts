@@ -23,12 +23,12 @@ beforeEach(async () => {
 });
 
 it('follows a first session, from the set to situate oneself to the end', async () => {
-	const [first] = (await sessions.plan(owner, now, sessionId)).exercises;
+	const [first] = (await sessions.plan(owner, now, sessionId)).queue;
 	expect(first).toMatchObject({ exerciseId: 'hang', normal: { opening: 'situate' } });
 
 	const id = first?.ids.opening ?? '';
 	await results.save(owner, { id, exerciseId: 'hang', sessionId, date: today, sets: [9] });
-	const [then] = (await sessions.plan(owner, now, sessionId)).exercises;
+	const [then] = (await sessions.plan(owner, now, sessionId)).queue;
 	expect(then).toMatchObject({ objective: { target: 6 }, normal: { opening: null, count: 3 } });
 
 	await results.save(owner, {
@@ -40,10 +40,10 @@ it('follows a first session, from the set to situate oneself to the end', async 
 		session: { target: 6, feedback: 'good', light: false }
 	});
 	const over = await sessions.plan(owner, now, sessionId);
-	expect(over).toMatchObject({ today, goal: 'open', exercises: [] });
+	expect(over).toMatchObject({ today, goal: 'open', queue: [{ done: true }] });
 	expect(over.done).toMatchObject([{ sets: [9, 6, 6, 6] }]);
 
-	const [following] = (await sessions.plan(owner, now, NEW_SESSION)).exercises;
+	const [following] = (await sessions.plan(owner, now, NEW_SESSION)).queue;
 	expect(following).toMatchObject({ objective: { target: 7, reason: 'good' } });
 });
 
@@ -56,8 +56,7 @@ it('follows a feedback corrected on the exercise sheet', async () => {
 		date: '2026-12-29',
 		sets: [6, 6, 6]
 	};
-	const objective = async () =>
-		(await sessions.plan(owner, now, NEW_SESSION)).exercises[0]?.objective;
+	const objective = async () => (await sessions.plan(owner, now, NEW_SESSION)).queue[0]?.objective;
 
 	await results.save(owner, { ...noted, session });
 	expect(await objective()).toMatchObject({ target: 5, reason: 'failure' });
@@ -79,7 +78,7 @@ it('reads the results in the order they were noted', async () => {
 			session: { target, feedback, light: false }
 		});
 	}
-	const [exercise] = (await sessions.plan(owner, now, NEW_SESSION)).exercises;
+	const [exercise] = (await sessions.plan(owner, now, NEW_SESSION)).queue;
 	expect(exercise?.objective).toMatchObject({ target: 4, reason: 'failure' });
 });
 
@@ -89,7 +88,7 @@ it('ignores the goal and the results of another account', async () => {
 
 	expect(await sessions.plan(other, now)).toMatchObject({ goal: 'missing', done: [] });
 	await progress.chooseGoal(other, 'hang');
-	expect((await sessions.plan(other, now)).exercises[0]?.normal.opening).toBe('situate');
+	expect((await sessions.plan(other, now)).queue[0]?.normal.opening).toBe('situate');
 });
 
 it('gives the progress the session was planned from', async () => {
@@ -97,7 +96,7 @@ it('gives the progress the session was planned from', async () => {
 
 	expect(await sessions.today(owner, now, sessionId)).toMatchObject({
 		progress: { goal: { id: 'hang' }, current: [], streak: 1 },
-		plan: { today, goal: 'passed', exercises: [], passed: [{ criterion: 10 }] }
+		plan: { today, goal: 'passed', queue: [{ done: true }], passed: [{ criterion: 10 }] }
 	});
 });
 

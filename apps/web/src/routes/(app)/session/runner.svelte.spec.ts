@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
+import { ChoiceStore } from './choices.js';
 import { DraftStore, pendingDraft, type DraftStorage } from './draft.js';
 import { READ_TIMEOUT_MS } from './in-time.js';
 import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
@@ -33,6 +34,12 @@ function planned(changes: Partial<PlannedExercise> = {}): PlannedExercise {
 		normal: { opening: null, count: 3 },
 		light: { opening: null, count: 1 },
 		next: { easy: objective(14), good: objective(13), failure: objective(12) },
+		zone: null,
+		balance: false,
+		seconds: { normal: 200, light: 50 },
+		opened: false,
+		passed: false,
+		done: false,
 		...changes
 	};
 }
@@ -42,13 +49,19 @@ function planOf(exercises: PlannedExercise[], today = TODAY): SessionPlan {
 		sessionId: `session-${today}`,
 		today,
 		goal: 'open',
-		light: { reason: null, chosen: null },
-		exercises,
+		lightReason: null,
+		queue: exercises,
 		tooHard: [],
 		done: [],
 		passed: []
 	};
 }
+
+/** Une session légère proposée, à 20 min. */
+const lightOf = (exercises: PlannedExercise[]): SessionPlan => ({
+	...planOf(exercises),
+	lightReason: 'failure'
+});
 
 function memory(): DraftStorage {
 	const items = new Map<string, string>();
@@ -68,7 +81,8 @@ async function openPage(plan: SessionPlan, storage = memory(), after = planOf([]
 	const reload = vi.fn(async () => after);
 	const signal = vi.fn();
 	const store = new DraftStore('jonas', () => storage);
-	const runner = new SessionRunner({ plan, store, save, reload, signal });
+	const choices = new ChoiceStore('jonas', () => storage);
+	const runner = new SessionRunner({ plan, store, choices, save, reload, signal });
 	await runner.open();
 	return { runner, save, reload, signal, storage };
 }
@@ -103,7 +117,7 @@ async function holdAll(runner: SessionRunner) {
 describe('sets', () => {
 	it('are held for the target, then rested, without touching the screen', async () => {
 		const { runner, signal } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		pass(runner, SETUP_MS + 11_900);
 		expect(runner.work?.stage).toBe('hold');
@@ -120,7 +134,7 @@ describe('sets', () => {
 
 	it('start their rest at the right time after a while in the background', async () => {
 		const { runner, signal } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		const end = Date.now() + SETUP_MS + 12_000;
 		runner.go();
 		pass(runner, SETUP_MS + 12_000 + 40_000);
@@ -131,7 +145,7 @@ describe('sets', () => {
 
 	it('are noted at the time held when dropped, and corrected afterwards', async () => {
 		const { runner } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		vi.setSystemTime(Date.now() + SETUP_MS + 7900);
 		runner.release();
@@ -143,7 +157,7 @@ describe('sets', () => {
 
 	it('are cancelled during the setup', async () => {
 		const { runner } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		pass(runner, 2000);
 		runner.release();
@@ -153,7 +167,7 @@ describe('sets', () => {
 
 	it('cover both sides before the rest, and keep the weaker one', async () => {
 		const { runner } = await openPage(planOf([planned({ oneSided: true })]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		expect(runner.work).toEqual({ stage: 'switch', first: 12 });
 
@@ -165,7 +179,7 @@ describe('sets', () => {
 
 	it('are one touch in repetitions', async () => {
 		const { runner } = await openPage(planOf([planned({ measure: 'reps', oneSided: true })]));
-		runner.start(false);
+		runner.start();
 		runner.finishReps();
 		expect(runner.draft).toMatchObject({ phase: 'rest', sets: [12] });
 		runner.go();
@@ -179,7 +193,7 @@ describe('saving', () => {
 	it('happens after the last set, as well dosed', async () => {
 		const exercise = planned();
 		const { runner, save } = await openPage(planOf([exercise]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 
 		expect(save).toHaveBeenCalledExactlyOnceWith({
@@ -197,7 +211,7 @@ describe('saving', () => {
 
 	it('sends the feedback chosen afterwards, with the same id', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		runner.chooseFeedback('easy');
 		await runner.next();
@@ -210,7 +224,7 @@ describe('saving', () => {
 
 	it.each(['easy', 'failure'] as const)('sends %s at once, without going on', async (feedback) => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		runner.chooseFeedback(feedback);
 		await vi.waitFor(() => expect(runner.draft?.synced).toBe(true));
@@ -225,7 +239,7 @@ describe('saving', () => {
 
 	it('sends the feedback changed while sending, then goes on as asked', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		runner.chooseFeedback('easy');
 		const next = runner.next();
@@ -242,7 +256,7 @@ describe('saving', () => {
 
 	it('still finishes what was asked before a feedback that fails too', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		save.mockRejectedValue(new TypeError('Failed to fetch'));
 		runner.chooseFeedback('easy');
@@ -261,7 +275,7 @@ describe('saving', () => {
 		const storage = memory();
 		const exercise = planned();
 		const { runner: before } = await openPage(planOf([exercise]), storage);
-		before.start(false);
+		before.start();
 		await holdAll(before);
 		const draft = JSON.parse(storage.getItem('proga.session.jonas') ?? '{}');
 		storage.setItem('proga.session.jonas', JSON.stringify({ ...draft, sent: undefined }));
@@ -280,7 +294,7 @@ describe('saving', () => {
 
 	it('keeps waiting for a set corrected while sending', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		save.mockImplementationOnce(async () => {
 			save.mockRejectedValue(new TypeError('Failed to fetch'));
 			runner.setValue(2, 8);
@@ -294,7 +308,7 @@ describe('saving', () => {
 
 	it('tells sets on the server from sets corrected since', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		// Un retour choisi pendant l'envoi, puis plus de réseau.
 		save.mockImplementationOnce(async () => {
 			save.mockRejectedValue(new TypeError('Failed to fetch'));
@@ -312,7 +326,7 @@ describe('saving', () => {
 
 	it('takes a set below the target as a failure, until it is corrected', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		runner.setValue(2, 10);
 		await runner.next();
@@ -321,7 +335,7 @@ describe('saving', () => {
 
 	it('sends again what was corrected while sending', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		save.mockImplementationOnce(async () => {
 			runner.setValue(0, 11);
@@ -341,7 +355,7 @@ describe('saving', () => {
 		const next = planned({ exerciseId: 'other' });
 		const after = { ...planOf([next], '2026-12-30'), sessionId: `session-${TODAY}` };
 		const { runner } = await openPage(planOf([planned()]), memory(), after);
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		await runner.next();
 		expect(runner.draft).toMatchObject({
@@ -353,8 +367,8 @@ describe('saving', () => {
 
 	it('goes on to the next exercise, with the light session already chosen', async () => {
 		const next = planned({ exerciseId: 'other' });
-		const { runner, save } = await openPage(planOf([planned()]), memory(), planOf([next]));
-		runner.start(true);
+		const { runner, save } = await openPage(lightOf([planned()]), memory(), lightOf([next]));
+		runner.start();
 		hold(runner, 12);
 		await runner.next();
 
@@ -368,7 +382,7 @@ describe('opening set', () => {
 		const then = planned({ normal: { opening: null, count: 2 }, objective: objective(8) });
 		const first = planned({ normal: situate, objective: null, next: null });
 		const { runner, save } = await openPage(planOf([first]), memory(), planOf([then]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		vi.setSystemTime(Date.now() + SETUP_MS + 13_400);
 		runner.release();
@@ -388,7 +402,7 @@ describe('opening set', () => {
 	it('asks for the repetitions, without guessing them', async () => {
 		const first = planned({ normal: situate, objective: null, next: null, measure: 'reps' });
 		const { runner, save } = await openPage(planOf([first]));
-		runner.start(false);
+		runner.start();
 		runner.finishReps();
 		expect(runner.draft).toMatchObject({ phase: 'check', sets: [] });
 		runner.setValue(0, 7);
@@ -398,7 +412,7 @@ describe('opening set', () => {
 
 	it('tries the criterion, without feedback, and announces the step passed', async () => {
 		const { runner, save } = await openPage(planOf([planned({ normal: trial })]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 20);
 		await runner.next();
 
@@ -411,13 +425,13 @@ describe('opening set', () => {
 
 	it('leaves the trial out when refused, and in a light session', async () => {
 		const { runner } = await openPage(planOf([planned({ normal: trial })]));
-		runner.start(false);
+		runner.start();
 		runner.refuseTrial();
 		expect(runner.draft).toMatchObject({ kind: 'sets', phase: 'ready' });
 		await runner.stop();
 
-		const other = await openPage(planOf([planned({ normal: trial })]));
-		other.runner.start(true);
+		const other = await openPage(lightOf([planned({ normal: trial })]));
+		other.runner.start();
 		expect(other.runner.draft?.kind).toBe('sets');
 	});
 });
@@ -425,7 +439,7 @@ describe('opening set', () => {
 describe('stopping', () => {
 	it('notes the sets done, without feedback', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		await runner.stop();
 		expect(save.mock.lastCall?.[0]).toMatchObject({ sets: [12], session: { feedback: null } });
@@ -434,7 +448,7 @@ describe('stopping', () => {
 
 	it('takes the exercise out of the session from the first set', async () => {
 		const { runner } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		expect(runner.stopsExercise).toBe(false);
 		hold(runner, 12);
 		expect(runner.stopsExercise).toBe(true);
@@ -445,7 +459,7 @@ describe('stopping', () => {
 		['a first set', { normal: situate, objective: null, next: null }]
 	])('leaves the exercise to do after %s, unless it passes the step', async (_, changes) => {
 		const { runner } = await openPage(planOf([planned(changes)]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		pass(runner, SETUP_MS + 19_000);
 		runner.release();
@@ -456,7 +470,7 @@ describe('stopping', () => {
 
 	it('starts no set while saving', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		save.mockImplementationOnce(async () => {
 			runner.go();
@@ -468,7 +482,7 @@ describe('stopping', () => {
 
 	it('notes nothing before the first set', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await runner.stop();
 		expect(save).not.toHaveBeenCalled();
 		expect((await openPage(planOf([planned()]), storage)).runner.draft).toBe(null);
@@ -478,7 +492,7 @@ describe('stopping', () => {
 describe('draft', () => {
 	it('survives a reload in the middle of a rest', async () => {
 		const { runner, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		const { restEndsAt } = runner.draft ?? {};
 		vi.setSystemTime(Date.now() + 20_000);
@@ -492,7 +506,7 @@ describe('draft', () => {
 	it('is sent on opening when the last set could not be', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
 		save.mockRejectedValue(new TypeError('Failed to fetch'));
-		runner.start(false);
+		runner.start();
 		for (let set = 0; set < 3; set++) hold(runner, 12);
 		await vi.waitFor(() => expect(runner.problem).toBe('offline'));
 
@@ -503,7 +517,7 @@ describe('draft', () => {
 
 	it('of another day is noted on its day, without feedback, then announced', async () => {
 		const { runner, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		hold(runner, 12);
 		vi.setSystemTime(new Date('2026-12-30T08:00:00Z'));
@@ -524,7 +538,7 @@ describe('draft', () => {
 		['a first set', { normal: situate, objective: null, next: null }, 25]
 	])('of another day waits for its confirmation: %s', async (_, changes, seconds) => {
 		const { runner, storage } = await openPage(planOf([planned(changes)]));
-		runner.start(false);
+		runner.start();
 		runner.go();
 		pass(runner, SETUP_MS + seconds * 1000);
 		runner.release();
@@ -544,7 +558,7 @@ describe('draft', () => {
 	it('of another day keeps its feedback when the exercise was over', async () => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
 		save.mockRejectedValue(new TypeError('Failed to fetch'));
-		runner.start(false);
+		runner.start();
 		for (let set = 0; set < 3; set++) hold(runner, 12);
 		vi.setSystemTime(new Date('2026-12-30T08:00:00Z'));
 
@@ -555,7 +569,7 @@ describe('draft', () => {
 	it('goes on past midnight, on the day it started', async () => {
 		vi.setSystemTime(new Date('2026-12-29T22:58:00Z'));
 		const { runner, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		vi.setSystemTime(new Date('2026-12-29T23:03:00Z'));
 
@@ -575,7 +589,7 @@ describe('draft', () => {
 			setItem: denied,
 			removeItem: denied
 		});
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		expect(runner.draft?.sets).toEqual([12]);
 	});
@@ -583,7 +597,7 @@ describe('draft', () => {
 	it('is never overwritten by a tab that is behind', async () => {
 		const exercise = planned();
 		const { runner: late, storage } = await openPage(planOf([exercise]));
-		late.start(false);
+		late.start();
 		hold(late, 12);
 		const { runner: ahead } = await openPage(planOf([exercise]), storage);
 		hold(ahead, 12);
@@ -596,7 +610,7 @@ describe('draft', () => {
 
 it('stops waiting for yesterday’s draft when another tab has sent it', async () => {
 	const { runner, storage } = await openPage(planOf([planned()]));
-	runner.start(false);
+	runner.start();
 	hold(runner, 12);
 	vi.setSystemTime(new Date('2026-12-30T08:00:00Z'));
 
@@ -609,6 +623,7 @@ it('stops waiting for yesterday’s draft when another tab has sent it', async (
 	const late: SessionRunner = new SessionRunner({
 		plan: next,
 		store: new DraftStore('jonas', () => storage),
+		choices: new ChoiceStore('jonas', () => storage),
 		save,
 		reload: async () => next
 	});
@@ -623,7 +638,7 @@ describe('a tab that is behind', () => {
 		const exercise = planned();
 		const { runner: ahead, storage, save: saveAhead } = await openPage(planOf([exercise]));
 		saveAhead.mockRejectedValue(new TypeError('Failed to fetch'));
-		ahead.start(false);
+		ahead.start();
 		for (let set = 0; set < sets; set++) hold(ahead, 12);
 		await ahead.wake();
 		const { runner: late, save } = await openPage(planOf([exercise]), storage);
@@ -636,10 +651,10 @@ describe('a tab that is behind', () => {
 		const exercise = planned();
 		const { runner: late, storage } = await openPage(planOf([exercise]));
 		const { runner: ahead } = await openPage(planOf([exercise]), storage);
-		ahead.start(false);
+		ahead.start();
 		hold(ahead, 12);
-		await late.start(true);
-		expect(late.draft).toMatchObject({ light: false, sets: [12] });
+		await late.start();
+		expect(late.draft?.sets).toEqual([12]);
 	});
 
 	it('does not stop a session that went on elsewhere', async () => {
@@ -686,12 +701,83 @@ describe('a tab that is behind', () => {
 	});
 });
 
+describe('the time chosen', () => {
+	const three = () => [
+		planned(),
+		planned({ exerciseId: 'crunch', zone: 'abs', seconds: { normal: 900, light: 900 } }),
+		planned({ exerciseId: 'kick', zone: 'hips', seconds: { normal: 900, light: 900 } })
+	];
+
+	it('changes what is left to do, at once and after a reload', async () => {
+		const { runner, storage } = await openPage(planOf(three()));
+		const names = (each: SessionRunner) => each.selection.exercises.map((e) => e.exerciseId);
+		expect(names(runner)).toEqual(['hold', 'crunch']);
+		runner.setMinutes(60);
+		expect(names(runner)).toEqual(['hold', 'crunch', 'kick']);
+
+		// Rien n'est noté : la session relue a un autre identifiant.
+		const again = { ...planOf(three()), sessionId: 'other' };
+		const { runner: reloaded } = await openPage(again, storage);
+		expect(reloaded.minutes).toBe(60);
+	});
+
+	it('is forgotten by the session after', async () => {
+		const { runner, reload } = await openPage(planOf([planned()]));
+		runner.setMinutes(60);
+		runner.start();
+		await holdAll(runner);
+		await runner.next();
+		expect(runner.minutes).toBe(60);
+
+		reload.mockResolvedValue({ ...planOf([planned()]), sessionId: 'other' });
+		await runner.startNew();
+		expect(runner.minutes).toBe(40);
+	});
+
+	it('stays on the start screen when it leaves nothing to do', async () => {
+		const [figure, ...rest] = three();
+		if (!figure) throw new Error('No figure');
+		const { runner } = await openPage(planOf([{ ...figure, done: true }, ...rest]));
+		expect(runner.screen).toBe('start');
+		runner.setMinutes(10);
+		expect(runner.selection.exercises).toEqual([]);
+		expect(runner.screen).toBe('start');
+		runner.setMinutes(40);
+		expect(runner.selection.exercises).toHaveLength(1);
+	});
+});
+
+describe('reinforcement', () => {
+	it('keeps its sets in a light session, and counts as a normal one', async () => {
+		const crunch = planned({ exerciseId: 'crunch', zone: 'abs' });
+		const { runner, save } = await openPage(lightOf([planned()]), memory(), lightOf([crunch]));
+		runner.start();
+		hold(runner, 12);
+		await runner.next();
+		expect(runner.draft).toMatchObject({ exercise: crunch, light: false });
+		await holdAll(runner);
+		expect(save.mock.lastCall?.[0]).toMatchObject({
+			sets: [12, 12, 12],
+			session: { light: false }
+		});
+	});
+
+	it('does not announce again a step already passed', async () => {
+		const known = planned({ zone: 'abs', passed: true, criterion: 12 });
+		const { runner } = await openPage(planOf([known]));
+		runner.start();
+		await holdAll(runner);
+		await runner.next();
+		expect(runner.message).toBeNull();
+	});
+});
+
 describe('a new session', () => {
 	const other = (exercises: PlannedExercise[]) => ({ ...planOf(exercises), sessionId: 'other' });
 
 	it('follows the one just finished', async () => {
 		const { runner, reload, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		await runner.next();
 		expect(runner.screen).toBe('end');
@@ -704,7 +790,7 @@ describe('a new session', () => {
 		// Rien n'y est encore noté : la relire demande son identifiant.
 		await runner.wake();
 		expect(reload).toHaveBeenLastCalledWith('other');
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		expect(save.mock.lastCall?.[0].sessionId).toBe('other');
 		await runner.next();
@@ -721,7 +807,7 @@ describe('a new session', () => {
 
 	it('follows sets left for more than an hour, even on the same day', async () => {
 		const { runner, storage } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
 
@@ -730,7 +816,13 @@ describe('a new session', () => {
 		const store = new DraftStore('jonas', () => storage);
 		const save = vi.fn(async (): Promise<SaveOutcome> => ({ status: 'saved', plan }));
 		const reload = vi.fn(async () => other([planned()]));
-		const reopened = new SessionRunner({ plan, store, save, reload });
+		const reopened = new SessionRunner({
+			plan,
+			store,
+			choices: new ChoiceStore('jonas', () => storage),
+			save,
+			reload
+		});
 		await reopened.open();
 		expect(save).toHaveBeenCalledOnce();
 		expect(reload).toHaveBeenCalledExactlyOnceWith('new');
@@ -743,7 +835,7 @@ describe('two requests at once', () => {
 	it('send once, and only finish the last one asked', async () => {
 		const other = planned({ exerciseId: 'other' });
 		const { runner, save } = await openPage(planOf([planned()]), memory(), planOf([other]));
-		runner.start(false);
+		runner.start();
 		await holdAll(runner);
 		runner.setValue(0, 13);
 		save.mockClear();
@@ -763,7 +855,7 @@ describe('failures', () => {
 	])('keep the sets after %s', async (_, answer, problem) => {
 		const { runner, save, storage } = await openPage(planOf([planned()]));
 		save.mockImplementation(answer);
-		runner.start(false);
+		runner.start();
 		for (let set = 0; set < 3; set++) hold(runner, 12);
 		await runner.next();
 
@@ -774,7 +866,7 @@ describe('failures', () => {
 
 	it('tell a request the server cannot read from a cut network', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		save.mockRejectedValue(httpError(500));
 		await runner.stop();
@@ -787,7 +879,7 @@ describe('failures', () => {
 	it('finish what was asked once the network is back', async () => {
 		const { runner, save } = await openPage(planOf([planned()]));
 		save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		await runner.stop();
 		expect(runner).toMatchObject({ problem: 'offline', ended: false });
@@ -800,7 +892,7 @@ describe('failures', () => {
 	it('let go of sets the server will never take', async () => {
 		const { runner, save, reload } = await openPage(planOf([planned()]));
 		save.mockResolvedValue({ status: 'refused' });
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		await runner.stop();
 		await runner.discard();
@@ -812,7 +904,7 @@ describe('failures', () => {
 it('reads the session again after letting go of sets, even with a reading under way', async () => {
 	const { runner, save, reload } = await openPage(planOf([planned()]));
 	save.mockResolvedValue({ status: 'refused' });
-	runner.start(false);
+	runner.start();
 	hold(runner, 12);
 	await runner.stop();
 	vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
@@ -828,7 +920,7 @@ describe('coming back to the page', () => {
 		const { runner, reload } = await openPage(plan);
 		reload.mockReturnValue(new Promise(() => {}));
 		void runner.wake();
-		const starting = runner.start(false);
+		const starting = runner.start();
 		expect(runner.starting).toBe(true);
 		await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
 		await starting;
@@ -838,7 +930,7 @@ describe('coming back to the page', () => {
 	it('reads the session of the new day', async () => {
 		const tomorrow = planOf([planned()], '2026-12-30');
 		const { runner } = await openPage(planOf([]), memory(), tomorrow);
-		runner.start(false);
+		runner.start();
 		expect(runner.ended).toBe(true);
 		await runner.wake();
 		expect(runner).toMatchObject({ plan: tomorrow, ended: false });
@@ -846,7 +938,7 @@ describe('coming back to the page', () => {
 
 	it('changes nothing in the middle of a rest', async () => {
 		const { runner, reload } = await openPage(planOf([planned()]));
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		await runner.wake();
 		expect(reload).not.toHaveBeenCalled();
@@ -855,7 +947,7 @@ describe('coming back to the page', () => {
 	it('closes yesterday’s draft when the tab stayed open overnight', async () => {
 		const next = planOf([planned()], '2026-12-30');
 		const { runner, save } = await openPage(planOf([planned()]), memory(), next);
-		runner.start(false);
+		runner.start();
 		hold(runner, 12);
 		vi.setSystemTime(new Date('2026-12-30T08:00:00Z'));
 		await runner.wake();
@@ -873,15 +965,27 @@ describe('coming back to the page', () => {
 
 		it('reads the session again before starting', async () => {
 			const { runner, reload } = await leftOpen();
-			await runner.start(false);
+			await runner.start();
 			expect(reload).toHaveBeenCalledOnce();
 			expect(runner.draft?.date).toBe(tomorrow);
+		});
+
+		it('starts for the time shown', async () => {
+			const { runner } = await openPage(
+				planOf([planned()]),
+				memory(),
+				planOf([planned()], tomorrow)
+			);
+			runner.setMinutes(60);
+			vi.setSystemTime(new Date(`${tomorrow}T13:00:00Z`));
+			await runner.start();
+			expect(runner).toMatchObject({ minutes: 60, draft: { date: tomorrow } });
 		});
 
 		it('waits for the reading under way', async () => {
 			const { runner, reload } = await leftOpen();
 			const waking = runner.wake();
-			const starting = runner.start(false);
+			const starting = runner.start();
 			expect(runner).toMatchObject({ draft: null, starting: true });
 			await Promise.all([waking, starting]);
 			expect(reload).toHaveBeenCalledOnce();
@@ -898,22 +1002,22 @@ describe('coming back to the page', () => {
 			const { runner, reload } = await leftOpen();
 			reload.mockRejectedValue(new TypeError('Failed to fetch'));
 			await runner.wake();
-			await runner.start(false);
+			await runner.start();
 			expect(runner).toMatchObject({ draft: null, outdated: true, starting: false });
 
 			reload.mockResolvedValue(planOf([planned()], tomorrow));
-			await runner.start(false);
+			await runner.start();
 			expect(runner).toMatchObject({ draft: { date: tomorrow }, outdated: false });
 		});
 
-		it('asks again when the light session is not proposed in the same way', async () => {
+		it('asks again when the time proposed has changed', async () => {
 			const { runner } = await leftOpen({
 				...planOf([planned()]),
-				light: { reason: 'failure', chosen: null }
+				lightReason: 'failure'
 			});
-			await runner.start(true);
+			await runner.start();
 			expect(runner).toMatchObject({ draft: null, outdated: false });
-			expect(runner.message).toBe('La session a changé. Choisis à nouveau.');
+			expect(runner.message).toBe('La session a changé. Vérifie sa durée, puis commence.');
 		});
 
 		it('does not chain the next exercise on yesterday', async () => {
@@ -923,7 +1027,7 @@ describe('coming back to the page', () => {
 				planOf([planned({ exerciseId: 'other' })])
 			);
 			reload.mockRejectedValue(new TypeError('Failed to fetch'));
-			runner.start(false);
+			runner.start();
 			await holdAll(runner);
 			vi.setSystemTime(new Date(`${tomorrow}T08:00:00Z`));
 			await runner.next();

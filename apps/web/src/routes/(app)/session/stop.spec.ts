@@ -9,6 +9,7 @@ import {
 	type SessionResult
 } from '#lib/server/domain/index.js';
 import { testCatalog } from '#lib/server/testing/test-catalog.js';
+import { ChoiceStore } from './choices';
 import { DraftStore } from './draft';
 import { resultOf, SessionRunner } from './runner.svelte.js';
 
@@ -101,12 +102,15 @@ it.each(cases)(
 			throw new Error('No storage in this test');
 		});
 		const runner = new SessionRunner({
-			plan: planOf(before),
+			plan: { ...planOf(before), lightReason: light ? 'failure' : null },
 			store,
+			choices: new ChoiceStore('jonas', () => {
+				throw new Error('No storage in this test');
+			}),
 			save: async () => ({ status: 'signed-out' }),
 			reload: async () => planOf(before)
 		});
-		await runner.start(light);
+		await runner.start();
 		if (refused) runner.refuseTrial();
 		for (const [index, value] of sets.entries()) runner.setValue(index, value);
 		const { draft } = runner;
@@ -115,8 +119,8 @@ it.each(cases)(
 
 		const result = resultOf(draft);
 		assert.exists(result);
-		const { exercises } = planOf([...before, result]);
-		expect(exercises.every(({ exerciseId }) => exerciseId !== 'hold')).toBe(over);
+		const { queue } = planOf([...before, result]);
+		expect(queue.map(({ exerciseId, done }) => [exerciseId, done])).toEqual([['hold', over]]);
 		expect(runner.stopsExercise).toBe(over);
 	}
 );

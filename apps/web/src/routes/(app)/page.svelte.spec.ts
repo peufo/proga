@@ -22,8 +22,8 @@ const home: HomeView = {
 	plan: {
 		...plan,
 		today: calendarDay(),
-		light: { reason: 'two-sessions', chosen: null },
-		exercises: ['Tenue', 'Appui'].map((name) => ({ ...exercise, name, exerciseId: name }))
+		lightReason: 'two-sessions',
+		queue: ['Tenue', 'Appui'].map((name) => ({ ...exercise, name, exerciseId: name }))
 	},
 	streak: {
 		days: 19,
@@ -57,7 +57,7 @@ it('shows the goal above the tabs of a small phone, with two exercises on a ligh
 
 	const goal = page.getByRole('heading', { name: /^Objectif/ });
 	await expect.element(goal).toBeVisible();
-	await expect.element(page.getByText('Session légère proposée')).toBeVisible();
+	await expect.element(page.getByText(/session légère/)).toBeVisible();
 	await expect.element(page.getByRole('slider')).toBeInTheDocument();
 	const tabs = page.getByRole('navigation').element();
 	expect(goal.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(

@@ -33,7 +33,7 @@ export interface Draft {
 }
 
 /** À monter dès que la forme du brouillon change : les anciens sont alors ignorés. */
-const VERSION = 2;
+const VERSION = 3;
 
 /**
  * Durée sans écriture après laquelle la session est finie, en millisecondes : celle du serveur

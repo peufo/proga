@@ -5,8 +5,10 @@ import type {
 	PlannedExercise,
 	SessionPlan
 } from '#lib/server/domain/index.js';
+import { ZONE_LABELS } from '#lib/format/domains.js';
 import { formatDay } from '#lib/format/dates.js';
 import { formatValue } from '#lib/format/measures.js';
+import { isStarted, type Selection } from './choices.js';
 import type { Draft } from './draft.js';
 
 type Measure = PlannedExercise['measure'];
@@ -32,15 +34,24 @@ export function restText(seconds: number): string {
 	return `${Math.floor(seconds / 60)} min${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
 }
 
-/** Session légère : proposée et pas encore choisie, et ce qui est prévu en attendant. */
-export function lightSession({ light: { chosen, reason } }: SessionPlan) {
-	const proposed = chosen === null && reason !== null;
-	return { proposed, light: chosen ?? proposed };
+/** « Environ 38 min », ou « Encore environ 12 min » une fois la session commencée. */
+export function durationText(plan: SessionPlan, { minutes }: Selection): string {
+	return `${isStarted(plan) ? 'Encore environ' : 'Environ'} ${minutes}\u00a0min`;
 }
 
-/** Vrai si la session est entamée ; une série pour se situer ne suffit pas. */
-export function isStarted({ light }: SessionPlan): boolean {
-	return light.chosen !== null;
+/** Ce que la durée compte sans le guider, ou `null`. */
+export function aroundText({ warmUp, stretches }: Selection): string | null {
+	const parts = [
+		...(warmUp ? [`${warmUp}\u00a0min d’échauffement`] : []),
+		...(stretches ? [`${stretches}\u00a0min de souplesse`] : [])
+	];
+	return parts.length > 0 ? `Dont ${parts.join(' et ')}, à faire de ton côté.` : null;
+}
+
+/** « Renforcement : abdos, puis hanches », ou `null` sans renforcement. */
+export function zonesText({ zones }: Selection): string | null {
+	if (zones.length === 0) return null;
+	return `Renforcement\u00a0: ${zones.map((zone) => ZONE_LABELS[zone]).join(', puis ')}`;
 }
 
 /** « 3 × 12 s · repos 1 min », ou la série pour se situer. */
@@ -77,7 +88,7 @@ export function overText({ goal, done }: SessionPlan): {
 
 /** Vrai si une autre session peut suivre celle-ci. */
 export function canStartNew({ goal, done }: SessionPlan): boolean {
-	return goal === 'open' && done.length > 0;
+	return goal === 'open' && isStarted({ done });
 }
 
 /** « Franchi dans cette session : L-sit groupé, 20 s. », ou `null`. */
@@ -134,10 +145,17 @@ export function nextText(
 	return `${next}.`;
 }
 
-export const lightReasonText: Record<LightReason, string> = {
-	failure: 'Échec à la dernière session : une session légère aide à récupérer.',
-	'two-sessions': 'Deux sessions normales d’affilée : une session légère aide à récupérer.'
+const LIGHT_REASONS: Record<LightReason, string> = {
+	failure: 'Échec sur la figure à la dernière session.',
+	'two-sessions': 'Deux sessions normales d’affilée.'
 };
+
+/** Pourquoi la session est légère, ou comment elle le serait. */
+export function lightText(reason: LightReason, { light }: Selection): string {
+	return light
+		? `${LIGHT_REASONS[reason]} Pour récupérer, la figure garde deux fois moins de séries.`
+		: `${LIGHT_REASONS[reason]} Pour récupérer, choisis 20\u00a0min ou moins\u00a0: la figure aura deux fois moins de séries.`;
+}
 
 /** « Étape franchie : L-sit groupé, 20 s. » */
 export function passedText({

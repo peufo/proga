@@ -15,7 +15,10 @@ export interface ExerciseHistory {
 	today: string;
 	/** La session partira de la première série notée. */
 	setsFirstObjective: boolean;
-	/** Critère de l'étape que la session propose encore aujourd'hui avec cet exercice, ou `null`. */
+	/**
+	 * Critère de l'étape de la figure que la session propose encore avec cet exercice, ou `null`. Pas
+	 * le renforcement : ce qu'il en reste dépend de la durée choisie sur le téléphone.
+	 */
 	plannedCriterion: number | null;
 }
 
@@ -25,7 +28,9 @@ export async function historyOf(owner: string, exerciseId: string): Promise<Exer
 		results.list(owner, { exerciseId }),
 		sessions.today(owner)
 	]);
-	const planned = plan.exercises.find((exercise) => exercise.exerciseId === exerciseId);
+	const planned = plan.queue.find(
+		(exercise) => exercise.exerciseId === exerciseId && exercise.zone === null && !exercise.done
+	);
 	return {
 		results: own.map((result) => resultView(catalog, result)),
 		steps: exerciseSteps(catalog, exerciseId, progress),

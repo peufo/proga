@@ -13,6 +13,7 @@
 	import StartScreen from './StartScreen.svelte';
 	import WorkScreen from './WorkScreen.svelte';
 	import { beep, keepScreenOn, releaseSound, unlockSound } from './device.js';
+	import { ChoiceStore } from './choices.js';
 	import { DraftStore } from './draft.js';
 	import { ignoreLateTouches } from './late-touches.svelte.js';
 	import { SessionRunner } from './runner.svelte.js';
@@ -34,6 +35,7 @@
 		plan: data.plan,
 		isNew: data.isNew,
 		store: new DraftStore(data.user.id, () => localStorage),
+		choices: new ChoiceStore(data.user.id, () => localStorage),
 		save: saveResult,
 		reload,
 		signal: beep

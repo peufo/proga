@@ -46,13 +46,15 @@ function plan(
 		declared: acquired
 	};
 	let id = 0;
-	return planSession(
+	const session = planSession(
 		catalog,
 		overview,
 		results,
 		{ sessionId: 'session-0', today: TODAY },
 		() => `id-${id++}`
 	);
+	/** Ce qui reste à faire. */
+	return { ...session, exercises: session.queue.filter(({ done }) => !done) };
 }
 
 const exercisesOf = (...args: Parameters<typeof plan>) =>
@@ -155,7 +157,11 @@ describe('exercises already started in the session', () => {
 	});
 
 	it('open the next step, on another exercise', () => {
-		expect(exercisesOf([result(0, 'hang', [10])], { goal: 'hold-1' })).toEqual(['hold']);
+		const { queue } = plan([result(0, 'hang', [10])], { goal: 'hold-1' });
+		expect(queue).toMatchObject([
+			{ exerciseId: 'hang', done: true, opened: false },
+			{ exerciseId: 'hold', done: false, opened: true }
+		]);
 	});
 
 	it('are to do again in another session of the same day', () => {
@@ -192,14 +198,45 @@ it('still proposes a step held at 0 two sessions in a row, and says it is too ha
 });
 
 describe('light session', () => {
-	it('is proposed after two normal ones, all exercises together', () => {
-		const results = [result(2, 'hang', [4], good(4)), result(1, 'push-up', [9], good(9))];
-		expect(plan(results).light).toEqual({ reason: 'two-sessions', chosen: null });
+	it('is proposed by the figure only', () => {
+		const failure = { ...good(4), feedback: 'failure' as const };
+		expect(plan([result(1, 'hang', [4], failure)]).lightReason).toBe('failure');
+		expect(plan([result(1, 'push-up', [4], failure)]).lightReason).toBeNull();
+		const normal = [result(2, 'hang', [4], good(4)), result(1, 'balance', [9], good(9))];
+		expect(plan(normal).lightReason).toBe('two-sessions');
 	});
 
-	it('is settled by the first result', () => {
-		const light = { ...good(4), light: true };
-		expect(plan([result(0, 'hang', [4], light)]).light.chosen).toBe(true);
-		expect(plan([result(0, 'balance', [25], trial(30))]).light.chosen).toBe(false);
+	it('stays the same whatever is noted in the session', () => {
+		const failure = { ...good(4), feedback: 'failure' as const };
+		expect(plan([result(0, 'hang', [4], failure)]).lightReason).toBeNull();
+	});
+});
+
+describe('estimated time', () => {
+	const secondsOf = (results: SessionResult[], exerciseId = 'hang') =>
+		plan(results).queue.find((exercise) => exercise.exerciseId === exerciseId)?.seconds;
+
+	it('counts the sets, the setup, the rests and the change of exercise', () => {
+		// 4 × (7 + 5) s, 3 repos de 90 s, 30 s pour changer ; en léger, 2 séries et 1 repos.
+		expect(secondsOf([result(1, 'hang', [6, 6], good(6))])).toEqual({ normal: 348, light: 144 });
+	});
+
+	it('is the same before and after the first set and the end of the exercise', () => {
+		const before = secondsOf([]);
+		expect(before).toBeDefined();
+		expect(secondsOf([result(0, 'hang', [6])])).toEqual(before);
+		expect(secondsOf([result(0, 'hang', [6]), result(0, 'hang', [4, 4], good(4))])).toEqual(before);
+	});
+
+	it('doubles the sets done on each side, and counts 3 s per repetition', () => {
+		const hang = testCatalog.exercises.get('hang');
+		if (!hang) throw new Error('hang is missing');
+		const oneSided = { ...hang, measure: 'reps' as const, oneSided: true as const };
+		const catalog = {
+			...testCatalog,
+			exercises: new Map([...testCatalog.exercises, ['hang', oneSided]])
+		};
+		const { queue } = plan([result(1, 'hang', [6, 6], good(6))], { goal: 'hang', catalog });
+		expect(queue).toMatchObject([{ seconds: { normal: 4 * 42 + 270 + 30 } }]);
 	});
 });

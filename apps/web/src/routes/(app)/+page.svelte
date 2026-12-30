@@ -9,6 +9,7 @@
 	import IconLink from '#lib/ui/IconLink.svelte';
 	import type { PageProps } from './$types';
 	import { refreshedHome } from './home.remote.js';
+	import { ChoiceStore, defaultMinutes } from './session/choices.js';
 	import {
 		draftChanges,
 		DraftStore,
@@ -27,6 +28,8 @@
 
 	/** Le brouillon de la session, lu seulement : la page Session l'écrit et l'envoie. */
 	let pending = $state.raw<PendingDraft | null>(null);
+	/** Durée choisie sur ce téléphone, lue avec le brouillon. */
+	let chosen = $state<number | null>(null);
 	/** Le jour a changé : l'accueil d'hier attend d'être relu, ou n'a pas pu l'être. */
 	let stale = $state<'waiting' | 'failed' | null>(null);
 	const notice = $derived(
@@ -41,6 +44,7 @@
 	function readDraft() {
 		const draft = new DraftStore(data.user.id, () => localStorage).read();
 		pending = pendingDraft(draft, Date.now());
+		chosen = new ChoiceStore(data.user.id, () => localStorage).minutesFor(home.plan);
 	}
 
 	async function read(): Promise<HomeView> {
@@ -108,6 +112,7 @@
 		</PageHeader>
 		<SessionCard
 			plan={home.plan}
+			minutes={chosen ?? defaultMinutes(home.plan)}
 			{pending}
 			{notice}
 			{reading}
