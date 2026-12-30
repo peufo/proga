@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../time';
-import { lastTrained, recentDays, trainingStreak } from './streak';
+import { lastTrained, trainingCalendar, trainingStreak } from './streak';
 
 const today = '2026-03-30';
 /** Suite pour des jours entraînés, comptés à rebours depuis aujourd'hui (0). */
@@ -61,12 +61,76 @@ describe('lastTrained', () => {
 	});
 });
 
-describe('recentDays', () => {
-	it('goes up to today, across the clock change', () => {
-		expect(recentDays(['2026-03-28', today, today], today, 3)).toEqual([
-			{ date: '2026-03-28', trained: true },
-			{ date: '2026-03-29', trained: false },
-			{ date: today, trained: true }
-		]);
+describe('trainingCalendar', () => {
+	/** Une série notée chacun de ces jours, comptés à rebours depuis aujourd'hui (0), un lundi. */
+	const calendar = (weeks: number, ...daysAgo: number[]) =>
+		trainingCalendar(
+			daysAgo.map((days) => ({ date: addDays(today, -days), sets: [10] })),
+			today,
+			weeks
+		);
+	/** Jours d'une suite, comptés à rebours. */
+	const linked = (days: ReturnType<typeof calendar>) =>
+		days.flatMap(({ streak }, index) => (streak ? [days.length - 1 - index] : []));
+
+	it('goes from a Monday to today, across the clock change', () => {
+		const dates = calendar(2).map(({ date }) => date);
+		expect(dates).toHaveLength(8);
+		expect(dates[0]).toBe('2026-03-23');
+		expect(dates.slice(-2)).toEqual(['2026-03-29', today]);
+	});
+
+	it('adds up the sets of a day', () => {
+		const results = [
+			{ date: today, sets: [10, 10, 8] },
+			{ date: today, sets: [0] }
+		];
+		expect(trainingCalendar(results, today, 1)).toEqual([{ date: today, sets: 4, streak: null }]);
+	});
+
+	it('links the days of a streak, the tolerated one included', () => {
+		const days = calendar(2, 1, 2, 4);
+		expect(linked(days)).toEqual([4, 3, 2, 1]);
+		expect(days.at(-2)?.streak).toEqual({
+			start: addDays(today, -4),
+			end: addDays(today, -1),
+			days: 3
+		});
+	});
+
+	it('leaves today and a missed yesterday out until the next set', () => {
+		expect(linked(calendar(2, 2, 3))).toEqual([3, 2]);
+		expect(linked(calendar(2, 0, 2, 3))).toEqual([3, 2, 1, 0]);
+	});
+
+	it('separates two streaks after two missed days', () => {
+		const days = calendar(2, 0, 1, 4, 5);
+		expect(linked(days)).toEqual([5, 4, 1, 0]);
+		expect(days.at(-1)?.streak?.start).toBe(addDays(today, -1));
+	});
+
+	it('does not link a day on its own', () => {
+		expect(linked(calendar(2, 0, 3, 6))).toEqual([]);
+	});
+
+	it('ignores future days', () => {
+		expect(linked(calendar(1, 0, -1))).toEqual([]);
+		expect(calendar(1, 0, -1)).toHaveLength(1);
+	});
+
+	it('knows the whole of a streak that began before its first day', () => {
+		const [monday] = calendar(1, 0, 1, 2, 3);
+		expect(monday?.streak).toEqual({ start: addDays(today, -3), end: today, days: 4 });
+	});
+
+	it('counts the days of the current streak as trainingStreak does', () => {
+		for (const daysAgo of [
+			[0, 1, 2],
+			[1, 3, 4],
+			[2, 4, 7]
+		]) {
+			const last = calendar(3, ...daysAgo).findLast((day) => day.streak);
+			expect(last?.streak?.days).toBe(streak(...daysAgo));
+		}
 	});
 });

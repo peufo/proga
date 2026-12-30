@@ -116,7 +116,11 @@
 	</div>
 
 	{#if home.goal || home.streak.last !== 'never'}
-		<StreakDays streak={home.streak} unsent={(pending?.draft.sets.length ?? 0) > 0} {notice} />
+		<StreakDays
+			streak={home.streak}
+			unsent={pending?.draft.sets.length ? pending.draft.date : null}
+			{notice}
+		/>
 	{/if}
 	{#if home.goal}<GoalProgress goal={home.goal} outdated={stale !== null} />{/if}
 </div>

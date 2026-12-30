@@ -33,7 +33,7 @@ export interface HomeGoal extends HomeStep {
 export interface HomeStreak {
 	days: number;
 	last: LastTrained;
-	week: TrainingDay[];
+	calendar: TrainingDay[];
 }
 
 export interface HomeView {
@@ -48,7 +48,7 @@ export function homeView(
 	{ progress, plan }: { progress: Progress; plan: SessionPlan },
 	now: Date
 ): HomeView {
-	const { goal, path, current, states, curve, streak, lastTrained, week } = progress;
+	const { goal, path, current, states, curve, streak, lastTrained, calendar } = progress;
 	const today = calendarDate(now);
 
 	const view = ({ id, exercise, criterion }: Step): HomeStep => {
@@ -62,7 +62,7 @@ export function homeView(
 	return {
 		now,
 		plan,
-		streak: { days: streak, last: lastTrained, week },
+		streak: { days: streak, last: lastTrained, calendar },
 		goal: goal && {
 			...view(goal),
 			percent: percentOf(pathProgress(path, states)),

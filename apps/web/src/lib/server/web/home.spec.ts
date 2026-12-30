@@ -104,7 +104,6 @@ describe('streak', () => {
 			daysAgo.map((ago) => result(ago, 'stretch', 0))
 		);
 		expect(streak).toMatchObject({ last, days });
-		expect(streak.week).toHaveLength(7);
-		expect(streak.week.at(-1)).toEqual({ date: today, trained: last === 'today' });
+		expect(streak.calendar.at(-1)).toMatchObject({ date: today, sets: last === 'today' ? 1 : 0 });
 	});
 });

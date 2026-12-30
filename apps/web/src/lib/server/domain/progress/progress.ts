@@ -6,13 +6,16 @@ import type { Result } from '../results/types';
 import { addDays, mondayOf } from '../time';
 import {
 	lastTrained,
-	recentDays,
+	trainingCalendar,
 	trainingStreak,
 	type LastTrained,
 	type TrainingDay
 } from './streak';
 
 type Steps = Catalog['steps'];
+
+/** Semaines du calendrier : la semaine en cours et l'année qui la précède. */
+const CALENDAR_WEEKS = 53;
 
 /** Ce que les règles lisent d'un résultat. */
 export type DatedSets = Pick<Result, 'exerciseId' | 'date' | 'sets'>;
@@ -151,8 +154,8 @@ export interface Progress {
 	/** Suite de jours. */
 	streak: number;
 	lastTrained: LastTrained;
-	/** Les sept derniers jours, jusqu'à aujourd'hui. */
-	week: TrainingDay[];
+	/** L'année écoulée, jour par jour, d'un lundi à aujourd'hui. */
+	calendar: TrainingDay[];
 }
 
 /** Ce que disent les résultats, l'étape visée et les acquis déclarés. */
@@ -178,6 +181,6 @@ export function progressOf(
 		curve: progressCurve(steps, path, results, declared, today),
 		streak: trainingStreak(days, today),
 		lastTrained: lastTrained(days, today),
-		week: recentDays(days, today, 7)
+		calendar: trainingCalendar(results, today, CALENDAR_WEEKS)
 	};
 }

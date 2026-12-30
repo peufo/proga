@@ -32,16 +32,24 @@ export function formatShortDay(date: string, today: string): string {
 	return format.format(new Date(date));
 }
 
-const weekday = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', timeZone: 'UTC' });
-
-/** Jour de la semaine d'un jour civil `AAAA-MM-JJ` : « jeudi ». */
-export function formatWeekday(date: string): string {
-	return weekday.format(new Date(date));
-}
-
 const day = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'long', timeZone: 'UTC' });
 
 /** Jour civil `AAAA-MM-JJ` : « 3 décembre 2026 ». */
 export function formatDay(date: string): string {
 	return day.format(new Date(date));
+}
+
+// `fr-CH` mettrait une virgule après le jour de la semaine.
+const fullDay = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
+
+/** Jour civil `AAAA-MM-JJ` : « lundi 21 décembre 2026 ». */
+export function formatFullDay(date: string): string {
+	return fullDay.format(new Date(date));
+}
+
+const month = new Intl.DateTimeFormat('fr-CH', { month: 'short', timeZone: 'UTC' });
+
+/** Mois d'un jour civil `AAAA-MM-JJ`, abrégé : « déc. ». */
+export function formatMonth(date: string): string {
+	return month.format(new Date(date));
 }

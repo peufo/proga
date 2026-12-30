@@ -145,11 +145,11 @@ La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des ré
 
 **Premier contenu : le L-sit** et le chemin qui y mène. Il est court, son animation existe déjà, et la planche groupée le demande. Le niveau actuel de Jonas n'est pas décidé ici : il déclarera ses acquis dans l'app.
 
-Poj a déjà une courbe (`ProgressCurve.svelte`), reprise pour l'accueil, une grille d'activité par jour (`ActivityGrid.svelte`), remplacée par les sept derniers jours, et la barre d'onglets de son `AppShell`.
+Poj a déjà une courbe (`ProgressCurve.svelte`), reprise pour l'accueil, une grille d'activité par jour (`ActivityGrid.svelte`), reprise pour la suite de jours, et la barre d'onglets de son `AppShell`.
 
 **Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
 
-- **Accueil :** la session du jour, la suite de jours avec les sept derniers, l'objectif avec la part du chemin parcourue, les étapes en cours et la courbe, de 0 à 100 % du chemin.
+- **Accueil :** la session du jour, la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite, l'objectif avec la part du chemin parcourue, les étapes en cours et la courbe, de 0 à 100 % du chemin.
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 

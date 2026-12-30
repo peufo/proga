@@ -26,6 +26,7 @@ colors:
   focus: 'light-dark(oklch(0.53 0.09 186), oklch(0.74 0.11 184))'
   selection: 'light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186))'
   scrim: 'light-dark(oklch(0.2 0.01 265 / 0.32), oklch(0 0 0 / 0.6))'
+  streak: 'light-dark(oklch(0.9 0.04 186), oklch(0.33 0.045 186))'
   level-0: 'light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266))'
   level-1: 'light-dark(oklch(0.72 0.012 266), oklch(0.52 0.012 266))'
   level-2: 'light-dark(oklch(0.52 0.016 266), oklch(0.72 0.009 95))'
@@ -173,6 +174,7 @@ Le clair et le sombre ont le même soin. Chaque couleur est une paire `light-dar
 - **États** (`warn`, `danger`, avec `-soft`) : avertissements et actions destructrices. `focus`, `selection` et `scrim` pour l'anneau clavier, le surlignage et le voile d'une feuille.
 - **Neutres :** `canvas` (page), `surface` (panneaux, notices), `raised` (feuilles, bouton secondaire), `inset` (champs), `hover`, `line`, `line-strong` ; `ink`, `ink-2`, `ink-3` pour le texte principal, secondaire et discret, tous au-dessus de 4,5:1.
 - **Progression** (`level-0` à `level-3`) : une rampe d'encre neutre, de rien à beaucoup, pour les courbes et les grilles d'activité.
+- **Suite** (`streak`) : le fond qui relie les jours d'une même suite dans le calendrier, et rien d'autre. Un teal pâle, distinct de la rampe neutre des cases ; l'accent, lui, reste à l'action.
 - **Marque** (`brand`, `mark`) : réservée au logo.
 
 Toute nouvelle couleur s'écrit en paire dans `src/lib/styles/tokens.css`. La palette par défaut de Tailwind est désactivée : une couleur qui n'est pas un token n'existe pas.
@@ -205,7 +207,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.
 - **SessionCard :** en tête de l'accueil, un panneau avec ce qu'il y a à faire aujourd'hui et le seul bouton plein de l'écran.
-- **StreakDays :** la suite de jours en toutes lettres, puis les sept derniers jours en pastilles. Un jour entraîné est plein (`level-3`), un jour sans rien est un simple filet, aujourd'hui a un bord teal tant que rien n'est noté. Ni flamme, ni record, ni alerte.
+- **StreakDays :** la suite de jours en toutes lettres, puis le calendrier de l'année, une colonne par semaine, le lundi en haut. Une case suit la rampe `level` : rien (`line`), 1 à 2 séries, 3 à 5, 6 et plus. Un fond `streak` relie les jours d'une suite, jour toléré compris ; un jour isolé n'en a pas. Aujourd'hui a un bord teal tant que rien n'est noté, puis un contour d'encre ; les jours à venir sont un simple filet. Toucher un jour écrit son détail sous la grille ; au clavier et au lecteur d'écran, un seul curseur parcourt les jours. Ni légende, ni flamme, ni record, ni alerte.
 - **ProgressCurve :** la part du chemin parcourue, semaine après semaine, en encre neutre (`level-3`). L'échelle va toujours de 0 à 100 %, l'objectif est la ligne du haut. Les textes sont hors du dessin, et rien ne prolonge la courbe vers une date.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause, et arrêté hors de l'écran. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.

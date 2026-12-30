@@ -58,6 +58,10 @@
 	--color-level-2: light-dark(oklch(0.52 0.016 266), oklch(0.72 0.009 95));
 	--color-level-3: light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95));
 
+	/* Fond qui relie les jours d'une suite dans le calendrier, et rien d'autre. Teinté pour ne pas se
+	   confondre avec la rampe neutre des cases. */
+	--color-streak: light-dark(oklch(0.9 0.04 186), oklch(0.33 0.045 186));
+
 	/* Typographie : police système (SF sur iPhone et Mac), échelle fixe ≈ 1,2 */
 	--font-*: initial;
 	--font-sans:

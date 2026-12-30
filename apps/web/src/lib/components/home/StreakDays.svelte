@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { formatWeekday } from '#lib/format/dates.js';
 	import type { HomeStreak } from '#lib/server/web/home.js';
+	import StreakCalendar from './StreakCalendar.svelte';
 
-	// La suite de jours et les sept derniers, aujourd'hui à droite. Un jour sans rien n'est pas une
-	// faute : ni alerte, ni couleur.
+	// La suite de jours et le calendrier de l'année. Un jour sans rien n'est pas une faute : ni
+	// alerte, ni couleur.
 	type Props = {
 		streak: HomeStreak;
-		/** Des séries ne sont que sur ce téléphone : le serveur ne peut pas les compter. */
-		unsent?: boolean;
+		/** Jour dont des séries ne sont que sur ce téléphone : le serveur ne peut pas les compter. */
+		unsent?: string | null;
 		/** À la place de la suite, quand le jour a changé et qu'elle n'est pas relue. */
 		notice?: string | null;
 	};
 
-	let { streak, unsent = false, notice = null }: Props = $props();
+	let { streak, unsent = null, notice = null }: Props = $props();
 
-	const { days, last, week } = $derived(streak);
+	const { days, last, calendar } = $derived(streak);
 
 	const texts: Record<HomeStreak['last'], string> = {
 		today: 'Aujourd’hui compris.',
@@ -31,7 +31,7 @@
 	});
 </script>
 
-<section aria-labelledby="streak" class="flex flex-col gap-3">
+<section aria-labelledby="streak" class="flex flex-col gap-1">
 	<div class="flex flex-col gap-0.5">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-3">
 			<h2 id="streak" class="text-lg font-semibold">Suite de jours</h2>
@@ -49,30 +49,9 @@
 	</div>
 
 	{#if !notice}
-		<ol class="grid grid-cols-7">
-			{#each week as { date, trained }, index (date)}
-				{@const today = index === week.length - 1}
-				{@const name = formatWeekday(date)}
-				<li class="flex flex-col items-center gap-1">
-					<span
-						aria-hidden="true"
-						class={['text-xs uppercase', today ? 'font-semibold text-ink' : 'text-ink-3']}
-					>
-						{name.charAt(0)}
-					</span>
-					<span
-						aria-hidden="true"
-						class={[
-							'size-6 rounded-full',
-							trained && 'bg-level-3',
-							!trained && (today ? 'border-2 border-accent' : 'border border-line-strong')
-						]}
-					></span>
-					<span class="sr-only">
-						{today ? 'aujourd’hui' : name} : {trained ? 'entraîné' : 'rien de noté'}
-					</span>
-				</li>
-			{/each}
-		</ol>
+		<!-- Un autre jour, un autre calendrier : la case choisie ne passe pas de l'un à l'autre. -->
+		{#key calendar.at(-1)?.date}
+			<StreakCalendar days={calendar} {unsent} />
+		{/key}
 	{/if}
 </section>

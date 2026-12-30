@@ -49,14 +49,13 @@ describe('overview', () => {
 		]);
 		expect(overview.streak).toBe(2);
 		expect(overview.lastTrained).toBe('today');
-		expect(overview.week.map(({ date, trained }) => [date, trained])).toEqual([
-			['2026-12-24', false],
-			['2026-12-25', false],
-			['2026-12-26', false],
-			['2026-12-27', false],
-			['2026-12-28', true],
-			['2026-12-29', false],
-			['2026-12-30', true]
+		expect(overview.calendar).toHaveLength(52 * 7 + 3);
+		const streak = { start: '2026-12-28', end: '2026-12-30', days: 2 };
+		expect(overview.calendar.slice(-4)).toEqual([
+			{ date: '2026-12-27', sets: 0, streak: null },
+			{ date: '2026-12-28', sets: 1, streak },
+			{ date: '2026-12-29', sets: 0, streak },
+			{ date: '2026-12-30', sets: 1, streak }
 		]);
 	});
 

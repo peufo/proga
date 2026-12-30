@@ -40,7 +40,12 @@ test('shows the day, the streak and the way to the goal', async ({ page }) => {
 	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
 	await expect(page.getByText('19 jours entraînés')).toBeInViewport({ ratio: 1 });
 	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
-	await expect(heading(page, /^Objectif : L‑sit \(30\ss\)$/)).toBeInViewport({ ratio: 1 });
+	const goal = heading(page, /^Objectif : L‑sit \(30\ss\)$/);
+	await expect(goal).toBeInViewport({ ratio: 1 });
+	// La barre d'onglets couvre le bas de l'écran.
+	const bottom = await goal.evaluate((element) => element.getBoundingClientRect().bottom);
+	const tabs = page.getByRole('navigation', { name: 'Navigation principale' });
+	expect(bottom).toBeLessThanOrEqual((await tabs.boundingBox())?.y ?? 0);
 	await expect(page.getByText(/^36\s% du chemin, 2 étapes franchies sur 7$/)).toBeVisible();
 	await expect(page.getByText(/^11 sur 20\ss$/)).toBeVisible();
 	await expect(
@@ -51,6 +56,22 @@ test('shows the day, the streak and the way to the goal', async ({ page }) => {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBe(0);
+});
+
+test('tells the sets of a day touched, up to a year back', async ({ page }) => {
+	const cells = page.locator('[data-date]');
+	await expect(cells.last()).toBeInViewport();
+	await expect(cells.first()).not.toBeInViewport();
+
+	await cells.nth(-2).tap();
+	await expect(page.getByText(/ : 3 séries, suite de 19 jours$/)).toBeVisible();
+	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
+
+	await cells.first().tap();
+	await expect(cells.first()).toBeInViewport();
+	await expect(page.getByText(/^lundi .* : aucune série$/)).toBeVisible();
+	await heading(page, 'Suite de jours').tap();
+	await expect(page.getByText(/ : aucune série$/)).toBeHidden();
 });
 
 test('resumes a session left in the middle, then says it is done', async ({ page }) => {
