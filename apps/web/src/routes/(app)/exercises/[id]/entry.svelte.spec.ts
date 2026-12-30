@@ -42,6 +42,27 @@ describe('Entry', () => {
 		for (const entry of [filled, dated, corrected]) expect(entry.isWorthKeeping).toBe(true);
 	});
 
+	it('is worth keeping when only the feedback changed', () => {
+		const entry = new Entry(finished, TODAY);
+		entry.feedback = 'easy';
+		expect(entry.isWorthKeeping).toBe(true);
+	});
+
+	it('follows the day while nothing is entered', () => {
+		const tomorrow = '2026-12-31';
+		const empty = new Entry(null, TODAY);
+		empty.moveTo(tomorrow);
+		expect(empty).toMatchObject({ date: tomorrow, isWorthKeeping: false });
+
+		const filled = new Entry(null, TODAY);
+		filled.setValue(0, 8);
+		const dated = new Entry(null, TODAY);
+		dated.date = '2026-12-27';
+		const corrected = new Entry(finished, TODAY);
+		for (const entry of [filled, dated, corrected]) entry.moveTo(tomorrow);
+		expect([filled.date, dated.date, corrected.date]).toEqual([TODAY, '2026-12-27', finished.date]);
+	});
+
 	it('takes a set below the objective for a failure', () => {
 		const entry = new Entry(finished, TODAY);
 		expect(entry.missed).toBe(true);

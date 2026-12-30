@@ -311,7 +311,9 @@ test('keeps the entry of an expired session, and says so', async ({ page, contex
 	await field(page, 'Série 1').fill('8');
 	await context.clearCookies();
 	await save(page).click();
-	await expect(sheet(page).getByText('Ta connexion a expiré')).toBeVisible();
+	await expect(
+		sheet(page).getByText('Note tes séries ailleurs avant de recharger la page')
+	).toBeVisible();
 	await expect(field(page, 'Série 1')).toHaveValue('8');
 });
 
@@ -323,6 +325,34 @@ test('confirms a save even if the results cannot be read again', async ({ page }
 	await save(page).click();
 	await expect(page.getByText(/^C’est noté/)).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
+});
+
+test('moves an empty entry to the new day, and leaves a filled one', async ({ page }) => {
+	const day = (time: number) =>
+		new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(time);
+	const now = Date.now();
+	const nextDay = now + 24 * 60 * 60 * 1000;
+	/** Le téléphone se rallume le lendemain. */
+	const wakeTomorrow = async () => {
+		await page.clock.setFixedTime(nextDay);
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	};
+	await page.clock.setFixedTime(now);
+	await openExercise(page, 'tuck-l-sit');
+
+	await button(page, 'Noter mes séries').click();
+	await expect(field(page, 'Date')).toHaveValue(day(now));
+	await wakeTomorrow();
+	await expect(field(page, 'Date')).toHaveValue(day(nextDay));
+	await expect(sheet(page).getByText('Aujourd’hui')).toBeVisible();
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+
+	await page.clock.setFixedTime(now);
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').fill('8');
+	await wakeTomorrow();
+	await expect(sheet(page).getByText('Aujourd’hui')).toHaveCount(0);
+	await expect(field(page, 'Date')).toHaveValue(day(now));
 });
 
 test('starts afresh from one exercise to the next', async ({ page }) => {

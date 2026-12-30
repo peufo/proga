@@ -111,4 +111,10 @@ export class DraftStore {
 			this.#failed = true;
 		}
 	}
+
+	/** Efface le brouillon de ce résultat, changé ailleurs : la session renverrait ses séries. */
+	drop(resultId: string) {
+		const ids = this.read()?.exercise.ids;
+		if (ids?.sets === resultId || ids?.opening === resultId) this.write(null);
+	}
 }

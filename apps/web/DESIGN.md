@@ -202,7 +202,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
 - **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
-- **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, et une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
+- **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause, et arrêté hors de l'écran. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.

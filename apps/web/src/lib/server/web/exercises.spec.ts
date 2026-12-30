@@ -89,6 +89,11 @@ describe('setsFirstObjective', () => {
 		expect(ask('hold', [result([20])], '2026-07-19')).toBe(false);
 	});
 
+	it('looks at the latest result, not at the oldest', () => {
+		const old = { ...result([6]), date: '2026-06-01' };
+		expect(ask('hold', [result([6]), old])).toBe(false);
+	});
+
 	it('is false out of the tree', () => {
 		expect(ask('old', [])).toBe(false);
 	});

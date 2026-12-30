@@ -18,7 +18,7 @@ function newId(): string {
 export class Entry {
 	readonly id: string;
 	readonly result: ResultView | null;
-	readonly #openedOn: string;
+	#openedOn: string;
 	date: string = $state('');
 	/** `null` : série pas encore remplie. */
 	sets: (number | null)[] = $state.raw([null]);
@@ -68,6 +68,13 @@ export class Entry {
 			sets.length !== result.sets.length ||
 			sets.some((value, index) => value !== result.sets[index])
 		);
+	}
+
+	/** Le jour a changé : une saisie encore vierge passe à `today`, une autre garde sa date. */
+	moveTo(today: string) {
+		if (this.result || this.isWorthKeeping) return;
+		this.#openedOn = today;
+		this.date = today;
 	}
 
 	setValue(index: number, value: number) {

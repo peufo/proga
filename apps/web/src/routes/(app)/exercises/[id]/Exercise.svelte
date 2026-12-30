@@ -11,6 +11,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import { DraftStore } from '../../session/draft.js';
 	import type { PageProps } from './$types';
 	import { Entry } from './entry.svelte.js';
 	import ResultSheet, { type SentForm } from './ResultSheet.svelte';
@@ -32,7 +33,7 @@
 	let entries = $state.raw<Entry[]>([]);
 	let opened = $state.raw<Entry>();
 	let open = $state(false);
-	/** Relu à chaque ouverture : l'app peut rester ouverte la nuit. */
+	/** Relu à chaque ouverture et au retour sur la page : l'app peut rester ouverte la nuit. */
 	let today = $state('');
 	/** Un seul envoi à la fois sur la fiche. */
 	let sending = $state(false);
@@ -45,6 +46,12 @@
 		success = undefined;
 		opened = entry;
 		open = true;
+	}
+
+	function wake() {
+		if (document.visibilityState !== 'visible') return;
+		today = calendarDay();
+		opened?.moveTo(today);
 	}
 
 	/** Corrige `result`, ou en note un nouveau ; une saisie en attente se reprend. */
@@ -89,6 +96,7 @@
 			if (await submit().updates()) {
 				const verb = entry.result ? 'Corrigé' : 'C’est noté';
 				success = removing ? 'Résultat supprimé.' : `${verb} : ${entryText(entry, measure)}`;
+				new DraftStore(data.user.id, () => localStorage).drop(entry.id);
 				forget(entry);
 				await reread();
 			} else if (!open || opened !== entry) {
@@ -108,6 +116,7 @@
 </script>
 
 <svelte:window ononline={() => stale && reread()} />
+<svelte:document onvisibilitychange={wake} />
 
 {#snippet heading(id: string, text: string)}
 	<h2 {id} class="text-lg font-semibold">{text}</h2>

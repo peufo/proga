@@ -5,17 +5,17 @@ import { exerciseResultSchema, removedResultSchema } from '#lib/server/web/schem
 import { results } from '#lib/server/web/services.js';
 
 /** Pas de `ownerOf` : sa redirection vers la connexion ferait perdre la saisie sans le dire. */
-function signedInOwner(): string {
+function signedInOwner(advice: string): string {
 	const { user } = getRequestEvent().locals;
-	if (!user) {
-		invalid('Ta connexion a expiré : rien n’est enregistré. Recharge la page pour te reconnecter.');
-	}
+	if (!user) invalid(`Ta connexion a expiré : rien n’est enregistré. ${advice}`);
 	return user.id;
 }
 
 /** Note un résultat, ou corrige celui qui porte déjà cet `id`. */
 export const saveResult = form(exerciseResultSchema, async ({ session, ...input }) => {
-	const owner = signedInOwner();
+	const owner = signedInOwner(
+		'Note tes séries ailleurs avant de recharger la page : elles seront effacées.'
+	);
 	try {
 		await results.save(owner, { ...input, session: session && { ...session, light: false } });
 	} catch (error) {
@@ -26,5 +26,5 @@ export const saveResult = form(exerciseResultSchema, async ({ session, ...input 
 });
 
 export const removeResult = form(removedResultSchema, ({ id }) =>
-	results.remove(signedInOwner(), id)
+	results.remove(signedInOwner('Recharge la page pour te reconnecter.'), id)
 );
