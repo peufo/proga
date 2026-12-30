@@ -5,6 +5,14 @@ const today = new Intl.DateTimeFormat('fr-CH', {
 	timeZone: 'Europe/Zurich'
 });
 
+// Format suédois : `AAAA-MM-JJ`.
+const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' });
+
+/** Jour civil de `now` à Zurich, `AAAA-MM-JJ`, comme `calendarDate` sur le serveur. */
+export function calendarDay(now = new Date()): string {
+	return calendar.format(now);
+}
+
 /** Date du jour, en tête de l'accueil : « Mardi 29 décembre ». */
 export function formatToday(now: Date): string {
 	const text = today.format(now);

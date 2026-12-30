@@ -16,6 +16,7 @@ export interface TreeStep
 		Pick<Exercise, 'name' | 'domain' | 'measure'>,
 		Pick<StepState, 'status' | 'best' | 'declaredOn'> {
 	id: string;
+	exerciseId: string;
 	criterion: number;
 	difficulty: number;
 	requires: string[];
@@ -141,6 +142,7 @@ export function treeView(
 			: [];
 		return {
 			id: step.id,
+			exerciseId: exercise.id,
 			name: exercise.name,
 			domain: exercise.domain,
 			measure: exercise.measure,

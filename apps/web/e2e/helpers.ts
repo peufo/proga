@@ -1,8 +1,20 @@
+import { execFileSync } from 'node:child_process';
 import { expect, type Page } from '@playwright/test';
 import { SANDBOX_ACCOUNT } from '../src/lib/server/testing/sandbox-account';
 
 // Outils partagés des specs e2e. La base est chargée avec la seed du bac à sable
 // (`src/lib/server/testing/seed.ts`) : le compte `SANDBOX_ACCOUNT`.
+
+/**
+ * Remet la seed, comptes et connexions compris : pour les specs qui notent des résultats, avant
+ * chaque test et après le dernier.
+ */
+export function reseed() {
+	execFileSync('bun', ['scripts/e2e.ts', 'seed'], {
+		cwd: new URL('..', import.meta.url),
+		stdio: 'inherit'
+	});
+}
 
 /**
  * Ouvre `path` et attend que l'app ait démarré (SvelteKit marque alors l'entrée

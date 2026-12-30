@@ -7,7 +7,15 @@ import TreeGrid from './TreeGrid.svelte';
 
 function step(id: string, column: number, row: number, more: Partial<TreeStep> = {}): TreeStep {
 	return {
-		...{ id, name: id, measure: 'seconds', criterion: 20, difficulty: column, requires: [] },
+		...{
+			id,
+			exerciseId: id,
+			name: id,
+			measure: 'seconds',
+			criterion: 20,
+			difficulty: column,
+			requires: []
+		},
 		...{ column, row, domain: 'core', status: 'later', best: 0, declaredOn: null },
 		...{ passedBy: null, wouldPass: [], wouldLose: [] },
 		...more

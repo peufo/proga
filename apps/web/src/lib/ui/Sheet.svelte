@@ -2,31 +2,45 @@
 	import type { Snippet } from 'svelte';
 
 	// Feuille modale native (<dialog>) : glisse du bas au téléphone, centrée sur grand écran.
-	// Pour les confirmations, les choix qui protègent une action (supprimer, corriger), et une
-	// étape de l'arbre.
+	// Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la
+	// saisie des séries d'un exercice.
 	type Props = {
 		open: boolean;
 		title: string;
 		description?: string;
+		/** À l'ouverture, ne vise aucun champ : sur un téléphone, il ouvrirait le clavier. */
+		focusSheet?: boolean;
 		children?: Snippet;
 		actions?: Snippet;
 		onclose?: () => void;
 	};
 
-	let { open = $bindable(false), title, description, children, actions, onclose }: Props = $props();
+	let {
+		open = $bindable(false),
+		title,
+		description,
+		focusSheet = false,
+		children,
+		actions,
+		onclose
+	}: Props = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	const id = $props.id();
 
 	$effect(() => {
 		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
+		if (open && !dialog.open) {
+			dialog.showModal();
+			if (focusSheet) dialog.focus();
+		}
 		if (!open && dialog.open) dialog.close();
 	});
 </script>
 
 <dialog
 	bind:this={dialog}
+	tabindex={focusSheet ? -1 : undefined}
 	aria-labelledby="{id}-title"
 	aria-describedby={description ? `${id}-desc` : undefined}
 	onclose={() => {
@@ -36,7 +50,7 @@
 	onclick={(event) => {
 		if (event.target === dialog) open = false;
 	}}
-	class="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-scrim sm:m-auto sm:max-w-md"
+	class="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-ink outline-none backdrop:bg-scrim sm:m-auto sm:max-w-md"
 >
 	<div
 		class="flex flex-col gap-5 rounded-t-2xl bg-raised px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-overlay sm:rounded-2xl sm:pb-5"

@@ -5,7 +5,7 @@
 	import BigNumber from './BigNumber.svelte';
 	import SaveProblem from './SaveProblem.svelte';
 	import Screen from './Screen.svelte';
-	import ValueStepper from './ValueStepper.svelte';
+	import ValueStepper from '#lib/components/form/ValueStepper.svelte';
 	import type { Draft } from './draft.js';
 	import { setCount, targetOf, type SessionRunner } from './runner.svelte.js';
 	import { clock, secondsUntil } from './text.js';

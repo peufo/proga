@@ -2,13 +2,13 @@
 // enchaîne les séries, garde le brouillon et envoie chaque exercice dès sa dernière série.
 import { isHttpError } from '@sveltejs/kit';
 import type { Feedback, PlannedExercise, Result, SessionPlan } from '#lib/server/domain/index.js';
+import { VALUE_MAX } from '#lib/format/measures.js';
 import {
 	isAbandoned,
 	isIdle,
 	isPast,
 	isSame,
 	newDraft,
-	VALUE_MAX,
 	type Draft,
 	type DraftStore
 } from './draft.js';

@@ -1,6 +1,7 @@
 // Brouillon de l'exercice en cours, gardé sur le téléphone : un rechargement, une veille ou une
 // coupure de réseau ne perd aucune série. Il porte une copie du dosage, que l'arbre ou un autre
 // appareil peut changer entre-temps.
+import { calendarDay } from '#lib/format/dates.js';
 import type { Feedback, PlannedExercise } from '#lib/server/domain/index.js';
 
 export interface Draft {
@@ -33,9 +34,6 @@ const VERSION = 1;
 /** Durée sans écriture après laquelle l'exercice n'est sûrement plus en cours, en millisecondes. */
 const IDLE_AFTER = 60 * 60 * 1000;
 
-/** Plafond d'une série, celui de la saisie (`SET_VALUE_MAX`) : le serveur refuserait plus. */
-export const VALUE_MAX = 3600;
-
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Le même brouillon, dans la même version ? */
@@ -47,17 +45,12 @@ export function isIdle(draft: Draft, now: number): boolean {
 	return now - draft.touchedAt > IDLE_AFTER;
 }
 
-const civilDay = new Intl.DateTimeFormat('sv-SE', {
-	dateStyle: 'short',
-	timeZone: 'Europe/Zurich'
-});
-
 /**
  * Vrai si `today`, lu sur le serveur, n'est plus le jour en cours d'après ce téléphone. Sert à
  * savoir quand relire : la date notée vient toujours du serveur.
  */
 export function isPast(today: string, now: number): boolean {
-	return today < civilDay.format(now);
+	return today < calendarDay(new Date(now));
 }
 
 /** Laissé un autre jour. Une session qui passe minuit garde le sien. */

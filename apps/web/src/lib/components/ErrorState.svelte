@@ -2,7 +2,7 @@
 	import Button from '#lib/ui/Button.svelte';
 
 	// Contenu d'une page d'erreur : titre, explication et retour à l'accueil. Les messages
-	// d'erreur du serveur sont déjà en français (« Séance introuvable ») ; les autres
+	// d'erreur du serveur sont déjà en français (« Exercice introuvable ») ; les autres
 	// (« Not Found » d'une route inconnue) sont remplacés.
 	type Props = { status: number; message?: string };
 
@@ -18,7 +18,7 @@
 	);
 	const explanation = $derived(
 		notFound
-			? 'Elle a peut-être été supprimée, ou le lien est incorrect.'
+			? 'Le lien est incorrect, ou ce contenu a été supprimé.'
 			: 'Réessaie dans un instant. Si le problème persiste, recharge la page.'
 	);
 </script>

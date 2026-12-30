@@ -57,7 +57,7 @@ interface Attempt {
  * calcul de l'objectif. Des séries interrompues après la première y ressemblent quand l'objectif
  * est au critère : voir `isOver`.
  */
-function isTrial(step: Pick<Step, 'criterion'>, { sets, session }: SessionResult): boolean {
+export function isTrial(step: Pick<Step, 'criterion'>, { sets, session }: SessionResult): boolean {
 	return (
 		session?.feedback === null &&
 		!session.light &&

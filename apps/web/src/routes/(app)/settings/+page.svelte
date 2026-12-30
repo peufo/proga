@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import SubmitButton from '#lib/components/form/SubmitButton.svelte';
 	import { logout } from '#lib/remote/logout.remote.js';
-	import Button from '#lib/ui/Button.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,14 +22,6 @@
 		<form {...logout}>
 			<SubmitButton remote={logout} icon="logout">Se déconnecter</SubmitButton>
 		</form>
-	</section>
-
-	<section class="flex flex-col items-start gap-4" aria-labelledby="animations-title">
-		<div class="flex flex-col gap-1">
-			<h2 id="animations-title" class="text-lg font-semibold text-ink">Animations</h2>
-			<p class="text-sm text-ink-2">Les mouvements déjà animés, en attendant l’écran Exercices.</p>
-		</div>
-		<Button href={resolve('animations')} icon="play">Voir les animations</Button>
 	</section>
 
 	<!-- Reprend src/lib/components/animation/LICENSE.md, qui accompagne l'avatar. -->

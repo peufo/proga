@@ -15,7 +15,6 @@ import {
 	WebGLRenderer
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import avatarUrl from './avatar.glb?url';
 import { findBone, toClip, type Block, type Movement } from './movement.js';
 
 export type Player = {
@@ -37,13 +36,18 @@ const VIEW = new Vector3(0.57, 0.25, 0.82).normalize();
 /** Le corps dépasse les articulations : 17 cm pour le crâne, moins ailleurs. */
 const BODY_MARGIN = 0.18;
 
-export async function loadAvatar() {
-	return (await new GLTFLoader().loadAsync(avatarUrl)).scene;
+/** Avatar du fichier GLB, dans sa pose de repos. */
+export async function readAvatar(file: ArrayBuffer) {
+	return (await new GLTFLoader().parseAsync(file, '')).scene;
 }
 
 /** Place `movement` dans `canvas`, à l'arrêt sur sa première image. */
-export async function createPlayer(canvas: HTMLCanvasElement, movement: Movement): Promise<Player> {
-	const avatar = await loadAvatar();
+export async function createPlayer(
+	canvas: HTMLCanvasElement,
+	movement: Movement,
+	avatarFile: ArrayBuffer
+): Promise<Player> {
+	const avatar = await readAvatar(avatarFile);
 	const clip = toClip(movement, avatar);
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

@@ -17,7 +17,10 @@
 		required?: boolean;
 		optional?: boolean;
 		placeholder?: string;
-		type?: 'text' | 'email' | 'password' | 'search';
+		type?: 'text' | 'email' | 'password' | 'search' | 'date';
+		/** Bornes d'une date, `AAAA-MM-JJ`. */
+		min?: string;
+		max?: string;
 		/** Absent : champ de contenu, sans aucune suggestion (navigateur ni gestionnaire). */
 		autocomplete?: HTMLInputElement['autocomplete'];
 		/** Langue du contenu saisi : pilote le correcteur orthographique. */
@@ -43,6 +46,8 @@
 		optional = false,
 		placeholder,
 		type = 'text',
+		min,
+		max,
 		autocomplete,
 		lang,
 		minlength,
@@ -98,6 +103,8 @@
 			{id}
 			name={fieldName}
 			{type}
+			{min}
+			{max}
 			{required}
 			{placeholder}
 			{...autofill}
@@ -107,7 +114,7 @@
 			{oninput}
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={describedBy}
-			class="{control} h-11"
+			class="{control} h-11 min-w-0 appearance-none"
 		/>
 	{/if}
 

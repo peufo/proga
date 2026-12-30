@@ -5,10 +5,9 @@
 
 	let { children }: LayoutProps = $props();
 
-	// Tout ce qui n'est pas l'arbre s'empile sur l'accueil, réglages compris.
-	const current = $derived(page.url.pathname.startsWith('/tree') ? 'tree' : 'home');
+	const pathname = $derived(page.url.pathname);
 	// La session occupe tout l'écran : pas d'onglet à toucher par mégarde en plein effort.
-	const focus = $derived(page.url.pathname.startsWith('/session'));
+	const focus = $derived(pathname.startsWith('/session'));
 </script>
 
-<AppShell {current} {focus}>{@render children()}</AppShell>
+<AppShell {pathname} {focus}>{@render children()}</AppShell>

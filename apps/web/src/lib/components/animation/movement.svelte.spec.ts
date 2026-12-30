@@ -4,7 +4,10 @@ import handstand from '../../../../../../exercises/handstand/movement.json';
 import lsit from '../../../../../../exercises/l-sit/movement.json';
 import pushup from '../../../../../../exercises/push-up/movement.json';
 import { findBone, toClip } from './movement.js';
-import { loadAvatar } from './player.js';
+import { fetchAvatar } from './files.js';
+import { readAvatar } from './player.js';
+
+const loadAvatar = async () => readAvatar(await fetchAvatar());
 
 // Sur l'avatar réel : un axe, un ordre de quaternion ou un os au repos mal lu décolle les
 // appuis du sol ou les fait glisser. Hauteurs du poignet et des orteils, paume ou pied posés.

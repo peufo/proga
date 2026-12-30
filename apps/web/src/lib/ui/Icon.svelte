@@ -2,6 +2,7 @@
 	// Jeu d'icônes de Proga : trait de 1,75 sur une grille de 24, extrémités arrondies.
 	const paths = {
 		plus: '<path d="M12 5v14M5 12h14"/>',
+		minus: '<path d="M5 12h14"/>',
 		search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
 		'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
 		'arrow-left': '<path d="M19 12H5M11 18l-6-6 6-6"/>',
@@ -25,6 +26,7 @@
 			'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2.5 2.5 4.5-4.5"/>',
 		home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9M10 21v-6h4v6"/>',
 		tree: '<rect x="2.5" y="4" width="6" height="6" rx="1.5"/><rect x="2.5" y="14" width="6" height="6" rx="1.5"/><rect x="15.5" y="9" width="6" height="6" rx="1.5"/><path d="M8.5 7H12v10H8.5M12 12h3.5"/>',
+		body: '<circle cx="12" cy="4.5" r="2"/><path d="M4.5 9.5h15M12 9.5V15M12 15l-3.5 6M12 15l3.5 6"/>',
 		flag: '<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>',
 		sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 		moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',

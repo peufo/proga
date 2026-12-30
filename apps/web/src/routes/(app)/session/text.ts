@@ -1,10 +1,5 @@
 // Textes de la session. Les nombres y sont courts : ils se lisent de loin, téléphone au sol.
-import type {
-	Feedback,
-	LightDayReason,
-	Objective,
-	PlannedExercise
-} from '#lib/server/domain/index.js';
+import type { LightDayReason, Objective, PlannedExercise } from '#lib/server/domain/index.js';
 import { formatDay } from '#lib/format/dates.js';
 import { formatValue } from '#lib/format/measures.js';
 import type { Draft } from './draft.js';
@@ -77,12 +72,6 @@ export const lightReasonText: Record<LightDayReason, string> = {
 	failure: 'Échec hier : une session légère aide à récupérer.',
 	'two-days': 'Deux jours normaux d’affilée : une session légère aide à récupérer.'
 };
-
-export const feedbackTexts: { value: Feedback; label: string; hint: string }[] = [
-	{ value: 'easy', label: 'Facile', hint: 'Il en restait beaucoup' },
-	{ value: 'good', label: 'Bien dosé', hint: 'Dur, mais il en restait un peu' },
-	{ value: 'failure', label: 'Échec', hint: 'Je ne pouvais plus' }
-];
 
 /** « Étape franchie : L-sit groupé, 20 s. » */
 export function passedText({

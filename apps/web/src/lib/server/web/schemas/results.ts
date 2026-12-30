@@ -37,6 +37,8 @@ export const targetSchema = z
 	.min(TARGET_MIN, `L'objectif est d'au moins ${TARGET_MIN}.`)
 	.max(TARGET_MAX, `L'objectif est de ${TARGET_MAX} au plus.`);
 
+const feedback = z.enum(['easy', 'good', 'failure']);
+
 /** Ce qu'une session enregistre. L'`id`, donné avec le plan, rend l'envoi rejouable. */
 export const sessionResultSchema = resultSchema.extend({
 	id: z.uuid(),
@@ -46,8 +48,22 @@ export const sessionResultSchema = resultSchema.extend({
 		.object({
 			target: targetSchema,
 			/** `null` pour un exercice incomplet et pour un essai au critère. */
-			feedback: z.enum(['easy', 'good', 'failure']).nullable(),
+			feedback: feedback.nullable(),
 			light: z.boolean()
 		})
 		.nullable()
 });
+
+/**
+ * Saisie ou correction sur la fiche d'un exercice. L'`id` est choisi à l'ouverture de la feuille :
+ * un envoi perdu puis refait ne note rien en double.
+ */
+export const exerciseResultSchema = resultSchema.extend({
+	id: z.uuid(),
+	exerciseId: idSchema,
+	/** À la correction d'une session finie : son objectif, inchangé, et son retour. */
+	session: z.object({ target: targetSchema, feedback }).optional()
+});
+
+/** Résultat à supprimer ; `id` vient de l'instance du formulaire (`.for(id)`). */
+export const removedResultSchema = z.object({ id: z.uuid() });

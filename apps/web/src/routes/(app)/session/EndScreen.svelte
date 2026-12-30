@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatValue } from '#lib/format/measures.js';
+	import { formatSets, formatValue } from '#lib/format/measures.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Screen from './Screen.svelte';
@@ -39,7 +39,7 @@
 					<div class="flex flex-col gap-0.5 rounded-2xl bg-surface p-4">
 						<dt class="font-semibold">{name}</dt>
 						<dd class="text-ink-2 tabular-nums">
-							{sets.map((value) => formatValue(value, measure)).join(' · ')}
+							{formatSets(sets, measure)}
 						</dd>
 					</div>
 				{/each}

@@ -1,18 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { open, signIn } from './helpers';
+import { open, reseed, signIn } from './helpers';
 
 // Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux jours normaux.
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
-
-/** Remet la seed : chaque test part du même état, et les autres specs aussi. */
-function reseed() {
-	execFileSync('bun', ['scripts/e2e.ts', 'seed'], {
-		cwd: new URL('..', import.meta.url),
-		stdio: 'inherit'
-	});
-}
 
 test.beforeEach(reseed);
 test.afterAll(reseed);

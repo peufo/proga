@@ -67,8 +67,10 @@ Conséquences, vérifiées dans la maquette :
 - **Séries :** de 1 à 20, chacune en nombre entier de 0 à 3600. L'objectif du jour va de 1 à 3600.
 - **0 veut dire « tentée et ratée ».** La série ne franchit rien, mais le jour compte dans la suite. Une série sautée ne se note pas.
 - **Un exercice fait d'un côté à la fois :** une série couvre les deux côtés et vaut le plus faible des deux.
+- **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
+- **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double.
 - **Plusieurs résultats le même jour,** même pour le même exercice : tous sont gardés, et le jour compte une fois.
-- **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux.
+- **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux. Retiré, l'exercice quitte la liste, mais sa fiche reste accessible par son adresse.
 - **Une étape disparue de l'arbre :** si elle était l'objectif, il n'y en a plus ; si elle était déclarée acquise, elle est ignorée. Rien n'est effacé : tout revient si l'étape revient.
 
 ### Une session
@@ -148,7 +150,7 @@ Poj a déjà une courbe et une grille d'activité par jour (`ProgressCurve.svelt
 
 - **Accueil :** objectif, étapes en cours, courbe et suite de jours.
 - **Arbre :** la grille.
-- **Exercices :** la banque, avec une fiche par exercice pour voir l'animation et noter ses séries.
+- **Exercices :** la banque par domaine, avec une fiche par exercice : animation, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
 **Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et un ou deux exercices de souplesse pour les jours légers.
 

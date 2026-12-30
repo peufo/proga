@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, calendarDate } from '#lib/server/domain/index.js';
 import { fieldErrors } from '#lib/server/testing/schemas.js';
-import { resultSchema, sessionResultSchema, targetSchema } from './results';
+import {
+	exerciseResultSchema,
+	removedResultSchema,
+	resultSchema,
+	sessionResultSchema,
+	targetSchema
+} from './results';
 
 const errors = (changes: Record<string, unknown>) =>
 	fieldErrors(resultSchema, { date: '2026-07-05', sets: [6, 6, 4], ...changes });
@@ -87,5 +93,29 @@ describe('sessionResultSchema', () => {
 		expect(refused({ sets: [] })).toEqual(['sets']);
 		expect(refused({ session: { ...input.session, feedback: 'great' } })).toHaveLength(1);
 		expect(refused({ session: { ...input.session, target: 0 } })).toHaveLength(1);
+	});
+});
+
+describe('exerciseResultSchema', () => {
+	const input = {
+		id: '019b6a7e-1111-7111-8111-111111111111',
+		exerciseId: 'push-up',
+		date: '2026-07-05',
+		sets: [8, 8]
+	};
+	const refused = (changes: Record<string, unknown>) =>
+		Object.keys(fieldErrors(exerciseResultSchema, { ...input, ...changes }));
+
+	it('accepts sets alone, or with the feedback of a finished session', () => {
+		expect(refused({})).toEqual([]);
+		expect(refused({ session: { target: 8, feedback: 'easy' } })).toEqual([]);
+	});
+
+	it('refuses a tampered id or exercise, and an incomplete session', () => {
+		expect(refused({ id: '1' })).toEqual(['id']);
+		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
+		expect(refused({ session: { feedback: 'easy' } })).toHaveLength(1);
+		expect(refused({ session: { target: 8 } })).toHaveLength(1);
+		expect(removedResultSchema.safeParse({ id: '1' }).success).toBe(false);
 	});
 });

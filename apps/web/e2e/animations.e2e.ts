@@ -3,6 +3,8 @@ import { open, signIn } from './helpers';
 
 // Animations des exercices : lecture, mouvement réduit, chargement à la demande, crédits.
 
+const ANIMATED = { 'l-sit': 'L-sit', 'push-up': 'Pompe', handstand: 'Handstand' };
+
 const canvas = (page: Page) => page.locator('canvas');
 
 /** L'image change-t-elle en une demi-seconde ? Sans les transitions du bouton posé dessus. */
@@ -24,10 +26,9 @@ function watchThree(page: Page) {
 
 test('plays each movement, with a pause', async ({ page }) => {
 	await signIn(page);
-	await open(page, '/animations');
 
-	for (const name of ['L-sit', 'Pompe', 'Handstand']) {
-		await page.getByRole('button', { name }).click();
+	for (const [id, name] of Object.entries(ANIMATED)) {
+		await open(page, `/exercises/${id}`);
 		await expect(page.getByRole('img', { name: `Animation : ${name}` })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 		await expect.poll(() => isMoving(page)).toBe(true);
@@ -41,7 +42,7 @@ test('plays each movement, with a pause', async ({ page }) => {
 test('stays still when the system asks for reduced motion', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await signIn(page);
-	await open(page, '/animations');
+	await open(page, '/exercises/l-sit');
 
 	await expect(page.getByRole('button', { name: 'Lire' })).toBeVisible();
 	expect(await isMoving(page)).toBe(false);
@@ -53,7 +54,7 @@ test('stays still when the system asks for reduced motion', async ({ page }) => 
 test('redraws a still image when the system gives the graphics context back', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await signIn(page);
-	await open(page, '/animations');
+	await open(page, '/exercises/l-sit');
 	await expect(page.getByRole('button', { name: 'Lire' })).toBeVisible();
 	const before = await canvas(page).screenshot();
 
@@ -78,13 +79,15 @@ test('loads the player only where it is used', async ({ page }) => {
 	const receivedAvatar = () => requests.some((url) => url.endsWith('.glb'));
 
 	await signIn(page);
-	await open(page, '/');
-	await open(page, '/settings');
+	for (const path of ['/', '/settings', '/exercises', '/exercises/tuck-l-sit']) {
+		await open(page, path);
+	}
 	expect(await receivedThree()).toBe(false);
 	expect(receivedAvatar()).toBe(false);
 
-	await open(page, '/animations');
+	await open(page, '/exercises/l-sit');
 	await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+	expect(requests.filter((url) => /\/movement.*\.json$/.test(url))).toHaveLength(1);
 	expect(await receivedThree()).toBe(true);
 	expect(receivedAvatar()).toBe(true);
 });
@@ -98,6 +101,4 @@ test('credits the authors of the avatar in the settings', async ({ page }) => {
 		'href',
 		/creativecommons\.org\/licenses\/by-sa\/4\.0/
 	);
-	await page.getByRole('link', { name: 'Voir les animations' }).click();
-	await expect(page.getByRole('heading', { name: 'Animations' })).toBeVisible();
 });

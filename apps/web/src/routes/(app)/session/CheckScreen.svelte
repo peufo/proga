@@ -2,7 +2,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SaveProblem from './SaveProblem.svelte';
 	import Screen from './Screen.svelte';
-	import ValueStepper from './ValueStepper.svelte';
+	import ValueStepper from '#lib/components/form/ValueStepper.svelte';
 	import type { Draft } from './draft.js';
 	import type { SessionRunner } from './runner.svelte.js';
 	import Notice from '#lib/ui/Notice.svelte';

@@ -166,3 +166,14 @@ test('shows a step counted in repetitions', async ({ page }) => {
 	await expect(sheet(page).getByText(/^Une série de 10\srép\., niveau 2 sur 10$/)).toBeVisible();
 	await expect(sheet(page).getByText(/^Meilleure série\s: 10\srép\.$/)).toBeVisible();
 });
+
+test('leads from a step to the sheet of its exercise', async ({ page }) => {
+	await step(page, oneLeg).click();
+	await sheet(page).getByRole('link', { name: 'Voir l’exercice' }).click();
+	await expect(page).toHaveURL(/\/exercises\/one-leg-l-sit$/);
+	await expect(page.getByRole('heading', { name: 'L-sit, une jambe tendue' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Exercices' }).last()).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+});
