@@ -1,6 +1,6 @@
 # Story : une banque d'exercices et un grand arbre
 
-Statut : décisions prises du 2026-12-28 au 2026-12-29, première version en place. Maquettes : [step-formats.html](../mockups/step-formats.html) (une étape en trois formats, en place), [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
+Statut : décisions prises du 2026-12-28 au 2026-12-29, première version en place. La suite, une session complète à plusieurs objectifs, est décidée mais pas encore faite : voir « La suite ». Maquettes : [step-formats.html](../mockups/step-formats.html) (une étape en trois formats, en place), [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
 
 ## Le besoin
 
@@ -174,6 +174,36 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 ### À préciser dans les tickets
 
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
+
+## La suite : une session complète (2026-12-30, pas encore en place)
+
+**Le problème.** Une session dure 4 à 10 minutes (estimation : 3 séries, repos prévu, 3 s par répétition). Jonas en veut 45 à 50, et la moitié en version allégée. Ajouter des exercices ne suffit pas : la session ne prend que les étapes en cours du chemin, trois au plus, et une étape franchie n'y revient jamais.
+
+### Décisions de Jonas
+
+- **Plusieurs objectifs à la fois.** Remplace « un seul suivi à la fois ».
+- **Le renforcement sert les objectifs.** *Rejeté :* compléter avec les domaines que les objectifs ne demandent pas. Une zone qu'aucun objectif ne demande n'est donc jamais travaillée : pour l'ajouter, on ajoute un objectif.
+- **Une session se concentre sur une zone,** les abdos ou les hanches par exemple. *Rejeté :* tout le corps à chaque session, le temps ne suffit pas.
+- **La variété vient de la rotation** du renforcement d'une session à l'autre.
+
+### Règles (validées le 2026-12-30)
+
+- **Lien « renforcé par »,** d'une étape vers l'étape la plus avancée d'une progression qui l'aide, sans être obligatoire. Il ne bloque rien, ne rend rien acquis, et se lit sur la feuille de l'étape, sans flèche dans la grille.
+- **Les fondamentaux entrent dans l'arbre** en courtes progressions (pompe inclinée, pompe, pompe déclinée). Le renforcement propose l'étape en cours de la progression ; une fois tout franchi, il garde la dernière.
+- **Une zone par exercice,** liste fermée : abdos, hanches, poussée, tirage, jambes. Les domaines ne suffisent pas : « gainage » mélange abdos et hanches.
+- **Choix de la zone :** parmi celles que demandent les étapes en cours des objectifs, la moins récemment travaillée en renforcement. Jamais la même deux jours de suite s'il y en a une autre. Choisie d'après les jours passés, elle ne change pas en cours de journée.
+- **Quatre blocs,** remplis selon un budget de temps, 45 min ou 22 en allégée :
+
+  | Bloc | Normale | Allégée | Contenu |
+  | --- | --- | --- | --- |
+  | Échauffement | 5 min | 3 min | liste fixe, sans objectif du jour ni critère |
+  | Figure | 10 min | 5 min | étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord |
+  | Renforcement | 25 min | 11 min | 4 ou 5 exercices de la zone du jour, 2 en allégée |
+  | Souplesse | 5 min | 3 min | étirements liés à la figure |
+
+  Le renforcement reçoit le temps que la figure n'utilise pas : un L-sit seul prend 4 à 6 minutes.
+- **Jour léger :** deux fois moins de séries sur la figure. En renforcement, deux fois moins d'exercices, avec toutes leurs séries. Seul un échec sur la figure le propose : avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
+- **Contenu :** 15 à 20 exercices de plus pour commencer, utilisables sans animation.
 
 ## Sources
 
