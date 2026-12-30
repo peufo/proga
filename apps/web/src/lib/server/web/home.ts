@@ -10,8 +10,8 @@ import {
 	type TrainingDay
 } from '#lib/server/domain/index.js';
 
-/** Une étape, de quoi l'écrire. */
-export interface HomeStep extends Pick<Exercise, 'name' | 'measure'> {
+/** Une étape, de quoi l'écrire et l'illustrer. */
+export interface HomeStep extends Pick<Exercise, 'name' | 'measure' | 'thumbnail'> {
 	id: string;
 	criterion: number;
 }
@@ -51,7 +51,8 @@ export function homeView(
 	const view = ({ id, exercise, criterion }: Step): HomeStep => {
 		const found = exercises.get(exercise);
 		if (!found) throw new Error(`Exercise ${exercise} is missing from the bank`);
-		return { id, criterion, name: found.name, measure: found.measure };
+		const { name, measure, thumbnail } = found;
+		return { id, criterion, name, measure, thumbnail };
 	};
 	/** Arrondie vers le bas. */
 	const percentOf = (value: number) => Math.floor((value / path.length) * 100);

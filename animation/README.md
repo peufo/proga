@@ -10,7 +10,7 @@ poses.py               les mouvements : pushup, lsit, handstand
 movements/             les outils des mouvements ; les fichiers sont dans ../exercises/<id>/movement.json
   export.py            écrit ces fichiers, et refuse un mouvement impossible
   check.py             contrôle anatomique
-  thumbnail.py         miniature 2D de la liste des exercices, écrite à côté du mouvement (thumbnail.json)
+  thumbnail.py         miniature 2D de l'exercice, écrite à côté du mouvement (thumbnail.json)
   skeleton.json        os au repos, lu par check.py (écrit par skeleton.py)
 avatars/               ce qui passe dans l'app : un GLB léger et une vignette par avatar
   stickman.py          le bonhomme bâton, avatar par défaut

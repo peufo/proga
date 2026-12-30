@@ -34,6 +34,7 @@ const home: HomeView = {
 		id: 'goal',
 		name: 'Tenue',
 		measure: 'seconds',
+		thumbnail: null,
 		criterion: 30,
 		percent: 0,
 		passed: 0,

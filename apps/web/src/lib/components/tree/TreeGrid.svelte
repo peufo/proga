@@ -135,7 +135,7 @@
 			isGoal ? 'bg-accent-soft text-ink' : COLORS[step.status]
 		]}
 	>
-		<StepArt size={28} class="h-13" />
+		<StepArt thumbnail={step.thumbnail} size={28} class="h-13" />
 		{#if isGoal}
 			<Icon name="flag" size={16} class="absolute top-1.5 right-1.5 text-accent-text" />
 		{/if}

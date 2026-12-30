@@ -13,7 +13,7 @@ export interface Placement {
 
 export interface TreeStep
 	extends
-		Pick<Exercise, 'name' | 'domain' | 'measure'>,
+		Pick<Exercise, 'name' | 'domain' | 'measure' | 'thumbnail'>,
 		Pick<StepState, 'status' | 'best' | 'declaredOn'> {
 	id: string;
 	exerciseId: string;
@@ -145,6 +145,7 @@ export function treeView(
 			name: exercise.name,
 			domain: exercise.domain,
 			measure: exercise.measure,
+			thumbnail: exercise.thumbnail,
 			criterion: step.criterion,
 			requires: step.requires,
 			...cell,

@@ -1,6 +1,7 @@
 import { page } from 'vitest/browser';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import type { Thumbnail } from '#lib/server/catalog/schema.js';
 import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 import '../../../routes/layout.css';
 import TreeGrid from './TreeGrid.svelte';
@@ -12,6 +13,7 @@ function step(id: string, column: number, row: number, more: Partial<TreeStep> =
 			exerciseId: id,
 			name: id,
 			measure: 'seconds',
+			thumbnail: null,
 			criterion: 20,
 			requires: []
 		},
@@ -76,6 +78,23 @@ describe('TreeGrid', () => {
 		await expect.element(card(/^Appui/)).toHaveTextContent('Appui Franchie 30/20 s');
 		await expect.element(card(/^Groupé/)).toHaveTextContent('Groupé 11/20 s');
 		await expect.element(card(/^Figure/)).toHaveTextContent('Figure Objectif 0/5 rép.');
+	});
+
+	it('draws the exercise of a step, and the same figure for all those without a movement', async () => {
+		const line = 'M10 20L30 40';
+		const thumbnail: Thumbnail = {
+			line: 7,
+			parts: [{ tone: 'near', path: line }],
+			head: [10, 20, 8]
+		};
+		const [first, ...others] = path.steps;
+		assert.exists(first);
+		await show({ ...path, steps: [{ ...first, thumbnail }, ...others] });
+		const drawing = `path[d="${line}"]`;
+		const card = (name: RegExp) => page.getByRole('button', { name }).element();
+		expect(card(/^Appui/).querySelector(drawing)).not.toBeNull();
+		expect(card(/^Groupé/).querySelector(drawing)).toBeNull();
+		expect(card(/^Groupé/).querySelector('svg')).not.toBeNull();
 	});
 
 	it('fits three columns in the width of a phone', async () => {

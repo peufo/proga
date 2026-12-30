@@ -205,7 +205,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
   - _Ultra compact_ (`TreeGrid`) : une carte de l'arbre, illustration en haut.
   - _Compact_ (`StepRow`) : une ligne qui mène au détail, illustration à gauche et barre sous le nom. À l'accueil, l'objectif et ses étapes en cours partagent un panneau bordé, séparés par des filets ; la barre de l'objectif a une case par étape du chemin.
   - _Détaillé_ (`Performance`) : le graphique, sur la fiche d'un exercice.
-  - `StepArt` tient la place de l'illustration : le même bonhomme partout, en attendant les vraies.
+  - `StepArt` est l'illustration : la miniature de l'exercice (`ExerciseThumbnail`), ou le même bonhomme partout pour ceux qui n'ont pas encore de mouvement.
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
 - **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
@@ -215,7 +215,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **StreakDays :** la suite de jours en toutes lettres, puis le calendrier de l'année, une colonne par semaine, le lundi en haut. Une case suit la rampe `level` : rien (`line`), 1 à 2 séries, 3 à 5, 6 et plus. Un fond `streak` relie les jours d'une suite, jour toléré compris ; un jour isolé n'en a pas. Aujourd'hui a un bord teal tant que rien n'est noté, puis un contour d'encre ; les jours à venir sont un simple filet. Toucher un jour écrit son détail sous la grille ; au clavier et au lecteur d'écran, un seul curseur parcourt les jours. Ni légende, ni flamme, ni record, ni alerte.
 - **Performance :** la meilleure série de chaque jour, à sa date, en encre neutre (`level-3`). L'échelle part toujours de 0, avec ses valeurs à gauche. La cible à atteindre est une ligne teal, la dernière franchie une ligne grise cochée. Un jour léger est un point creux hors de la ligne, car il baisse exprès. Un jour touché, ou choisi aux flèches, montre ses séries. Rien ne prolonge la ligne vers une date.
 - **AvatarChoice :** les avatars des animations, en grille de trois, une vignette et un nom par case. Le choix s'enregistre dès qu'on le touche ; il prend un bord teal, un fond `accent-soft` et une coche. En cas d'échec, le choix enregistré revient et une notice le dit.
-- **ExerciseThumbnail :** le bonhomme bâton d'un exercice, dans la liste, en 56 px. Encre neutre (`ink-2`), membres du fond plus pâles, cales en `line-strong` ; jamais de teal. Sans mouvement, la place reste vide et les noms restent alignés.
+- **ExerciseThumbnail :** le bonhomme bâton d'un exercice, dans la liste (56 px) et sur ses étapes. Encre neutre (`ink-2`), membres du fond plus pâles, cales en `line-strong` ; jamais de teal. Dans la liste, sans mouvement, la place reste vide et les noms restent alignés.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause, et arrêté hors de l'écran. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.
 

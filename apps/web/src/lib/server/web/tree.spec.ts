@@ -123,6 +123,13 @@ describe('placeSteps', () => {
 });
 
 describe('treeView', () => {
+	it('gives each step the thumbnail of its exercise', () => {
+		const states = stepStates(catalog.steps, new Map(), new Map());
+		const { steps } = treeView(catalog, placeSteps(catalog), { goal: null, path: [], states });
+		const drawn = steps.filter(({ thumbnail }) => thumbnail).map(({ exerciseId }) => exerciseId);
+		expect(drawn).toEqual(['l-sit', 'l-sit', 'l-sit']);
+	});
+
 	/** a → b → c → d, et e → f à part, plus bas dans la grille. */
 	const chain = catalogOf({
 		e: { domain: 'legs' },

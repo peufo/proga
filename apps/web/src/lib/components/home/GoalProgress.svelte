@@ -14,7 +14,7 @@
 	aria-labelledby="goal"
 	class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface"
 >
-	<StepRow href={resolve('tree')} parts={goal.parts}>
+	<StepRow href={resolve('tree')} thumbnail={goal.thumbnail} parts={goal.parts}>
 		{#snippet title()}
 			<h2 id="goal" class="font-semibold">Objectif : {stepLabel(goal)}</h2>
 		{/snippet}
@@ -34,6 +34,7 @@
 				<li>
 					<StepRow
 						href={resolve(`exercises/${step.exerciseId}`)}
+						thumbnail={step.thumbnail}
 						parts={[step.best / step.criterion]}
 					>
 						{#snippet title()}{step.name}{/snippet}

@@ -12,7 +12,7 @@ export interface Exercise extends z.infer<typeof exerciseSchema> {
 	id: string;
 	/** Adresse du fichier de mouvement, ou `null` si l'exercice n'est pas animé. */
 	movementUrl: string | null;
-	/** Dessin de la liste, tiré du mouvement, ou `null` si l'exercice n'est pas animé. */
+	/** Miniature tirée du mouvement, ou `null` si l'exercice n'est pas animé. */
 	thumbnail: Thumbnail | null;
 }
 

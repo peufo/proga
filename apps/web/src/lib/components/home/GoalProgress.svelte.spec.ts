@@ -12,6 +12,7 @@ const tuck: HomeGoal['current'][number] = {
 	exerciseId: 'tuck',
 	name: 'L-sit groupé',
 	measure: 'seconds',
+	thumbnail: null,
 	criterion: 20,
 	best: 11
 };
@@ -19,6 +20,7 @@ const goal: HomeGoal = {
 	id: 'l-sit-3',
 	name: 'L-sit',
 	measure: 'seconds',
+	thumbnail: null,
 	criterion: 30,
 	percent: 36,
 	passed: 2,
