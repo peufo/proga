@@ -97,29 +97,42 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await expect(page.getByText('12 s · 12 s · 12 s')).toBeVisible();
 });
 
-test('does not write the old sets back over a corrected result', async ({ page }) => {
-	await signIn(page);
-	await page.clock.install();
-	await open(page, '/session');
-	await button(page, 'Session normale').click();
-	await button(page, 'Démarrer').click();
-	await holdFor(page, 12);
-	await button(page, 'Série suivante').click();
-	await holdFor(page, 12);
-	await button(page, 'Série suivante').click();
-	await holdFor(page, 12);
-	// Retour choisi mais pas confirmé : il n'est encore que sur le téléphone.
-	await page.getByRole('radio', { name: /Facile/ }).check();
+for (const answer of ['received', 'lost']) {
+	test(`does not write the old sets back over a corrected result, answer ${answer}`, async ({
+		page
+	}) => {
+		await signIn(page);
+		await page.clock.install();
+		await open(page, '/session');
+		await button(page, 'Session normale').click();
+		await button(page, 'Démarrer').click();
+		await holdFor(page, 12);
+		await button(page, 'Série suivante').click();
+		await holdFor(page, 12);
+		await button(page, 'Série suivante').click();
+		await holdFor(page, 12);
+		// Retour choisi mais pas confirmé : il n'est encore que sur le téléphone.
+		await page.getByRole('radio', { name: /Facile/ }).check();
 
-	await open(page, '/exercises/tuck-l-sit');
-	const first = page.getByRole('region', { name: 'Résultats' }).getByRole('button').first();
-	await expect(first).toContainText(/12\ss · 12\ss · 12\ss/);
-	await first.click();
-	await page.getByRole('dialog').getByLabel('Série 1', { exact: true }).fill('14');
-	await button(page, 'Enregistrer').click();
-	await expect(first).toContainText(/14\ss · 12\ss · 12\ss/);
+		await open(page, '/exercises/tuck-l-sit');
+		const first = page.getByRole('region', { name: 'Résultats' }).getByRole('button').first();
+		await expect(first).toContainText(/12\ss · 12\ss · 12\ss/);
+		await first.click();
+		await page.getByRole('dialog').getByLabel('Série 1', { exact: true }).fill('14');
+		if (answer === 'lost') {
+			await page.route('**/remote/**', async (route) => {
+				await route.fetch();
+				await route.abort();
+			});
+		}
+		await button(page, 'Enregistrer').click();
+		if (answer === 'lost') {
+			await expect(page.getByText('Envoi non confirmé')).toBeVisible();
+			await page.unroute('**/remote/**');
+		} else await expect(first).toContainText(/14\ss · 12\ss · 12\ss/);
 
-	await open(page, '/session');
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
-	await expect(page.getByText(/14\ss · 12\ss · 12\ss/)).toBeVisible();
-});
+		await open(page, '/session');
+		await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+		await expect(page.getByText(/14\ss · 12\ss · 12\ss/)).toBeVisible();
+	});
+}

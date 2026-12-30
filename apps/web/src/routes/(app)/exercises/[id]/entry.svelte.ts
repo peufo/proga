@@ -77,7 +77,7 @@ export class Entry {
 		this.date = today;
 	}
 
-	setValue(index: number, value: number) {
+	setValue(index: number, value: number | null) {
 		this.sets = this.sets.with(index, value);
 	}
 

@@ -130,6 +130,7 @@
 							name={save.fields.sets[index]?.as('number').name}
 							error={value === null ? issueOf(save.fields.sets[index]) : undefined}
 							onchange={(changed) => entry.setValue(index, changed)}
+							onclear={() => entry.setValue(index, null)}
 						/>
 					{/each}
 					<div class="text-sm text-ink-3">

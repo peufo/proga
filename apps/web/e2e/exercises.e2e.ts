@@ -296,6 +296,14 @@ test('changes nothing on Enter in an emptied field, nor on a double tap on delet
 	expect(await first.innerText()).toBe(before);
 	expect(value).not.toBe('');
 
+	// Vide au départ, la série le redevient.
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').pressSequentially('8');
+	await field(page, 'Série 1').press('Backspace');
+	await field(page, 'Série 1').press('Enter');
+	await expect(sheet(page).getByText('Indique un nombre entier, 0 pour')).toBeVisible();
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+
 	await first.click();
 	const target = await sheet(page).getByRole('button', { name: 'Supprimer' }).boundingBox();
 	if (!target) throw new Error('No delete button');
@@ -315,6 +323,13 @@ test('keeps the entry of an expired session, and says so', async ({ page, contex
 		sheet(page).getByText('Note tes séries ailleurs avant de recharger la page')
 	).toBeVisible();
 	await expect(field(page, 'Série 1')).toHaveValue('8');
+
+	// Abandonner cette saisie ne mène pas à la connexion.
+	const probed = page.waitForResponse((response) => response.request().method() === 'HEAD');
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+	await probed;
+	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
+	await expect(page).toHaveURL(/\/exercises\/push-up$/);
 });
 
 test('confirms a save even if the results cannot be read again', async ({ page }) => {
@@ -353,6 +368,14 @@ test('moves an empty entry to the new day, and leaves a filled one', async ({ pa
 	await wakeTomorrow();
 	await expect(sheet(page).getByText('Aujourd’hui')).toHaveCount(0);
 	await expect(field(page, 'Date')).toHaveValue(day(now));
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+
+	// Minuit passe sans que l'écran s'éteigne : le premier toucher change le jour.
+	await page.clock.setFixedTime(now);
+	await button(page, 'Noter mes séries').click();
+	await page.clock.setFixedTime(nextDay);
+	await sheet(page).getByRole('button', { name: 'Série 1 : plus' }).click();
+	await expect(field(page, 'Date')).toHaveValue(day(nextDay));
 });
 
 test('starts afresh from one exercise to the next', async ({ page }) => {

@@ -9,12 +9,14 @@
 		value: number | null;
 		measure: 'seconds' | 'reps';
 		onchange: (value: number) => void;
+		/** Série vide avant la saisie, et laissée vide ou illisible. */
+		onclear?: () => void;
 		/** Dans un remote form : nom du champ. */
 		name?: string;
 		error?: string;
 	};
 
-	let { label, value, measure, onchange, name, error }: Props = $props();
+	let { label, value, measure, onchange, onclear, name, error }: Props = $props();
 
 	const id = $props.id();
 	// En px : à 200 % de texte, la ligne doit encore tenir sur un téléphone.
@@ -33,7 +35,10 @@
 	 * par Entrée.
 	 */
 	function restore({ currentTarget: field }: Event & { currentTarget: HTMLInputElement }) {
-		if (before !== null && !/^\d+$/.test(field.value.trim())) onchange(before);
+		if (!/^\d+$/.test(field.value.trim())) {
+			if (before === null) onclear?.();
+			else onchange(before);
+		}
 		field.value = value === null ? '' : String(value);
 	}
 </script>

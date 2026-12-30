@@ -72,8 +72,9 @@
 	async function reread() {
 		stale = true;
 		try {
-			const { ok } = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
-			if (!ok) return;
+			const { ok, redirected } = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+			// Redirigé : la connexion a expiré, et y aller perdrait les saisies en attente.
+			if (!ok || redirected) return;
 			stale = false;
 			await refreshAll();
 		} catch {
@@ -86,6 +87,11 @@
 		if (entry.sent) void reread();
 	}
 
+	/** La session renverrait les séries d'avant. */
+	function dropDraft({ id }: Entry) {
+		new DraftStore(data.user.id, () => localStorage).drop(id);
+	}
+
 	async function send(entry: Entry, { submit, fields }: SentForm) {
 		const { removing } = entry;
 		sending = true;
@@ -96,15 +102,17 @@
 			if (await submit().updates()) {
 				const verb = entry.result ? 'Corrigé' : 'C’est noté';
 				success = removing ? 'Résultat supprimé.' : `${verb} : ${entryText(entry, measure)}`;
-				new DraftStore(data.user.id, () => localStorage).drop(entry.id);
+				dropDraft(entry);
 				forget(entry);
-				await reread();
+				void reread();
 			} else if (!open || opened !== entry) {
 				// Ouverte, la feuille montre déjà les erreurs de ses champs.
 				const message = fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';
 				entry.failure = { title: 'Pas enregistré', message };
 			}
 		} catch {
+			// Peut-être enregistré : la session ne doit pas l'écraser non plus.
+			dropDraft(entry);
 			entry.failure = {
 				title: removing ? 'Suppression non confirmée' : 'Envoi non confirmé',
 				message: 'La réponse n’est pas arrivée. Réessaie : rien ne sera compté deux fois.'
@@ -116,7 +124,8 @@
 </script>
 
 <svelte:window ononline={() => stale && reread()} />
-<svelte:document onvisibilitychange={wake} />
+<!-- Au toucher aussi : minuit peut passer sans que l'écran s'éteigne. -->
+<svelte:document onvisibilitychange={wake} onpointerdown={wake} />
 
 {#snippet heading(id: string, text: string)}
 	<h2 {id} class="text-lg font-semibold">{text}</h2>
