@@ -36,6 +36,8 @@
 		limits: { dateMin: string; sets: number };
 		/** La session partira de la première série notée. */
 		setsFirstObjective: boolean;
+		/** Critère de l'étape que la session propose encore aujourd'hui avec cet exercice. */
+		plannedCriterion: number | null;
 		/** Un envoi est en cours, celui-ci ou un autre. */
 		busy: boolean;
 		onsend: (form: SentForm) => Promise<void>;
@@ -50,6 +52,7 @@
 		today,
 		limits,
 		setsFirstObjective,
+		plannedCriterion,
 		busy,
 		onsend,
 		oncancel,
@@ -68,6 +71,13 @@
 		}
 		return entry.result?.session ? sessionText(entry.result.session, measure) : undefined;
 	});
+
+	/** Une série au critère franchit l'étape : la session peut alors n'avoir plus rien à proposer. */
+	const sessionLeft = $derived(
+		!entry.result &&
+			plannedCriterion !== null &&
+			entry.sets.every((value) => (value ?? 0) < plannedCriterion)
+	);
 
 	/** Demande de confirmer la suppression, ou y renonce. */
 	function ask(removing: boolean) {
@@ -175,6 +185,10 @@
 
 			{@render failure()}
 			<FormIssues issues={save.fields.issues()} />
+
+			{#if sessionLeft}
+				<p class="text-sm text-ink-2">Noté hors session&nbsp;: la session du jour reste à faire.</p>
+			{/if}
 
 			<div class="flex flex-col gap-3">
 				<SubmitButton remote={save} variant="primary" size="lg" block disabled={busy}>

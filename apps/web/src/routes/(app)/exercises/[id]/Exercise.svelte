@@ -84,6 +84,9 @@
 			const { ok, redirected } = await fetch(page.url.href, { method: 'HEAD', cache: 'no-store' });
 			// Redirigé : la connexion a expiré, et y aller perdrait les saisies en attente.
 			if (!ok || redirected) return;
+			// Une session a pu s'ouvrir entre-temps : elle garde son plan, et une relecture ratée la
+			// couperait en pleine série.
+			if (page.route.id === '/(app)/session') return;
 			const before = data;
 			await refreshAll();
 			// Sinon, une navigation l'a interrompue.
@@ -118,9 +121,8 @@
 				forget(entry);
 				// Rien à relire, mais les pages préchargées et une relecture en cours datent d'avant.
 				void invalidate(() => false);
-				// Fiche quittée pendant l'envoi : la page affichée aussi. Sauf une session, qui garde son
-				// plan, et qu'une relecture ratée couperait en pleine série.
-				if (left && page.route.id !== '/(app)/session') void reread();
+				// Fiche quittée pendant l'envoi : la page affichée aussi.
+				if (left) void reread();
 			} else if (!open || opened !== entry) {
 				// Ouverte, la feuille montre déjà les erreurs de ses champs.
 				const message = form.fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';
@@ -268,6 +270,7 @@
 			{today}
 			limits={data.limits}
 			setsFirstObjective={current.setsFirstObjective}
+			plannedCriterion={current.plannedCriterion}
 			busy={sending !== null}
 			onsend={(form) => send(entry, form)}
 			oncancel={() => abandon(entry)}

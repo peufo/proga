@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { button, holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
+import { button, hold, holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
 
 // La banque et les fiches au téléphone, sur la seed : sept résultats de pompes, notés hors session.
 
@@ -174,6 +174,35 @@ test('guides the first entry of an exercise of the tree', async ({ page }) => {
 
 	await button(page, 'Noter mes séries').click();
 	await expect(sheet(page).getByText('Commence par ta meilleure série')).toHaveCount(0);
+});
+
+test('says that sets noted here leave the session of the day to do', async ({ page }) => {
+	const note = sheet(page).getByText('Noté hors session : la session du jour reste à faire.');
+	await openExercise(page, 'tuck-l-sit');
+	await button(page, 'Noter mes séries').click();
+	await expect(note).toBeVisible();
+	// Au critère, l'étape serait franchie : la session n'aurait plus cet exercice.
+	await field(page, 'Série 1').fill('20');
+	await expect(note).toHaveCount(0);
+	await field(page, 'Série 1').fill('19');
+	await expect(note).toBeVisible();
+	await save(page).click();
+	await expect(rows(page).first()).toContainText(/19\ss/);
+	await button(page, 'Noter mes séries').click();
+	await expect(note).toBeVisible();
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+
+	await rows(page).first().click();
+	await expect(field(page, 'Série 1')).toHaveValue('19');
+	await expect(note).toHaveCount(0);
+
+	// Étape déjà franchie, puis exercice hors de l'arbre.
+	for (const id of ['foot-supported-l-sit', 'push-up']) {
+		await open(page, `/exercises/${id}`);
+		await button(page, 'Noter mes séries').click();
+		await expect(field(page, 'Série 1')).toBeVisible();
+		await expect(note).toHaveCount(0);
+	}
 });
 
 test('keeps an entry closed by mistake, until it is cancelled', async ({ page }) => {
@@ -517,6 +546,53 @@ for (const place of ['its sheet', 'the home']) {
 			release();
 			await expect(page.getByText(/^19 sur 20\ss$/)).toBeVisible();
 		}
+	});
+}
+
+for (const after of ['given up', 'saved']) {
+	test(`leaves alone a session opened while the network is tried, entry ${after}`, async ({
+		page
+	}) => {
+		answerQuestions(page, () => true);
+		await openExercise(page, 'tuck-l-sit');
+		const home = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
+		const answerTry = await hold(page, /localhost:\d+\/(exercises\/tuck-l-sit)?$/, 'HEAD');
+		const trying = page.waitForRequest((request) => request.method() === 'HEAD');
+
+		if (after === 'given up') {
+			await loseAnswers(page);
+			await correctFirst(page, '19');
+			await expect(sheet(page).getByText('Envoi non confirmé')).toBeVisible();
+			await page.unroute('**/remote/**');
+			await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+			await trying;
+			await home.click();
+		} else {
+			const answerSave = await hold(page, /saveResult/, 'POST');
+			await correctFirst(page, '19');
+			await tapOutside(page);
+			await home.click();
+			await expect(page.getByRole('heading', { name: 'Aujourd’hui', exact: true })).toBeVisible();
+			answerSave();
+			await trying;
+		}
+		await page.getByRole('link', { name: 'Ouvrir la session' }).click();
+		await expect(button(page, 'Session normale')).toBeVisible();
+
+		// Le réseau retombe juste après l'essai : relire la page l'aurait remplacée par une erreur.
+		let readings = 0;
+		await page.route('**/session/__data.json*', async (route) => {
+			readings += 1;
+			await route.abort();
+		});
+		const tried = page.waitForResponse((response) => response.request().method() === 'HEAD');
+		answerTry();
+		await tried;
+		await button(page, 'Session normale').click();
+		await expect(page.getByText('Série 1 sur 3')).toBeVisible();
+		await button(page, 'Terminer').click();
+		await expect(page.getByRole('heading', { name: 'Session arrêtée' })).toBeVisible();
+		expect(readings).toBe(0);
 	});
 }
 

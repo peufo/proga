@@ -57,6 +57,17 @@ export async function holdThenFail(page: Page) {
 	return release;
 }
 
+/** Retient les requêtes `method` vers `url` jusqu'à l'appel de la fonction rendue. */
+export async function hold(page: Page, url: RegExp, method: 'HEAD' | 'POST') {
+	let release = () => {};
+	const released = new Promise<void>((done) => (release = done));
+	await page.route(url, async (route) => {
+		if (route.request().method() === method) await released;
+		await route.continue();
+	});
+	return release;
+}
+
 /** Un bouton par son nom exact. */
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
