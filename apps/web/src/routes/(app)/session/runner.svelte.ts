@@ -22,6 +22,9 @@ const SIGNAL_LATE_MS = 1500;
 /** Après une tenue finie seule, temps pendant lequel un toucher visait encore « J'ai lâché ». */
 const SETTLE_MS = 800;
 
+/** Attente de la session du jour, au plus : un réseau bloqué ne retient pas le départ. */
+export const READ_TIMEOUT_MS = 5000;
+
 /** Série en cours ; perdue si la page se recharge. */
 export type Work =
 	/** Tenue : mise en place jusqu'à `startsAt`, puis jusqu'à `endsAt` ou au toucher. */
@@ -178,8 +181,12 @@ export class SessionRunner {
 
 	async #readOnce(): Promise<boolean> {
 		const { draft } = this;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const tooLate = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error('No answer in time')), READ_TIMEOUT_MS);
+		});
 		try {
-			const plan = await this.#reload();
+			const plan = await Promise.race([this.#reload(), tooLate]);
 			// Une série a pu commencer pendant la lecture.
 			if (this.draft !== draft || this.saving) return false;
 			this.#take(plan);
@@ -187,6 +194,8 @@ export class SessionRunner {
 		} catch {
 			// Sans réseau, on garde ce qui est affiché.
 			return false;
+		} finally {
+			clearTimeout(timer);
 		}
 	}
 
@@ -333,6 +342,8 @@ export class SessionRunner {
 		this.#write(null);
 		this.problem = null;
 		this.closing = false;
+		// Une lecture commencée avant l'abandon ne sera pas prise.
+		await this.#reading;
 		await this.#read();
 	}
 

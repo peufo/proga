@@ -2,7 +2,12 @@ import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { DraftStore, type DraftStorage } from './draft.js';
-import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
+import {
+	READ_TIMEOUT_MS,
+	SessionRunner,
+	SETUP_MS,
+	type SessionResultInput
+} from './runner.svelte.js';
 import type { SaveOutcome } from './session.remote.js';
 
 const TODAY = '2026-12-29';
@@ -632,7 +637,32 @@ describe('failures', () => {
 	});
 });
 
+it('reads the session again after letting go of sets, even with a reading under way', async () => {
+	const { runner, save, reload } = await openPage(planOf([planned()]));
+	save.mockResolvedValue({ status: 'refused' });
+	runner.start(false);
+	hold(runner, 12);
+	await runner.stop();
+	vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+	const fresh = planOf([]);
+	reload.mockResolvedValue(fresh);
+	await Promise.all([runner.wake(), runner.discard()]);
+	expect(runner.plan).toEqual(fresh);
+});
+
 describe('coming back to the page', () => {
+	it('does not wait forever for the network before starting', async () => {
+		const plan = planOf([planned()]);
+		const { runner, reload } = await openPage(plan);
+		reload.mockReturnValue(new Promise(() => {}));
+		void runner.wake();
+		const starting = runner.start(false);
+		expect(runner.starting).toBe(true);
+		await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+		await starting;
+		expect(runner).toMatchObject({ starting: false, outdated: false, draft: { date: TODAY } });
+	});
+
 	it('reads the session of the new day', async () => {
 		const tomorrow = planOf([planned()], '2026-12-30');
 		const { runner } = await openPage(planOf([]), memory(), tomorrow);
