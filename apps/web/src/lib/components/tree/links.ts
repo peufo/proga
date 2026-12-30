@@ -1,6 +1,6 @@
 // Tracé des liens de l'arbre, à angles droits. Un lien suit la ligne de son départ si elle est
-// libre jusqu'à l'arrivée, sinon l'espace sous cette ligne ; il rejoint l'arrivée dans l'espace
-// juste avant elle. Il ne passe donc jamais sur une carte.
+// libre jusqu'à l'arrivée, sinon l'espace sous cette ligne, ou au-dessus quand l'arrivée est plus
+// haut ; il rejoint l'arrivée dans l'espace juste avant elle. Il ne passe donc jamais sur une carte.
 import { CARD, COLUMN_GAP, columnLeft, ROW_GAP, rowTop, type Cell } from './geometry';
 
 export interface Link {
@@ -81,15 +81,17 @@ export function routeLinks<L extends Link>(
 		const { from, to } = link;
 		const free = isRowFree(link);
 		const straight = free && from.row === to.row;
+		// Espace par lequel passe un lien barré, désigné par la ligne au-dessus de lui.
+		const gap = to.row < from.row ? from.row - 1 : from.row;
 		if (!straight) {
-			const start = free ? 2 * from.row : 2 * from.row + 1;
+			const start = free ? 2 * from.row : 2 * gap + 1;
 			vertical.reserve(to.column - 1, `to ${keyOf(to)}`, start, 2 * to.row);
 		}
 		if (!free) {
-			vertical.reserve(from.column, `from ${keyOf(from)}`, 2 * from.row, 2 * from.row + 1);
-			horizontal.reserve(from.row, keyOf(from), from.column, to.column - 1);
+			vertical.reserve(from.column, `from ${keyOf(from)}`, 2 * from.row, 2 * gap + 1);
+			horizontal.reserve(gap, keyOf(from), from.column, to.column - 1);
 		}
-		return { link, free, straight };
+		return { link, free, straight, gap };
 	});
 	const xIn = vertical.positions();
 	const yIn = horizontal.positions();
@@ -98,7 +100,7 @@ export function routeLinks<L extends Link>(
 	const laneX = (column: number, owner: string) =>
 		columnLeft(column) + CARD.width + COLUMN_GAP * xIn(column, owner);
 
-	const pointsOf = ({ from, to }: Link, free: boolean, straight: boolean): Point[] => {
+	const pointsOf = ({ from, to }: Link, free: boolean, straight: boolean, gap: number): Point[] => {
 		const start: Point = [columnLeft(from.column) + CARD.width, middle(from.row)];
 		const endX = columnLeft(to.column);
 		if (straight) return [start, [endX, middle(to.row)]];
@@ -112,12 +114,12 @@ export function routeLinks<L extends Link>(
 		if (free) return [start, [arrivalX, start[1]], ...arrival];
 
 		const departureX = laneX(from.column, `from ${keyOf(from)}`);
-		const gapY = rowTop(from.row) + CARD.height + ROW_GAP * yIn(from.row, keyOf(from));
+		const gapY = rowTop(gap) + CARD.height + ROW_GAP * yIn(gap, keyOf(from));
 		return [start, [departureX, start[1]], [departureX, gapY], [arrivalX, gapY], ...arrival];
 	};
-	return routes.map(({ link, free, straight }) => ({
+	return routes.map(({ link, free, straight, gap }) => ({
 		...link,
-		points: pointsOf(link, free, straight)
+		points: pointsOf(link, free, straight, gap)
 	}));
 }
 

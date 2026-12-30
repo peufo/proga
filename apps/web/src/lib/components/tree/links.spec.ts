@@ -89,6 +89,14 @@ describe('routeLinks', () => {
 		expectReadable([{ from, to }], [from, to, other]);
 	});
 
+	it('goes over its line when a card is in the way and the arrival is higher', () => {
+		const [from, to, other] = [cell(1, 1), cell(3, 0), cell(2, 1)];
+		const [link] = routeLinks([{ from, to }], [from, to, other]);
+		expect(link?.points).toHaveLength(6);
+		for (const [, y] of link?.points ?? []) expect(y).toBeLessThan(rowTop(1) + CARD.height);
+		expectReadable([{ from, to }], [from, to, other]);
+	});
+
 	it('keeps two pairs of steps linked both ways apart', () => {
 		const [a, b, c, d] = [cell(1, 0), cell(2, 0), cell(1, 1), cell(2, 1)];
 		const links = [
