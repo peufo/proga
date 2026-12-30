@@ -116,10 +116,11 @@
 				current = form.result ?? current;
 				dropDraft(entry);
 				forget(entry);
-				// Fiche quittée pendant l'envoi : la page affichée a pu être lue avant l'enregistrement.
-				if (left) void reread();
 				// Rien à relire, mais les pages préchargées et une relecture en cours datent d'avant.
-				else void invalidate(() => false);
+				void invalidate(() => false);
+				// Fiche quittée pendant l'envoi : la page affichée aussi. Sauf une session, qui garde son
+				// plan, et qu'une relecture ratée couperait en pleine série.
+				if (left && page.route.id !== '/(app)/session') void reread();
 			} else if (!open || opened !== entry) {
 				// Ouverte, la feuille montre déjà les erreurs de ses champs.
 				const message = form.fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';
