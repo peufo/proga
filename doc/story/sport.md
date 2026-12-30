@@ -206,12 +206,9 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 
   L'échauffement est une liste fixe, sans objectif du jour ni critère. La figure prend les étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord. Les étirements sont liés à la figure. Le renforcement reçoit tout le temps que les autres n'utilisent pas : un L-sit seul prend 4 à 6 minutes.
 - **Jour léger :** seul un échec sur la figure le propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
-- **Contenu :** 15 à 20 exercices de plus pour commencer, utilisables sans animation.
-
-### À confirmer par Jonas
-
 - **Session longue :** quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
 - **Jour léger et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.
+- **Contenu :** 15 à 20 exercices de plus pour commencer, utilisables sans animation.
 
 ### Le format (en place)
 
