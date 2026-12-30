@@ -138,7 +138,7 @@ for (const answer of ['received', 'lost']) {
 	});
 }
 
-test('keeps the rest and the feedback after a double tap on the end of a set', async ({ page }) => {
+test('skips nothing after a double tap on the start or the end of a set', async ({ page }) => {
 	await signIn(page);
 	await page.clock.install();
 	await open(page, '/session');
@@ -157,6 +157,10 @@ test('keeps the rest and the feedback after a double tap on the end of a set', a
 		await page.mouse.click(x, y);
 	}
 
+	await button(page, 'Démarrer').dblclick();
+	await expect(page.getByText('En place')).toBeVisible();
+	await page.clock.runFor(800);
+	await button(page, 'Annuler').click();
 	await button(page, 'Démarrer').click();
 	await dropTwice(() => expect(heading(page, 'Repos')).toBeVisible());
 	await expect(heading(page, 'Repos')).toBeVisible();
@@ -181,9 +185,10 @@ test('says before stopping that the exercise is over for the day', async ({ page
 	await open(page, '/session');
 	await button(page, 'Session normale').click();
 	await button(page, 'Démarrer').click();
+	await page.clock.runFor(800);
 	await button(page, 'Arrêter').click();
 	const question = page.getByRole('dialog');
-	await expect(question).toContainText('Rien n’est encore noté pour cet exercice.');
+	await expect(question).toContainText('Aucune nouvelle série ne sera notée.');
 	await expect(question).not.toContainText('ne sera plus proposé');
 	await question.getByRole('button', { name: 'Continuer' }).click();
 	await expect(question).toBeHidden();
@@ -201,4 +206,34 @@ test('says before stopping that the exercise is over for the day', async ({ page
 	await button(page, 'Noter mes séries').click();
 	await expect(question.getByText('0 pour une série tentée et ratée.')).toBeVisible();
 	await expect(question.getByText('Noté hors session')).toHaveCount(0);
+});
+
+test('does not say that nothing is noted once the first set is confirmed', async ({ page }) => {
+	await signIn(page);
+	// Le L-sit groupé franchi, l'étape suivante commence par une série pour se situer.
+	await open(page, '/exercises/tuck-l-sit');
+	await button(page, 'Noter mes séries').click();
+	await page.getByRole('dialog').getByLabel('Série 1', { exact: true }).fill('20');
+	await button(page, 'Enregistrer').click();
+	await expect(page.getByText(/^C’est noté/)).toBeVisible();
+
+	await page.clock.install();
+	await open(page, '/session');
+	await page.clock.pauseAt(Date.now() + 60_000);
+	await button(page, 'Session normale').click();
+	for (const start of ['Démarrer', 'Démarrer l’autre côté']) {
+		await button(page, start).click();
+		await page.clock.runFor(10_000);
+		await button(page, 'J’ai fini').click();
+		await page.clock.runFor(800);
+	}
+	await button(page, 'Continuer').click();
+	await expect(heading(page, 'Repos')).toBeVisible();
+
+	await button(page, 'Arrêter').click();
+	const question = page.getByRole('dialog');
+	await expect(question).toContainText('Aucune nouvelle série ne sera notée.');
+	await question.getByRole('button', { name: 'Arrêter' }).click();
+	await expect(heading(page, 'Session arrêtée')).toBeVisible();
+	await expect(page.getByText(/^5\ss$/)).toBeVisible();
 });

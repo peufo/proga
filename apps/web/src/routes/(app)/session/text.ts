@@ -158,7 +158,7 @@ export const UNREACHABLE = 'Pas de réseau, ou le serveur ne répond pas.';
 
 /** Ce que l'arrêt enregistre, et s'il retire l'exercice de la session du jour. */
 export function stopText(count: number, forToday: boolean): string {
-	if (count === 0) return 'Rien n’est encore noté pour cet exercice.';
+	if (count === 0) return 'Aucune nouvelle série ne sera notée.';
 	const noted = count === 1 ? 'Ta série sera notée.' : `Tes ${count} séries seront notées.`;
 	return forToday ? `${noted} Cet exercice ne sera plus proposé aujourd’hui.` : noted;
 }

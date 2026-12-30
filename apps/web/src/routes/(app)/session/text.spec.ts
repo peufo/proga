@@ -62,7 +62,7 @@ it('lists the steps passed today', () => {
 });
 
 it('says what stopping notes, and when it takes the exercise out of the day', () => {
-	expect(stopText(0, false)).toBe('Rien n’est encore noté pour cet exercice.');
+	expect(stopText(0, false)).toBe('Aucune nouvelle série ne sera notée.');
 	expect(stopText(1, false)).toBe('Ta série sera notée.');
 	expect(stopText(2, true)).toBe(
 		'Tes 2 séries seront notées. Cet exercice ne sera plus proposé aujourd’hui.'

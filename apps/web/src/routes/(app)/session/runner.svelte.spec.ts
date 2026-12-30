@@ -164,6 +164,20 @@ describe('sets', () => {
 		expect(runner.isSettling()).toBe(false);
 	});
 
+	it.each(['seconds', 'reps'] as const)(
+		'ignore for a moment a second touch on the button that starts them, in %s',
+		async (measure) => {
+			const { runner } = await openPage(planOf([planned({ measure })]));
+			runner.start(false);
+			runner.go();
+			expect(runner.isSettling()).toBe(true);
+			pass(runner, 799);
+			expect(runner.isSettling()).toBe(true);
+			pass(runner, 1);
+			expect(runner.isSettling()).toBe(false);
+		}
+	);
+
 	it('are cancelled during the setup', async () => {
 		const { runner } = await openPage(planOf([planned()]));
 		runner.start(false);
