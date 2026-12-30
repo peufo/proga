@@ -20,7 +20,7 @@ import { closedDraftText, passedText } from './text.js';
 export const SETUP_MS = 5000;
 /** Au-delà, un signal sonore arriverait trop tard pour être utile. */
 const SIGNAL_LATE_MS = 1500;
-/** Après une tenue finie seule, temps pendant lequel un toucher visait encore « J'ai lâché ». */
+/** Après une série, temps pendant lequel un toucher visait encore le bouton qui la finit. */
 const SETTLE_MS = 800;
 
 /** Série en cours ; perdue si la page se recharge. */
@@ -125,8 +125,8 @@ export class SessionRunner {
 	readonly #signal: () => void;
 	#sending: Promise<boolean> | null = null;
 	#reading: Promise<boolean> | null = null;
-	/** Heure à laquelle la dernière tenue s'est finie seule. */
-	#heldAt = 0;
+	/** Heure à laquelle la dernière série, ou son premier côté, s'est finie. */
+	#finishedAt = 0;
 	/** Ce que « Réessayer » doit terminer. */
 	#afterSave: () => void = () => {};
 
@@ -202,6 +202,11 @@ export class SessionRunner {
 		return isPast(this.plan.today, Date.now());
 	}
 
+	/** Vrai si `draft` est du jour du plan, et que ce jour dure encore. */
+	#isToday(draft: Draft, now = Date.now()): boolean {
+		return draft.date === this.plan.today && !isPast(draft.date, now);
+	}
+
 	/** Prend la version d'un autre onglet, s'il a écrit depuis. */
 	adopt(): boolean {
 		const stored = this.#store.read();
@@ -213,9 +218,9 @@ export class SessionRunner {
 		return true;
 	}
 
-	/** Vrai si un toucher visait le bouton de la tenue, que l'écran suivant vient de remplacer. */
+	/** Vrai si un toucher visait le bouton de la série, que l'écran suivant vient de remplacer. */
 	isSettling(): boolean {
-		return Date.now() - this.#heldAt < SETTLE_MS;
+		return Date.now() - this.#finishedAt < SETTLE_MS;
 	}
 
 	/** Avance l'heure, et termine une tenue ou signale la fin d'un repos. */
@@ -225,7 +230,6 @@ export class SessionRunner {
 		const { work, draft } = this;
 		if (work?.stage === 'hold' && work.endsAt !== null && now >= work.endsAt) {
 			if (now - work.endsAt < SIGNAL_LATE_MS) this.#signal();
-			this.#heldAt = now;
 			this.#finishHold((work.endsAt - work.startsAt) / 1000, work.endsAt);
 			return;
 		}
@@ -296,7 +300,9 @@ export class SessionRunner {
 
 	/** Répétitions faites : l'objectif, à corriger pendant le repos. */
 	finishReps() {
-		if (this.draft) this.#finishSet(targetOf(this.draft), Date.now());
+		if (!this.draft) return;
+		this.#finishedAt = Date.now();
+		this.#finishSet(targetOf(this.draft), this.#finishedAt);
 	}
 
 	setValue(index: number, value: number) {
@@ -331,6 +337,15 @@ export class SessionRunner {
 		this.advancing = true;
 		await this.#send(() => this.#advance());
 		this.advancing = false;
+	}
+
+	/** Vrai si arrêter maintenant retire l'exercice de la session du jour. */
+	get stopsForToday(): boolean {
+		const { draft } = this;
+		if (!draft || draft.sets.length === 0) return false;
+		// Une série d'ouverture seule laisse les autres à faire, sauf si elle franchit l'étape.
+		if (draft.kind !== 'sets' && !isPassed(draft)) return false;
+		return this.#isToday(draft, this.now);
 	}
 
 	/** Note ce qui est fait et termine la session. */
@@ -368,7 +383,7 @@ export class SessionRunner {
 		const [exercise] = plan.exercises;
 		if (isPassed(draft)) this.message = passedText(draft.exercise);
 		// Passé minuit, le plan est celui du nouveau jour : rien ne s'enchaîne.
-		if (!exercise || plan.today !== draft.date || this.#isStale()) {
+		if (!exercise || !this.#isToday(draft)) {
 			this.#leave();
 			return;
 		}
@@ -380,13 +395,14 @@ export class SessionRunner {
 	#leave() {
 		const { draft } = this;
 		if (!draft || !this.#write(null)) return;
-		this.ended = draft.date === this.plan.today && !this.#isStale();
+		this.ended = this.#isToday(draft);
 		if (!this.ended && draft.sets.length > 0) this.message ??= closedDraftText(draft);
 	}
 
 	#finishHold(value: number, at: number) {
 		const { work, draft } = this;
 		if (work?.stage !== 'hold' || !draft) return;
+		this.#finishedAt = Date.now();
 		if (draft.exercise.oneSided && work.first === null) {
 			this.work = { stage: 'switch', first: value };
 		} else {

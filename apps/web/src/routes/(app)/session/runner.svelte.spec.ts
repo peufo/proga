@@ -93,6 +93,13 @@ function hold(runner: SessionRunner, seconds: number) {
 	pass(runner, SETUP_MS + seconds * 1000);
 }
 
+/** Une tenue lâchée après `seconds`. */
+function drop(runner: SessionRunner, seconds: number) {
+	runner.go();
+	pass(runner, SETUP_MS + seconds * 1000);
+	runner.release();
+}
+
 /** Toutes les séries de l'exercice, puis l'envoi. */
 async function holdAll(runner: SessionRunner) {
 	for (let set = 0; set < 3; set++) hold(runner, 12);
@@ -140,12 +147,20 @@ describe('sets', () => {
 		expect(runner.draft).toMatchObject({ phase: 'rest', sets: [8] });
 	});
 
-	it('ignore for a moment a touch aimed at the set that just ended', async () => {
-		const { runner } = await openPage(planOf([planned()]));
+	it.each<[string, Partial<PlannedExercise>, (runner: SessionRunner) => void]>([
+		['a hold over by itself', {}, (runner) => hold(runner, 12)],
+		['a hold dropped', {}, (runner) => drop(runner, 7)],
+		['a first side dropped', { oneSided: true }, (runner) => drop(runner, 7)],
+		['repetitions', { measure: 'reps' }, (runner) => runner.finishReps()]
+	])('ignore for a moment a second touch after %s', async (_, changes, finish) => {
+		const { runner } = await openPage(planOf([planned(changes)]));
 		runner.start(false);
-		hold(runner, 12);
+		expect(runner.isSettling()).toBe(false);
+		finish(runner);
 		expect(runner.isSettling()).toBe(true);
-		pass(runner, 800);
+		pass(runner, 799);
+		expect(runner.isSettling()).toBe(true);
+		pass(runner, 1);
 		expect(runner.isSettling()).toBe(false);
 	});
 
@@ -434,6 +449,36 @@ describe('stopping', () => {
 		await runner.stop();
 		expect(save.mock.lastCall?.[0]).toMatchObject({ sets: [12], session: { feedback: null } });
 		expect(runner).toMatchObject({ draft: null, ended: true });
+	});
+
+	it('takes the exercise out of the day from the first set', async () => {
+		const { runner } = await openPage(planOf([planned()]));
+		runner.start(false);
+		expect(runner.stopsForToday).toBe(false);
+		hold(runner, 12);
+		expect(runner.stopsForToday).toBe(true);
+	});
+
+	it.each([
+		['a trial', { normal: trial }],
+		['a first set', { normal: situate, objective: null, next: null }]
+	])('leaves the exercise to do after %s, unless it passes the step', async (_, changes) => {
+		const { runner } = await openPage(planOf([planned(changes)]));
+		runner.start(false);
+		drop(runner, 19);
+		expect(runner.stopsForToday).toBe(false);
+		runner.setValue(0, 20);
+		expect(runner.stopsForToday).toBe(true);
+	});
+
+	it('leaves the exercise to do on the new day, past midnight', async () => {
+		vi.setSystemTime(new Date('2026-12-29T22:58:00Z'));
+		const { runner } = await openPage(planOf([planned()]));
+		runner.start(false);
+		hold(runner, 12);
+		expect(runner.stopsForToday).toBe(true);
+		pass(runner, 2 * 60_000);
+		expect(runner.stopsForToday).toBe(false);
 	});
 
 	it('starts no set while saving', async () => {

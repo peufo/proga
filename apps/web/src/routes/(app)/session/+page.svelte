@@ -121,7 +121,11 @@
 	{/if}
 </div>
 
-<Sheet bind:open={confirming} title="Arrêter ici ?" description={stopText(draft?.sets.length ?? 0)}>
+<Sheet
+	bind:open={confirming}
+	title="Arrêter ici ?"
+	description={stopText(draft?.sets.length ?? 0, runner.stopsForToday)}
+>
 	{#snippet actions()}
 		<Button size="lg" onclick={() => (confirming = false)}>Continuer</Button>
 		<Button size="lg" variant="primary" onclick={stop}>Arrêter</Button>

@@ -156,8 +156,9 @@ export function unsentDraftText(draft: Draft): string {
 /** Une lecture ou un envoi sans réponse : on ne sait pas d'où vient la panne. */
 export const UNREACHABLE = 'Pas de réseau, ou le serveur ne répond pas.';
 
-/** Ce que l'arrêt enregistre. */
-export function stopText(count: number): string {
+/** Ce que l'arrêt enregistre, et s'il retire l'exercice de la session du jour. */
+export function stopText(count: number, forToday: boolean): string {
 	if (count === 0) return 'Rien n’est encore noté pour cet exercice.';
-	return count === 1 ? 'Ta série sera notée.' : `Tes ${count} séries seront notées.`;
+	const noted = count === 1 ? 'Ta série sera notée.' : `Tes ${count} séries seront notées.`;
+	return forToday ? `${noted} Cet exercice ne sera plus proposé aujourd’hui.` : noted;
 }

@@ -137,3 +137,68 @@ for (const answer of ['received', 'lost']) {
 		await expect(page.getByText(/14\ss · 12\ss · 12\ss/)).toBeVisible();
 	});
 }
+
+test('keeps the rest and the feedback after a double tap on the end of a set', async ({ page }) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	// Seul `runFor` avance l'heure : les deux touchers se suivent, quelle que soit la machine.
+	await page.clock.pauseAt(Date.now() + 60_000);
+	await button(page, 'Session normale').click();
+
+	/** Tient 8 s sur 12, puis touche deux fois au même endroit, la seconde après `settled`. */
+	async function dropTwice(settled: () => Promise<void>) {
+		await page.clock.runFor(13_000);
+		const target = await button(page, 'J’ai lâché').boundingBox();
+		if (!target) throw new Error('No button to end the set');
+		const [x, y] = [target.x + target.width / 2, target.y + target.height / 2];
+		await page.mouse.click(x, y);
+		await settled();
+		await page.mouse.click(x, y);
+	}
+
+	await button(page, 'Démarrer').click();
+	await dropTwice(() => expect(heading(page, 'Repos')).toBeVisible());
+	await expect(heading(page, 'Repos')).toBeVisible();
+	await expect(page.getByLabel('Série 1', { exact: true })).toHaveValue('8');
+
+	await page.clock.runFor(800);
+	await button(page, 'Série suivante').click();
+	await holdFor(page, 12);
+	await button(page, 'Série suivante').click();
+	// Séries enregistrées : plus rien d'autre ne retient « Suivant ».
+	await dropTwice(() => expect(button(page, 'Suivant')).toBeEnabled());
+	await expect(heading(page, 'Exercice terminé')).toBeVisible();
+
+	await page.clock.runFor(800);
+	await button(page, 'Suivant').click();
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+});
+
+test('says before stopping that the exercise is over for the day', async ({ page }) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	await button(page, 'Session normale').click();
+	await button(page, 'Démarrer').click();
+	await button(page, 'Arrêter').click();
+	const question = page.getByRole('dialog');
+	await expect(question).toContainText('Rien n’est encore noté pour cet exercice.');
+	await expect(question).not.toContainText('ne sera plus proposé');
+	await question.getByRole('button', { name: 'Continuer' }).click();
+	await expect(question).toBeHidden();
+
+	await holdFor(page, 12);
+	await button(page, 'Arrêter').click();
+	await expect(question).toContainText(
+		'Ta série sera notée. Cet exercice ne sera plus proposé aujourd’hui.'
+	);
+	await question.getByRole('button', { name: 'Arrêter' }).click();
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+
+	// Sa fiche n'annonce plus de session à faire.
+	await open(page, '/exercises/tuck-l-sit');
+	await button(page, 'Noter mes séries').click();
+	await expect(question.getByText('0 pour une série tentée et ratée.')).toBeVisible();
+	await expect(question.getByText('Noté hors session')).toHaveCount(0);
+});

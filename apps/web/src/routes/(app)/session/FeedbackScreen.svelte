@@ -17,7 +17,7 @@
 	const missed = $derived(isMissed(draft));
 	const passed = $derived(isPassed(draft));
 	const next = $derived(exercise.next?.[feedback]);
-	// Le retour s'envoie sans retenir « Suivant » ; les séries, si, contre un double toucher.
+	// Le retour s'envoie sans retenir « Suivant » ; les séries, si : la suite vient avec la réponse.
 	const waiting = $derived(runner.advancing || (runner.saving && !draft.sent));
 	const outcome = $derived.by(() => {
 		if (passed) return passedText(exercise);
