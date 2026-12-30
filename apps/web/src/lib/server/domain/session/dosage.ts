@@ -1,11 +1,27 @@
-// Règle de dosage (doc/story/sport.md, « Une session ») : ce qu'on fait aujourd'hui sur une étape,
+// Règle de dosage (doc/story/sport.md, « Une session ») : ce qu'on fait cette fois sur une étape,
 // d'après les résultats passés de son exercice. Tout se recalcule, rien n'est enregistré.
 import type { Step } from '../../catalog/schema';
 import type { Feedback, Result } from '../results/types';
 import { addDays } from '../time';
 
 /** Ce que la règle lit d'un résultat. Les listes vont du plus ancien au plus récent. */
-export type SessionResult = Pick<Result, 'exerciseId' | 'date' | 'sets' | 'session'>;
+export type SessionResult = Pick<Result, 'exerciseId' | 'sessionId' | 'date' | 'sets' | 'session'>;
+
+/** La session à doser. */
+export interface SessionAt {
+	/** `null` avant qu'une session n'existe : aucun résultat n'en fait partie. */
+	sessionId: string | null;
+	/** Jour civil, pour les délais. */
+	today: string;
+}
+
+/** Vrai si le résultat a été noté pendant cette session. */
+export function isIn({ sessionId }: SessionResult, at: SessionAt): boolean {
+	return sessionId !== null && sessionId === at.sessionId;
+}
+
+/** Ce qui a été fait ensemble : une session, ou les saisies d'un même jour sur la fiche. */
+const groupOf = ({ sessionId, date }: SessionResult) => sessionId ?? date;
 
 /** Jours sans l'exercice après lesquels on se situe à nouveau. */
 const RESTART_DAYS = 14;
@@ -16,7 +32,7 @@ const HOLD_SESSIONS = 3;
 /** Crans gagnés ou perdus selon le retour. */
 const INCREMENTS: Record<Feedback, number> = { easy: 2, good: 1, failure: -1 };
 
-/** D'où vient l'objectif du jour. */
+/** D'où vient l'objectif. */
 export interface Objective {
 	target: number;
 	/** Première série, retour de la dernière session, ou objectif gardé après un échec (`hold`). */
@@ -27,8 +43,8 @@ export interface Objective {
 	holdLeft: number;
 }
 
-/** Séries du jour, normal ou léger. */
-export interface DaySets {
+/** Séries d'une session, normale ou légère. */
+export interface SessionSets {
 	/** Série qui précède les autres : se situer, ou tenter le critère, ce qu'on peut refuser. */
 	opening: 'situate' | 'trial' | null;
 	/** Séries à l'objectif, si l'on ne tente pas le critère. */
@@ -38,9 +54,9 @@ export interface DaySets {
 export interface Dosage {
 	/** `null` tant qu'on ne s'est pas situé. */
 	objective: Objective | null;
-	normal: DaySets;
+	normal: SessionSets;
 	/** Deux fois moins de séries, et jamais d'essai au critère. */
-	light: DaySets;
+	light: SessionSets;
 	/** Objectif de la fois suivante, selon le retour ; `null` tant qu'on ne s'est pas situé. */
 	next: Record<Feedback, Objective> | null;
 }
@@ -79,13 +95,13 @@ function attempts(results: readonly SessionResult[]): Attempt[] {
 	);
 }
 
-/** Vrai si les deux derniers jours de `results` n'ont que des séries à 0. */
-function endsWithTwoZeroDays(results: readonly SessionResult[]): boolean {
+/** Vrai si les deux dernières sessions de `results` n'ont que des séries à 0. */
+function endsWithTwoZeroSessions(results: readonly SessionResult[]): boolean {
 	const lastHeld = results.findLastIndex(({ sets }) => sets.some((value) => value > 0));
-	const heldOn = results[lastHeld]?.date;
-	const zeroDays = new Set(results.slice(lastHeld + 1).map(({ date }) => date));
-	if (heldOn) zeroDays.delete(heldOn);
-	return zeroDays.size >= 2;
+	const held = results[lastHeld];
+	const zeros = new Set(results.slice(lastHeld + 1).map(groupOf));
+	if (held) zeros.delete(groupOf(held));
+	return zeros.size >= 2;
 }
 
 /** Vrai si l'exercice n'a pas été fait depuis `results` quand vient `date`. */
@@ -105,17 +121,19 @@ function sincePause(results: readonly SessionResult[], today: string): SessionRe
 }
 
 /**
- * Résultats depuis le dernier nouveau départ : une longue pause, ou deux jours de suite à 0. Vide
- * s'il est pour `today`.
+ * Résultats depuis le dernier nouveau départ : une longue pause, ou deux sessions de suite à 0.
+ * Vide s'il est pour cette session.
  */
-function sinceRestart(results: readonly SessionResult[], today: string): SessionResult[] {
-	const recent = sincePause(results, today);
+function sinceRestart(results: readonly SessionResult[], at: SessionAt): SessionResult[] {
+	const recent = sincePause(results, at.today);
 	let start = 0;
-	for (const [index, { date }] of recent.entries()) {
-		const newDay = recent[index - 1]?.date !== date;
-		if (newDay && endsWithTwoZeroDays(recent.slice(0, index))) start = index;
+	for (const [index, result] of recent.entries()) {
+		const previous = recent[index - 1];
+		const isNew = !previous || groupOf(previous) !== groupOf(result);
+		if (isNew && endsWithTwoZeroSessions(recent.slice(0, index))) start = index;
 	}
-	if (recent.at(-1)?.date !== today && endsWithTwoZeroDays(recent)) return [];
+	const last = recent.at(-1);
+	if (last && !isIn(last, at) && endsWithTwoZeroSessions(recent)) return [];
 	return recent.slice(start);
 }
 
@@ -148,9 +166,9 @@ function nextObjective(step: Step, done: readonly Attempt[]): Objective | null {
 }
 
 /**
- * Objectif du jour. On part de la dernière session qui compte ; à défaut, de la première série du
- * dernier résultat noté hors session (pour se situer, ou sur la fiche de l'exercice) ; à défaut,
- * on se situe.
+ * Objectif de la session. On part de la dernière session qui compte ; à défaut, de la première
+ * série du dernier résultat noté hors session (pour se situer, ou sur la fiche de l'exercice) ; à
+ * défaut, on se situe.
  */
 function objectiveOf(step: Step, recent: readonly SessionResult[]): Objective | null {
 	const start = recent.findLast(({ session }) => session === null)?.sets[0];
@@ -160,28 +178,27 @@ function objectiveOf(step: Step, recent: readonly SessionResult[]): Objective | 
 	);
 }
 
-/** Vrai si les séries de `today` sont faites, ou interrompues : un essai seul ne compte pas. */
-export function isOver(step: Step, results: readonly SessionResult[], today: string): boolean {
-	const objective = objectiveOf(step, sinceRestart(results, today));
+/** Vrai si les séries de la session sont faites, ou interrompues : un essai seul ne compte pas. */
+export function isOver(step: Step, results: readonly SessionResult[], at: SessionAt): boolean {
+	const objective = objectiveOf(step, sinceRestart(results, at));
 	// À l'objectif du critère, il n'y a pas d'essai : une série seule a été interrompue.
 	const mayTry = objective?.target !== step.criterion;
 	return results.some(
-		(result) =>
-			result.date === today && result.session !== null && !(mayTry && isTrial(step, result))
+		(result) => isIn(result, at) && result.session !== null && !(mayTry && isTrial(step, result))
 	);
 }
 
-/** Dosage de `step` pour `today`, d'après les résultats de son exercice. */
-export function doseStep(step: Step, results: readonly SessionResult[], today: string): Dosage {
-	const recent = sinceRestart(results, today);
+/** Dosage de `step` pour cette session, d'après les résultats de son exercice. */
+export function doseStep(step: Step, results: readonly SessionResult[], at: SessionAt): Dosage {
+	const recent = sinceRestart(results, at);
 	const done = attempts(recent);
 	const objective = objectiveOf(step, recent);
 
-	// La série d'ouverture compte comme la première du jour, qu'elle soit faite ou à faire. Un essai
+	// La série d'ouverture compte comme la première des séries, qu'elle soit faite ou à faire. Un essai
 	// à venir ne compte pas : on peut le refuser.
-	const todays = recent.filter(({ date }) => date === today);
+	const own = recent.filter((result) => isIn(result, at));
 	const opened =
-		todays.some((result) => isTrial(step, result)) || (done.length === 0 && todays.length > 0);
+		own.some((result) => isTrial(step, result)) || (done.length === 0 && own.length > 0);
 	const count = (total: number) => Math.max(1, opened || !objective ? total - 1 : total);
 	const normal = count(step.sets);
 	const light = count(Math.floor(step.sets / 2));
@@ -196,7 +213,7 @@ export function doseStep(step: Step, results: readonly SessionResult[], today: s
 
 	const after = (outcome: Feedback) =>
 		nextObjective(step, [...done, { target: objective.target, outcome }]);
-	const trial = !opened && isTrialDue(step, objective.target, results, today);
+	const trial = !opened && isTrialDue(step, objective.target, results, at.today);
 	return {
 		objective,
 		normal: { opening: trial ? 'trial' : null, count: normal },
@@ -218,28 +235,28 @@ function isTrialDue(
 	);
 }
 
-/** Deux jours de suite à 0, ou plus : l'étape est trop dure pour l'instant, et on se resitue. */
+/** Deux sessions de suite à 0, ou plus : l'étape est trop dure pour l'instant, et on se resitue. */
 export function isTooHard(results: readonly SessionResult[], today: string): boolean {
-	return endsWithTwoZeroDays(sincePause(results, today));
+	return endsWithTwoZeroSessions(sincePause(results, today));
 }
 
-export type LightDayReason = 'failure' | 'two-days';
+export type LightReason = 'failure' | 'two-sessions';
 
 /**
- * Raison de proposer un jour léger, d'après les résultats de tous les exercices : un échec la
- * veille, ou deux jours normaux d'affilée. Un échec un jour léger ne compte pas, sinon on
- * pourrait rester en léger sans fin.
+ * Raison de proposer une session légère, d'après les sessions d'avant, tous exercices confondus : un
+ * échec à la dernière, ou deux sessions normales d'affilée. Un échec en session légère ne compte
+ * pas, sinon on pourrait y rester sans fin. La récupération demande
+ * du temps : la dernière doit dater d'hier au plus, et celle d'avant d'avant-hier au plus.
  */
-export function lightDayReason(
-	results: readonly SessionResult[],
-	today: string
-): LightDayReason | null {
-	const isNormal = (day: string) =>
-		results.some(({ date, session }) => date === day && session?.light === false);
-	const yesterday = addDays(today, -1);
-	const failed = attempts(results.filter(({ date }) => date === yesterday)).some(
-		({ outcome }) => outcome === 'failure'
-	);
-	if (failed) return 'failure';
-	return isNormal(yesterday) && isNormal(addDays(today, -2)) ? 'two-days' : null;
+export function lightReason(results: readonly SessionResult[], at: SessionAt): LightReason | null {
+	const before = results.filter((result) => result.sessionId !== null && !isIn(result, at));
+	const [previous, last] = [undefined, ...Map.groupBy(before, groupOf).values()].slice(-2);
+	const isRecent = (session: SessionResult[] | undefined, days: number) =>
+		session?.some(({ date }) => date >= addDays(at.today, -days)) ?? false;
+	if (!last || !isRecent(last, 1)) return null;
+	if (attempts(last).some(({ outcome }) => outcome === 'failure')) return 'failure';
+
+	const isNormal = (session: SessionResult[] | undefined) =>
+		session?.some(({ session }) => session?.light === false) ?? false;
+	return isNormal(last) && isNormal(previous) && isRecent(previous, 2) ? 'two-sessions' : null;
 }

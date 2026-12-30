@@ -1,4 +1,4 @@
-// L'accueil : la session du jour, la suite de jours et l'avancement vers l'objectif. Sans accès à
+// L'accueil : la session, la suite de jours et l'avancement vers l'objectif. Sans accès à
 // la base.
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
 import type { Step } from '#lib/server/catalog/schema.js';

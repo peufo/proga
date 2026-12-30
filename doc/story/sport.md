@@ -20,7 +20,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 - **Pas d'agenda : on vise un entraînement chaque jour**, plus léger certains jours. *Rejeté :* les jours fixes (lundi, mercredi, vendredi), retenus dans un premier temps, et un nombre de séances par semaine.
 - **Une suite de jours, avec une tolérance.** Un jour raté ne casse pas la suite, deux jours ratés d'affilée la cassent. Elle affiche le nombre de jours entraînés : le jour toléré ne compte pas. Cela revient sur l'exclusion des séries de régularité ; les défis, les badges et les records restent exclus. On écrit « suite » et non « série », mot réservé aux séries d'un exercice.
 - **Un résultat garde toutes ses séries**, chacune avec sa valeur. *Rejeté :* une seule valeur par résultat, qui perd « 3 séries de 8 » sans rattrapage possible.
-- **Un jour compte dès qu'une série est notée**, quel que soit l'exercice, souplesse comprise. Un jour léger ne pousse donc pas à forcer. *Rejeté :* un bouton « session légère » sans rien saisir, et un minimum de séries par jour.
+- **Un jour compte dès qu'une série est notée**, quel que soit l'exercice, souplesse comprise. Une session légère ne pousse donc pas à forcer. *Rejeté :* un bouton « session légère » sans rien saisir, et un minimum de séries par jour.
 - **Une seule bonne série franchit une étape.** Le critère est une valeur, par exemple « 10 s » ou « 8 répétitions » : simple à lire et à appliquer. On sait soi-même si on est en forme ou non. *Rejeté :* plusieurs séries dans la séance, ou une confirmation sur deux séances.
 - **On ne prouve pas ce qu'on sait déjà faire.** Franchir une étape acquiert toutes les étapes obligatoires d'avant. On peut aussi déclarer une étape « déjà acquise », sans créer de faux résultat.
 - **L'arbre est un fichier versionné, séparé de la banque.** Un script le contrôle et l'app l'affiche sans le modifier. *Rejeté pour la première version :* l'arbre en base avec un éditeur dans l'app, trop coûteux pour un seul utilisateur. Le passer en base plus tard reste possible, car les résultats n'en dépendent pas.
@@ -67,7 +67,7 @@ Conséquences, vérifiées dans la maquette :
 - **Séries :** de 1 à 20, chacune en nombre entier de 0 à 3600. L'objectif du jour va de 1 à 3600.
 - **0 veut dire « tentée et ratée ».** La série ne franchit rien, mais le jour compte dans la suite. Une série sautée ne se note pas.
 - **Un exercice fait d'un côté à la fois :** une série couvre les deux côtés et vaut le plus faible des deux.
-- **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Elles ne remplacent pas la session du jour : si elle propose cet exercice, elle le propose encore, et la feuille le dit, sauf si une série atteint le critère. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. Corrigé ou supprimé, il efface le brouillon que la session en gardait sur ce téléphone, qui réécrirait les anciennes séries. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
+- **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Elles ne remplacent pas la session : si elle propose cet exercice, elle le propose encore, et la feuille le dit, sauf si une série atteint le critère. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. Corrigé ou supprimé, il efface le brouillon que la session en gardait sur ce téléphone, qui réécrirait les anciennes séries. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
 - **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double. Quitter la fiche avant qu'une saisie soit enregistrée demande confirmation. La page ouverte ensuite se relit à la réponse, sauf une session : une panne la couperait en pleine série.
 - **Plusieurs résultats le même jour,** même pour le même exercice : tous sont gardés, et le jour compte une fois.
 - **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux. Retiré, l'exercice quitte la liste, mais sa fiche reste accessible par son adresse.
@@ -77,24 +77,25 @@ Conséquences, vérifiées dans la maquette :
 
 Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : 4 × 5 s.
 
-- **Contenu :** les étapes en cours du chemin, une à trois par jour (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait en session aujourd'hui n'est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
+- **Une session n'est pas liée au jour** (Jonas, 2026-12-30) : on peut en faire plusieurs à la suite. Chaque résultat porte l'identifiant de sa session ; sa date ne sert qu'à l'historique, à la suite de jours et aux délais. La session en cours est celle du dernier résultat enregistré, s'il a moins d'une heure ; passer minuit ne la coupe pas. Arrêtée ou finie, elle laisse la place à une nouvelle, depuis l'écran de fin ou l'accueil ; pendant cette heure, on peut encore la continuer. *Rejeté :* une session par jour, reconnue à la date.
+- **Contenu :** les étapes en cours du chemin, une à trois par session (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait dans la session n'y est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
 - **Séries, repos et cran :** fixés pour chaque étape, dans le fichier de l'arbre, avec leurs sources.
-- **Première fois :** une série pour se situer, et l'app part de là. Le premier objectif vaut deux tiers de cette série, au moins 1, et elle compte comme la première du jour. Des séries déjà notées sur la fiche de l'exercice en tiennent lieu : l'app prend la première série de la saisie la plus récente. Après 14 jours sans l'exercice, on se situe à nouveau.
+- **Première fois :** une série pour se situer, et l'app part de là. Le premier objectif vaut deux tiers de cette série, au moins 1, et elle compte comme la première des séries. Des séries déjà notées sur la fiche de l'exercice en tiennent lieu : l'app prend la première série de la saisie la plus récente. Après 14 jours sans l'exercice, on se situe à nouveau.
 - **Retour, une fois par exercice, après la dernière série :**
   - *facile* (il en restait beaucoup) : l'objectif monte de deux crans la fois suivante ;
   - *bien dosé* (dur, mais il en restait un peu), présélectionné : il monte d'un cran ;
-  - *échec* (on ne pouvait plus, ou une série est ratée) : il baisse d'un cran, sans descendre sous 1, et l'app propose un jour léger le lendemain, que l'on peut refuser.
+  - *échec* (on ne pouvait plus, ou une série est ratée) : il baisse d'un cran, sans descendre sous 1, et l'app propose une session légère la fois suivante, que l'on peut refuser.
 - **Après un échec,** l'objectif reste au cran baissé jusqu'à trois sessions normales réussies ; « facile » le fait remonter tout de suite, un nouvel échec le baisse encore et l'attente repart à trois. En simulation (L-sit groupé, 1 s gagnée par semaine), une session normale sur cinq échoue jusqu'à l'étape franchie. *Rejeté :* ne baisser qu'au deuxième échec de suite, une session sur trois échouait.
-- **L'objectif ne dépasse pas le critère.** Une série qui franchit l'étape termine l'exercice pour la journée si elle sert à se situer ou d'essai.
-- **Essai au critère :** quand l'objectif atteint les deux tiers du critère, l'app propose de tenter d'abord le critère, à la place de la première série. Au plus un essai par semaine, jamais un jour léger, et on peut refuser. Manqué, il ne compte pas comme un échec. Sans lui, quelqu'un qui tient tout juste le critère ne franchirait jamais l'étape. Il est noté avec le critère pour objectif et sans retour.
+- **L'objectif ne dépasse pas le critère.** Une série qui franchit l'étape termine l'exercice pour la session si elle sert à se situer ou d'essai.
+- **Essai au critère :** quand l'objectif atteint les deux tiers du critère, l'app propose de tenter d'abord le critère, à la place de la première série. Au plus un essai par semaine, jamais en session légère, et on peut refuser. Manqué, il ne compte pas comme un échec. Sans lui, quelqu'un qui tient tout juste le critère ne franchirait jamais l'étape. Il est noté avec le critère pour objectif et sans retour.
 - **Pourquoi ne pas viser l'échec :** pas de gain net trouvé ([méta-analyse sur la force et le muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9068575), [sur le muscle](https://pubmed.ncbi.nlm.nih.gov/36334240/)) et une récupération plus lente entre 24 et 48 h ([étude](https://pubmed.ncbi.nlm.nih.gov/28965198/)), ce qui compte quand on s'entraîne chaque jour. Lu dans les résumés seulement. Rien trouvé sur les positions tenues : les y appliquer est une supposition.
-- **Jour léger :** deux fois moins de séries, arrondi vers le bas, une au moins, même objectif. Il est proposé le lendemain d'un échec, ou après deux jours normaux d'affilée, et se refuse. L'app n'y demande pas de retour, et il ne change pas l'objectif suivant. Un échec un jour léger n'en propose pas un autre.
-- **Deux jours de suite à 0 :** l'app dit que l'étape est trop dure pour l'instant et cite les étapes d'avant. Elle la propose encore dès la session suivante, en commençant par une série pour se situer.
-- **Session interrompue :** les séries faites sont notées sans retour. Le jour compte, l'objectif ne bouge pas. L'exercice n'est plus proposé ce jour-là, et la question d'arrêt le dit ; après une seule série pour se situer ou un essai manqué, il l'est encore. Des séries laissées en plan un autre jour sont notées à leur date à l'ouverture suivante. Seule une série pour se situer ou un essai pas encore confirmé attend sa confirmation, car il peut franchir une étape.
+- **Session légère :** deux fois moins de séries, arrondi vers le bas, une au moins, même objectif. Elle est proposée après un échec à la dernière session, ou après deux sessions normales d'affilée, et se refuse. La récupération demande du temps, pas des sessions : rien n'est proposé si la dernière session date d'avant-hier ou plus. L'app n'y demande pas de retour, et elle ne change pas l'objectif suivant. Un échec en session légère n'en propose pas une autre.
+- **Deux sessions de suite à 0 :** l'app dit que l'étape est trop dure pour l'instant et cite les étapes d'avant. Elle la propose encore dès la session suivante, en commençant par une série pour se situer.
+- **Session interrompue :** les séries faites sont notées sans retour. Le jour compte dans la suite, l'objectif ne bouge pas. L'exercice n'est plus proposé dans la session, et la question d'arrêt le dit ; après une seule série pour se situer ou un essai manqué, il l'est encore. Des séries laissées en plan plus d'une heure sont notées à leur date à l'ouverture suivante, et une nouvelle session suit. Seule une série pour se situer ou un essai pas encore confirmé attend sa confirmation, car il peut franchir une étape.
 - **L'app chronomètre la tenue :** cinq secondes pour se mettre en place, le décompte, puis le repos part seul. On ne peut ni compter juste ni toucher l'écran en plein L-sit. La valeur notée se corrige pendant le repos et à la fin. Les touchers sont ignorés pendant 0,8 s après chaque changement d'écran de la session : le bouton suivant prend la place du précédent, et un double toucher sauterait le repos ou le retour, ou noterait une série pas faite. Quand un envoi échoue ou se rétablit, seul le bouton du bas est concerné : le reste de l'écran n'a pas bougé.
 - **D'un côté puis de l'autre :** le repos ne part qu'après le second côté.
 - **Dosage et critère sont distincts :** le dosage sert à s'entraîner, le critère à passer à la suite. Une série qui atteint le critère franchit l'étape, même si les autres sont ratées.
-- L'objectif du jour est enregistré avec le résultat : les valeurs seules ne disent pas si la session était réussie.
+- L'objectif est enregistré avec le résultat : les valeurs seules ne disent pas si la session était réussie.
 
 ### La grille
 
@@ -152,7 +153,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 
 **Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
 
-- **Accueil :** la session du jour, la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite, l'objectif avec la part du chemin parcourue, et les étapes en cours. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
+- **Accueil :** la session, la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite, l'objectif avec la part du chemin parcourue, et les étapes en cours. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
@@ -187,7 +188,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Le renforcement sert les objectifs.** *Rejeté :* compléter avec les domaines que les objectifs ne demandent pas. Une zone qu'aucun objectif ne demande n'est donc jamais travaillée : pour l'ajouter, on ajoute un objectif.
 - **Une session se concentre sur une zone,** les abdos ou les hanches par exemple. *Rejeté :* tout le corps à chaque session, le temps ne suffit pas.
 - **La variété vient de la rotation** du renforcement d'une session à l'autre.
-- **Le matériel disponible se règle :** un réglage par défaut, et un ajustement pour la journée, car les entraînements n'ont pas tous lieu au même endroit. La session ne propose que ce qui est faisable.
+- **Le matériel disponible se règle :** un réglage par défaut, et un ajustement pour chaque session, car les entraînements n'ont pas tous lieu au même endroit. La session ne propose que ce qui est faisable.
 - **La durée se choisit avec un curseur,** de 10 à 80 min par pas de 10, à 40 par défaut. *Remplacé :* deux durées fixes, 45 min et la moitié en allégée.
 
 ### Règles (validées le 2026-12-30)
@@ -195,7 +196,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Lien « renforcé par »,** d'une étape vers l'étape la plus avancée d'une progression qui l'aide, sans être obligatoire. Il ne bloque rien, ne rend rien acquis, et se lit sur la feuille de l'étape, sans flèche dans la grille.
 - **Les fondamentaux entrent dans l'arbre** en courtes progressions (pompe inclinée, pompe, pompe déclinée). Le renforcement propose l'étape en cours de la progression ; une fois tout franchi, il garde la dernière.
 - **Une zone par exercice,** liste fermée : abdos, hanches, poussée, tirage, jambes. Les domaines ne suffisent pas : « gainage » mélange abdos et hanches.
-- **Choix de la zone :** parmi celles que demandent les étapes en cours des objectifs, la moins récemment travaillée en renforcement. Jamais la même deux jours de suite s'il y en a une autre. Choisie d'après les jours passés, elle ne change pas en cours de journée.
+- **Choix de la zone :** parmi celles que demandent les étapes en cours des objectifs, la moins récemment travaillée en renforcement. Jamais la même deux sessions de suite s'il y en a une autre. Choisie d'après les sessions passées, elle ne change pas en cours de session.
 - **Quatre blocs,** remplis selon la durée choisie. Les parts sont indicatives :
 
   | Durée | Échauffement | Figure | Renforcement | Souplesse |
@@ -205,7 +206,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
   | 40 min | 5 min | 5 à 10 min | 20 à 25 min | 5 min |
   | 80 min | 5 min | 5 à 10 min | 60 à 65 min | 5 min |
 
-  L'échauffement est une liste fixe, sans objectif du jour ni critère. La figure prend les étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord. Les étirements sont liés à la figure. Le renforcement reçoit tout le temps que les autres n'utilisent pas : un L-sit seul prend 4 à 6 minutes.
+  L'échauffement est une liste fixe, sans objectif ni critère. La figure prend les étapes en cours d'un objectif que la zone de la session sert, le moins récemment travaillé d'abord. Les étirements sont liés à la figure. Le renforcement reçoit tout le temps que les autres n'utilisent pas : un L-sit seul prend 4 à 6 minutes.
 - **Temps de figure selon son type** (ajouté le 2026-12-30). Le type se lit sur le domaine principal de l'exercice de l'étape en cours, sans champ de plus : `balance` donne une figure d'équilibre, tout autre domaine une figure de force. Une même progression peut donc changer de type d'une étape à l'autre.
   - *Force* (L-sit) : les muscles limitent et fatiguent vite, le renforcement construit la figure. Le tableau ci-dessus s'applique.
   - *Équilibre* (handstand) : la technique limite, il faut pratiquer. La figure prend plus de temps, en essais courts arrêtés quand la forme se dégrade, et le renforcement en reçoit d'autant moins :
@@ -219,9 +220,9 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 
   Ces parts sont des estimations : aucune étude trouvée ne donne de bon rapport entre figure et renforcement.
 - **La souplesse sert la figure, pas la récupération.** Après l'effort, les étirements n'ont d'effet démontré ni sur les courbatures ni sur le retour de la force ([méta-analyse de 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/), preuves faibles). Ils améliorent la souplesse, avec un plafond vers 4 min par séance et 10 min par semaine ([méta-analyse de 2024](https://pubmed.ncbi.nlm.nih.gov/39614059/)). D'où un bloc court, le premier à sauter.
-- **Jour léger :** seul un échec sur la figure le propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
-- **Session longue :** quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
-- **Jour léger et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.
+- **Session légère :** seul un échec sur la figure la propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux sessions normales d'affilée ne change pas.
+- **Session longue :** quand la zone de la session n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
+- **Session légère et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. Il suffit : pas de choix léger ou normal à l'écran (Jonas). Au-dessus de 20, la session est normale. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.
 - **Contenu :** voir « Le renforcement du L-sit ».
 
 ### Le format (en place)

@@ -3,12 +3,13 @@ import type { Objective, SessionPlan } from '#lib/server/domain/index.js';
 import { newDraft } from './draft';
 import { exercise, plan } from './fixtures';
 import {
+	canStartNew,
 	exerciseSummary,
 	isStarted,
-	lightDay,
+	lightSession,
 	nextText,
 	overText,
-	passedTodayText,
+	passedStepsText,
 	reasonText,
 	stopText,
 	unsentDraftText
@@ -16,7 +17,7 @@ import {
 
 const done: SessionPlan['done'] = [{ name: 'Pompe', measure: 'reps', sets: [12] }];
 
-it('sums up an exercise on a normal and on a light day', () => {
+it('sums up an exercise on a normal and in a light session', () => {
 	expect(exerciseSummary(exercise, false)).toBe('3 × 12\u00a0s · repos 1 min');
 	expect(exerciseSummary(exercise, true)).toBe('1 × 12\u00a0s');
 	expect(exerciseSummary({ ...exercise, objective: null }, false)).toBe(
@@ -24,9 +25,9 @@ it('sums up an exercise on a normal and on a light day', () => {
 	);
 });
 
-it('plans a light day once proposed, until it is refused', () => {
+it('plans a light session once proposed, until it is refused', () => {
 	const light = (reason: 'failure' | null, chosen: boolean | null) =>
-		lightDay({ ...plan, light: { reason, chosen } });
+		lightSession({ ...plan, light: { reason, chosen } });
 	expect(light(null, null)).toEqual({ proposed: false, light: false });
 	expect(light('failure', null)).toEqual({ proposed: true, light: true });
 	expect(light('failure', false)).toEqual({ proposed: false, light: false });
@@ -42,25 +43,31 @@ it('says why nothing is proposed', () => {
 	const title = (changes: Partial<SessionPlan>) => overText({ ...plan, ...changes }).title;
 	expect(title({ goal: 'missing' })).toBe('Choisis d’abord une étape à viser');
 	expect(title({ goal: 'passed' })).toBe('Objectif atteint');
-	expect(title({ done })).toBe('C’est fait pour aujourd’hui');
-	expect(title({})).toBe('Rien à faire aujourd’hui');
+	expect(title({ done })).toBe('Session terminée');
+	expect(title({})).toBe('Rien à faire pour l’instant');
 });
 
-it('lists the steps passed today', () => {
-	expect(passedTodayText(plan)).toBeNull();
+it('offers another session once something is done', () => {
+	expect(canStartNew(plan)).toBe(false);
+	expect(canStartNew({ ...plan, done })).toBe(true);
+	expect(canStartNew({ ...plan, done, goal: 'passed' })).toBe(false);
+});
+
+it('lists the steps passed', () => {
+	expect(passedStepsText(plan)).toBeNull();
 	expect(
-		passedTodayText({ ...plan, passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }] })
-	).toBe('Franchi aujourd’hui : Tenue, 20\u00a0s.');
+		passedStepsText({ ...plan, passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }] })
+	).toBe('Franchi dans cette session : Tenue, 20\u00a0s.');
 	const step = { name: 'Tenue', measure: 'seconds' as const };
 	expect(
-		passedTodayText({
+		passedStepsText({
 			...plan,
 			passed: [
 				{ ...step, criterion: 10 },
 				{ ...step, criterion: 20 }
 			]
 		})
-	).toBe('Franchi aujourd’hui : Tenue, 10\u00a0s\u00a0· Tenue, 20\u00a0s.');
+	).toBe('Franchi dans cette session : Tenue, 10\u00a0s\u00a0· Tenue, 20\u00a0s.');
 });
 
 it.each([
@@ -72,7 +79,7 @@ it.each([
 	[
 		{ target: 1, reason: 'failure', change: 0, holdLeft: 3 },
 		'Échec la dernière fois : même objectif.',
-		'La prochaine fois : 1\u00a0s, comme aujourd’hui.'
+		'La prochaine fois : 1\u00a0s, comme cette fois.'
 	],
 	[
 		{ target: 11, reason: 'hold', change: 0, holdLeft: 2 },
@@ -92,16 +99,21 @@ it.each([
 	}
 );
 
-it('says what stopping notes, and when it takes the exercise out of the day', () => {
+it('says what stopping notes, and when it takes the exercise out of the session', () => {
 	expect(stopText(0, false)).toBe('Aucune nouvelle série ne sera notée.');
 	expect(stopText(1, false)).toBe('Ta série sera notée.');
 	expect(stopText(2, true)).toBe(
-		'Tes 2 séries seront notées. Cet exercice ne sera plus proposé aujourd’hui.'
+		'Tes 2 séries seront notées. Cet exercice ne sera plus proposé dans cette session.'
 	);
 });
 
 it('tells the sets of another day still on the phone, one or more', () => {
-	const draft = newDraft(exercise, { date: '2026-12-28', light: false, kind: 'sets' });
+	const draft = newDraft(exercise, {
+		date: '2026-12-28',
+		sessionId: 'session-1',
+		light: false,
+		kind: 'sets'
+	});
 	expect(unsentDraftText({ ...draft, sets: [12] })).toBe(
 		'Ta série du 28 décembre 2026 (Tenue) est encore sur ce téléphone. Elle sera notée à cette date.'
 	);

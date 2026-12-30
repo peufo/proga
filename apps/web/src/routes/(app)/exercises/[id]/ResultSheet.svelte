@@ -187,7 +187,7 @@
 			<FormIssues issues={save.fields.issues()} />
 
 			{#if sessionLeft}
-				<p class="text-sm text-ink-2">Noté hors session&nbsp;: la session du jour reste à faire.</p>
+				<p class="text-sm text-ink-2">Noté hors session&nbsp;: la session reste à faire.</p>
 			{/if}
 
 			<div class="flex flex-col gap-3">

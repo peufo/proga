@@ -1,6 +1,6 @@
 // Textes de la session. Les nombres y sont courts : ils se lisent de loin, téléphone au sol.
 import type {
-	LightDayReason,
+	LightReason,
 	Objective,
 	PlannedExercise,
 	SessionPlan
@@ -32,13 +32,13 @@ export function restText(seconds: number): string {
 	return `${Math.floor(seconds / 60)} min${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
 }
 
-/** Jour léger : proposé et pas encore choisi, et ce que la session prévoit en attendant. */
-export function lightDay({ light: { chosen, reason } }: SessionPlan) {
+/** Session légère : proposée et pas encore choisie, et ce qui est prévu en attendant. */
+export function lightSession({ light: { chosen, reason } }: SessionPlan) {
 	const proposed = chosen === null && reason !== null;
 	return { proposed, light: chosen ?? proposed };
 }
 
-/** Vrai si une session a déjà noté un résultat aujourd'hui ; une saisie sur une fiche n'en est pas. */
+/** Vrai si la session est entamée ; une série pour se situer ne suffit pas. */
 export function isStarted({ light }: SessionPlan): boolean {
 	return light.chosen !== null;
 }
@@ -72,16 +72,21 @@ export function overText({ goal, done }: SessionPlan): {
 			action: 'Voir la progression'
 		};
 	}
-	return { title: done.length > 0 ? 'C’est fait pour aujourd’hui' : 'Rien à faire aujourd’hui' };
+	return { title: done.length > 0 ? 'Session terminée' : 'Rien à faire pour l’instant' };
 }
 
-/** « Franchi aujourd'hui : L-sit groupé, 20 s. », ou `null`. */
-export function passedTodayText({ passed }: SessionPlan): string | null {
+/** Vrai si une autre session peut suivre celle-ci. */
+export function canStartNew({ goal, done }: SessionPlan): boolean {
+	return goal === 'open' && done.length > 0;
+}
+
+/** « Franchi dans cette session : L-sit groupé, 20 s. », ou `null`. */
+export function passedStepsText({ passed }: SessionPlan): string | null {
 	if (passed.length === 0) return null;
 	const steps = passed.map(
 		({ name, criterion, measure }) => `${name}, ${formatValue(criterion, measure)}`
 	);
-	return `Franchi aujourd’hui : ${steps.join('\u00a0· ')}.`;
+	return `Franchi dans cette session : ${steps.join('\u00a0· ')}.`;
 }
 
 /** Minuteur : « 1:05 ». */
@@ -121,7 +126,7 @@ export function nextText(
 	if (reason === 'failure') {
 		return change < 0
 			? `${next}, ${formatValue(-change, measure)} de moins.`
-			: `${next}, comme aujourd’hui.`;
+			: `${next}, comme cette fois.`;
 	}
 	if (reason === 'hold') {
 		return `${next}, encore ${plural(holdLeft, 'session')} à réussir avant de remonter.`;
@@ -129,9 +134,9 @@ export function nextText(
 	return `${next}.`;
 }
 
-export const lightReasonText: Record<LightDayReason, string> = {
-	failure: 'Échec hier : une session légère aide à récupérer.',
-	'two-days': 'Deux jours normaux d’affilée : une session légère aide à récupérer.'
+export const lightReasonText: Record<LightReason, string> = {
+	failure: 'Échec à la dernière session : une session légère aide à récupérer.',
+	'two-sessions': 'Deux sessions normales d’affilée : une session légère aide à récupérer.'
 };
 
 /** « Étape franchie : L-sit groupé, 20 s. » */
@@ -149,7 +154,7 @@ function draftSetsText({ exercise, sets, date }: Draft): string {
 	return `${count} du ${formatDay(date)} (${exercise.name})`;
 }
 
-/** Séries d'un autre jour, enregistrées à l'ouverture. */
+/** Séries d'une session finie, enregistrées à l'ouverture. */
 export function closedDraftText(draft: Draft): string {
 	return `${draftSetsText(draft)} ${draft.sets.length > 1 ? 'sont notées' : 'est notée'}.`;
 }
@@ -166,9 +171,9 @@ export function unsentDraftText(draft: Draft): string {
 /** Une lecture ou un envoi sans réponse : on ne sait pas d'où vient la panne. */
 export const UNREACHABLE = 'Pas de réseau, ou le serveur ne répond pas.';
 
-/** Ce que l'arrêt enregistre, et s'il retire l'exercice de la session du jour. */
-export function stopText(count: number, forToday: boolean): string {
+/** Ce que l'arrêt enregistre, et s'il retire l'exercice de la session. */
+export function stopText(count: number, stopsExercise: boolean): string {
 	if (count === 0) return 'Aucune nouvelle série ne sera notée.';
 	const noted = count === 1 ? 'Ta série sera notée.' : `Tes ${count} séries seront notées.`;
-	return forToday ? `${noted} Cet exercice ne sera plus proposé aujourd’hui.` : noted;
+	return stopsExercise ? `${noted} Cet exercice ne sera plus proposé dans cette session.` : noted;
 }

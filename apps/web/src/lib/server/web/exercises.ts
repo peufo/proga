@@ -36,7 +36,7 @@ export interface ResultView extends Pick<Result, 'id' | 'date' | 'sets'> {
 	/** `null` si le résultat a été noté hors d'une session. */
 	session: {
 		/**
-		 * Session finie, dont le retour se corrige ; jour léger, essai au critère et session
+		 * Session finie, dont le retour se corrige ; session légère, essai au critère et session
 		 * interrompue n'en ont pas demandé.
 		 */
 		kind: 'finished' | 'light' | 'trial' | 'interrupted';
@@ -119,5 +119,8 @@ export function setsFirstObjective(
 	today: string
 ): boolean {
 	const step = stepsOf(catalog, exerciseId).find(({ id }) => states.get(id)?.status !== 'passed');
-	return step !== undefined && doseStep(step, results.toReversed(), today).objective === null;
+	return (
+		step !== undefined &&
+		doseStep(step, results.toReversed(), { sessionId: null, today }).objective === null
+	);
 }

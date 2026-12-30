@@ -117,7 +117,7 @@
 					<span>Meilleure série par jour, en {MEASURE_NAMES[measure]}</span>
 					{#if dotted && shown.some(({ light }) => light)}
 						<span class="flex items-center gap-1.5">
-							<span class="size-2 rounded-full border-[1.5px] border-level-3"></span>jour léger
+							<span class="size-2 rounded-full border-[1.5px] border-level-3"></span>session légère
 						</span>
 					{/if}
 				</p>

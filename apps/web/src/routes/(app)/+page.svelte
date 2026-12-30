@@ -40,7 +40,7 @@
 
 	function readDraft() {
 		const draft = new DraftStore(data.user.id, () => localStorage).read();
-		pending = pendingDraft(draft, home.plan.today, Date.now());
+		pending = pendingDraft(draft, Date.now());
 	}
 
 	async function read(): Promise<HomeView> {

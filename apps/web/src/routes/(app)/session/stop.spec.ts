@@ -12,7 +12,7 @@ import { testCatalog } from '#lib/server/testing/test-catalog.js';
 import { DraftStore } from './draft';
 import { resultOf, SessionRunner } from './runner.svelte.js';
 
-// La question d'arrêt annonce si l'exercice sera encore proposé aujourd'hui. Le serveur en décide :
+// La question d'arrêt annonce si l'exercice sera encore proposé dans la session. Le serveur en décide :
 // la réponse du téléphone est comparée à la session qu'il rendrait après l'arrêt.
 
 const today = calendarDay();
@@ -25,12 +25,15 @@ function planOf(results: SessionResult[]) {
 	const states = stepStates(steps, bestSets(results), declared);
 	const current = path.filter(({ id }) => states.get(id)?.status === 'current');
 	const progress = { goal: steps.get('hold-2') ?? null, path, current, states, declared };
-	return planSession(testCatalog, progress, results, today, () => crypto.randomUUID());
+	return planSession(testCatalog, progress, results, { sessionId: 'session', today }, () =>
+		crypto.randomUUID()
+	);
 }
 
 /** Session réussie hier à `target`. */
 const yesterday = (target: number): SessionResult => ({
 	exerciseId: 'hold',
+	sessionId: 'before',
 	date: addDays(today, -1),
 	sets: [target, target, target, target],
 	session: { target, feedback: 'good', light: false }
@@ -47,7 +50,7 @@ const cases: {
 }[] = [
 	{ name: 'a first set', before: [], kind: 'situate', sets: [6], over: false },
 	{
-		name: 'a first set on a light day',
+		name: 'a first set in a light session',
 		before: [],
 		kind: 'situate',
 		light: true,
@@ -81,7 +84,14 @@ const cases: {
 		sets: [8],
 		over: true
 	},
-	{ name: 'a light day', before: [yesterday(7)], kind: 'sets', light: true, sets: [8], over: true }
+	{
+		name: 'a light session',
+		before: [yesterday(7)],
+		kind: 'sets',
+		light: true,
+		sets: [8],
+		over: true
+	}
 ];
 
 it.each(cases)(
@@ -107,6 +117,6 @@ it.each(cases)(
 		assert.exists(result);
 		const { exercises } = planOf([...before, result]);
 		expect(exercises.every(({ exerciseId }) => exerciseId !== 'hold')).toBe(over);
-		expect(runner.stopsForToday).toBe(over);
+		expect(runner.stopsExercise).toBe(over);
 	}
 );

@@ -14,6 +14,7 @@ function toResult({ target, feedback, light, ...row }: ResultRow): Result {
 	return {
 		id: row.id,
 		exerciseId: row.exerciseId,
+		sessionId: row.sessionId,
 		date: fromDateColumn(row.date),
 		sets: row.sets,
 		session: target === null ? null : { target, feedback, light },
@@ -51,7 +52,10 @@ export function createResultsService(db: Db, { exercises }: Pick<Catalog, 'exerc
 		 * Note un résultat, sur un exercice de la banque qui n'est pas retiré. Rejouée avec le même
 		 * `id`, la création rend le résultat existant, ou une `ConflictError` s'il a été supprimé.
 		 */
-		async create(ownerId: string, { id, exerciseId, ...input }: ResultInput): Promise<Result> {
+		async create(
+			ownerId: string,
+			{ id, exerciseId, sessionId, ...input }: ResultInput
+		): Promise<Result> {
 			// Avant l'exercice : il a pu être retiré depuis le premier envoi.
 			const replayed = id ? await findReplayed(ownerId, id) : null;
 			if (replayed) return replayed;
@@ -61,7 +65,7 @@ export function createResultsService(db: Db, { exercises }: Pick<Catalog, 'exerc
 				throw new NotFoundError(`Exercise ${exerciseId} not found`);
 			}
 			const [created] = await db.result.createManyAndReturn({
-				data: [{ id, ownerId, exerciseId, ...toColumns(input) }],
+				data: [{ id, ownerId, exerciseId, sessionId, ...toColumns(input) }],
 				skipDuplicates: true
 			});
 			// Rien d'inséré : un envoi simultané vient de prendre l'`id`.

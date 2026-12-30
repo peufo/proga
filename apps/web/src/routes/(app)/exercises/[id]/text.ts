@@ -20,7 +20,7 @@ export function sessionText(
 ): string {
 	const value = formatValue(target, measure);
 	if (kind === 'trial') return `Essai à ${value}`;
-	const names = { light: 'jour léger', interrupted: 'session interrompue' };
+	const names = { light: 'session légère', interrupted: 'session interrompue' };
 	const outcome = kind === 'finished' ? feedback && FEEDBACK_NAMES[feedback] : names[kind];
 	return [`Objectif ${value}`, outcome].filter(Boolean).join(' · ');
 }

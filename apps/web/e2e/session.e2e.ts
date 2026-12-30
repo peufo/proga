@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { button, holdFor, open, reseed, settle, signIn } from './helpers';
 
-// Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux jours normaux.
+// Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux sessions normales.
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
@@ -17,23 +17,24 @@ test('reads the session again before starting on a page left open overnight', as
 	await signIn(page);
 	await page.clock.install();
 	await open(page, '/session');
-	await expect(heading(page, 'Session du jour')).toBeVisible();
+	await expect(heading(page, 'Session')).toBeVisible();
 	const start = button(page, 'Session normale');
 
 	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
 	await context.setOffline(true);
 	await start.click();
-	await expect(page.getByText('Session du jour pas à jour')).toBeVisible();
+	await expect(page.getByText('Session pas à jour')).toBeVisible();
 
 	await context.setOffline(false);
 	await start.click();
 	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
 	await settle(page);
 	await button(page, 'Terminer').click();
-	await expect(heading(page, 'Session du jour')).toBeVisible();
+	await expect(heading(page, 'Session arrêtée')).toBeVisible();
 
 	// Connexion expirée : relire la session mène à la connexion.
-	await settle(page);
+	await open(page, '/session');
+	await expect(start).toBeVisible();
 	await context.clearCookies();
 	await start.click();
 	await expect(page).toHaveURL(/\/login\?redirectTo=/);
@@ -44,7 +45,7 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await page.clock.install();
 	await open(page, '/session');
 
-	// Jour léger proposé, et refusé.
+	// Session légère proposée, et refusée.
 	await expect(page.getByText('une session légère aide à récupérer')).toBeVisible();
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
 	await button(page, 'Session normale').click();
@@ -90,12 +91,57 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await expect(page.getByText('La prochaine fois : 14 s.')).toBeVisible();
 	await settle(page);
 	await button(page, 'Suivant').click();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 
-	// Enregistré : l'exercice n'est plus proposé ce jour-là.
+	// Enregistré : l'exercice n'est plus proposé dans cette session.
 	await page.reload();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 	await expect(page.getByText('12 s · 12 s · 12 s')).toBeVisible();
+});
+
+test('starts another session on the same day, from its end and from the home page', async ({
+	page
+}) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	await button(page, 'Session normale').click();
+	await settle(page);
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 12);
+	for (let set = 2; set <= 3; set += 1) {
+		await button(page, 'Série suivante').click();
+		await holdFor(page, 12);
+	}
+	await button(page, 'Suivant').click();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
+
+	// L'objectif a monté d'un cran, et deux sessions normales se suivent.
+	await settle(page);
+	await button(page, 'Nouvelle session').click();
+	await expect(heading(page, 'Session')).toBeVisible();
+	await expect(page.getByText('Deux sessions normales d’affilée')).toBeVisible();
+	await expect(page.getByText('1 × 13 s')).toBeVisible();
+
+	// Rien n'y est noté : la dernière session reste celle qui est finie.
+	await open(page, '/');
+	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await page.getByRole('link', { name: 'Nouvelle session' }).click();
+	await expect(page).toHaveURL(/\/session$/);
+	await settle(page);
+	await button(page, 'Commencer en léger').click();
+	await settle(page);
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 13);
+	await expect(page.getByText('Session légère : ton objectif ne bouge pas.')).toBeVisible();
+	await button(page, 'Suivant').click();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
+
+	// Rechargée, c'est bien la seconde.
+	await page.reload();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
+	await expect(page.getByText(/^13\ss$/)).toBeVisible();
+	await expect(page.getByText('12 s · 12 s · 12 s')).toHaveCount(0);
 });
 
 for (const answer of ['received', 'lost']) {
@@ -139,7 +185,7 @@ for (const answer of ['received', 'lost']) {
 		} else await expect(first).toContainText(/14\ss · 12\ss · 12\ss/);
 
 		await open(page, '/session');
-		await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+		await expect(heading(page, 'Session terminée')).toBeVisible();
 		await expect(page.getByText(/14\ss · 12\ss · 12\ss/)).toBeVisible();
 	});
 }
@@ -184,10 +230,10 @@ test('skips nothing after a double tap on the start or the end of a set', async 
 
 	await settle(page);
 	await button(page, 'Suivant').click();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 });
 
-test('says before stopping that the exercise is over for the day', async ({ page }) => {
+test('says before stopping that the exercise is over for the session', async ({ page }) => {
 	await signIn(page);
 	await page.clock.install();
 	await open(page, '/session');
@@ -205,10 +251,10 @@ test('says before stopping that the exercise is over for the day', async ({ page
 	await holdFor(page, 12);
 	await button(page, 'Arrêter').click();
 	await expect(question).toContainText(
-		'Ta série sera notée. Cet exercice ne sera plus proposé aujourd’hui.'
+		'Ta série sera notée. Cet exercice ne sera plus proposé dans cette session.'
 	);
 	await question.getByRole('button', { name: 'Arrêter' }).click();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 
 	// Sa fiche n'annonce plus de session à faire.
 	await open(page, '/exercises/tuck-l-sit');

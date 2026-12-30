@@ -22,7 +22,7 @@ const home: HomeView = {
 	plan: {
 		...plan,
 		today: calendarDay(),
-		light: { reason: 'two-days', chosen: null },
+		light: { reason: 'two-sessions', chosen: null },
 		exercises: ['Tenue', 'Appui'].map((name) => ({ ...exercise, name, exerciseId: name }))
 	},
 	streak: {
@@ -47,7 +47,7 @@ const home: HomeView = {
 const user = { id: 'user', name: 'Compte', email: 'compte@proga.local' };
 const props = { data: { home, user }, params: {}, form: null };
 
-it('shows the goal above the tabs of a small phone, with two exercises on a light day', async () => {
+it('shows the goal above the tabs of a small phone, with two exercises on a light session', async () => {
 	await page.viewport(375, 667);
 	await render(Page, props);
 	await render(AppShell, {
@@ -69,7 +69,7 @@ it('tells the sets of a draft on their own day, not today', async () => {
 	const today = calendarDay();
 	const date = addDays(today, -2);
 	const key = `proga.session.${user.id}`;
-	const draft = newDraft(exercise, { date, light: false, kind: 'sets' });
+	const draft = newDraft(exercise, { date, sessionId: 'session-1', light: false, kind: 'sets' });
 	localStorage.setItem(key, JSON.stringify({ ...draft, sets: [12], touchedAt: Date.now() }));
 	try {
 		await render(Page, props);

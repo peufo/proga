@@ -7,15 +7,16 @@
 	import Button from '#lib/ui/Button.svelte';
 	import type { PendingDraft } from './session/draft.js';
 	import {
+		canStartNew,
 		exerciseSummary,
 		isStarted,
-		lightDay,
+		lightSession,
 		overText,
-		passedTodayText,
+		passedStepsText,
 		unsentDraftText
 	} from './session/text.js';
 
-	// Ce qu'il y a à faire aujourd'hui, avec les règles et les mots de l'écran Session : le brouillon
+	// La session en cours ou la prochaine, avec les règles et les mots de l'écran Session : le brouillon
 	// du téléphone passe d'abord, comme à son ouverture.
 	type Props = {
 		plan: SessionPlan;
@@ -29,9 +30,9 @@
 
 	let { plan, pending, notice, reading, onretry }: Props = $props();
 
-	const { proposed, light } = $derived(lightDay(plan));
+	const { proposed, light } = $derived(lightSession(plan));
 	const over = $derived(overText(plan));
-	const passed = $derived(passedTodayText(plan));
+	const passed = $derived(passedStepsText(plan));
 </script>
 
 {#snippet card(title: string, content: Snippet, action?: Snippet)}
@@ -58,6 +59,10 @@
 	<Button variant="primary" size="lg" block href={resolve('session')}>{label}</Button>
 {/snippet}
 
+{#snippet newSession()}
+	<Button size="lg" block href={resolve('session?new')}>Nouvelle session</Button>
+{/snippet}
+
 {#if notice}
 	{#snippet content()}<p aria-live="polite" class="text-ink-2">{notice}</p>{/snippet}
 	{#snippet action()}
@@ -65,7 +70,7 @@
 			<Button size="lg" block loading={reading} onclick={onretry}>Réessayer</Button>
 		{/if}
 	{/snippet}
-	{@render card('Session du jour', content, action)}
+	{@render card('Session', content, action)}
 {:else if pending?.action === 'resume'}
 	{@const { exercise, date } = pending.draft}
 	{#snippet content()}
@@ -91,8 +96,9 @@
 	{/snippet}
 	{#snippet action()}
 		{@render openSession(isStarted(plan) ? 'Continuer la session' : 'Ouvrir la session')}
+		{#if canStartNew(plan)}{@render newSession()}{/if}
 	{/snippet}
-	{@render card('Session du jour', content, action)}
+	{@render card('Session', content, action)}
 {:else}
 	{#snippet content()}
 		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
@@ -108,6 +114,8 @@
 	{#snippet action()}
 		{#if over.action}
 			<Button variant="primary" size="lg" block href={resolve('tree')}>{over.action}</Button>
+		{:else if canStartNew(plan)}
+			{@render newSession()}
 		{/if}
 	{/snippet}
 	{@render card(over.title, content, action)}

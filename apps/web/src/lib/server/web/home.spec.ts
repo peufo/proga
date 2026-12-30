@@ -27,8 +27,8 @@ function home(goalId: string | null, results: DatedSets[] = [], acquired: string
 	const plan = planSession(
 		testCatalog,
 		progress,
-		results.map((dated) => ({ ...dated, session: null })),
-		today,
+		results.map((dated) => ({ ...dated, sessionId: null, session: null })),
+		{ sessionId: 'session', today },
 		() => 'id'
 	);
 	return homeView(testCatalog, { progress, plan }, now);

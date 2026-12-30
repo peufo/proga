@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
-import { DraftStore, newDraft, pendingDraft, type Draft } from './draft';
+import { SESSION_IDLE_MS } from '#lib/server/domain/index.js';
+import { DraftStore, IDLE_AFTER, newDraft, pendingDraft, type Draft } from './draft';
 import { exercise } from './fixtures';
 
 /** Brouillon laissé sur le téléphone, relu par une autre page après `drop`. */
@@ -11,7 +12,9 @@ function draftAfterDrop(resultId: string) {
 		removeItem: (key: string) => void items.delete(key)
 	};
 	const store = () => new DraftStore('jonas', () => storage);
-	store().write(newDraft(exercise, { date: '2026-12-29', light: false, kind: 'sets' }));
+	store().write(
+		newDraft(exercise, { date: '2026-12-29', sessionId: 'session-1', light: false, kind: 'sets' })
+	);
 	store().drop(resultId);
 	return store().read();
 }
@@ -32,20 +35,26 @@ function read(text: string) {
 	return new DraftStore('jonas', () => storage).read();
 }
 
-const whole = newDraft(exercise, { date: '2026-12-29', light: false, kind: 'sets' });
+const whole = newDraft(exercise, {
+	date: '2026-12-29',
+	sessionId: 'session-1',
+	light: false,
+	kind: 'sets'
+});
 
 it('reads back a whole draft', () => {
 	expect(read(JSON.stringify(whole))).toEqual(whole);
 });
 
 it.each([
-	['cut', '{"version":1'],
+	['cut', '{"version":2'],
 	['a number', '1'],
 	['another version', JSON.stringify({ ...whole, version: 0 })],
 	['without exercise', JSON.stringify({ ...whole, exercise: undefined })],
 	['without ids', JSON.stringify({ ...whole, exercise: { ...exercise, ids: null } })],
 	['without sets', JSON.stringify({ ...whole, sets: null })],
 	['with unreadable sets', JSON.stringify({ ...whole, sets: ['12'] })],
+	['without a session', JSON.stringify({ ...whole, sessionId: undefined })],
 	['without a real date', JSON.stringify({ ...whole, date: 'hier' })]
 ])('ignores a draft of an unexpected shape: %s', (_, text) => {
 	expect(read(text)).toBeNull();
@@ -56,15 +65,20 @@ describe('pendingDraft', () => {
 	const today = '2026-12-30';
 	const yesterday = '2026-12-29';
 	const pending = (changes: Partial<Draft>) =>
-		pendingDraft({ ...whole, touchedAt: now - 2 * 60 * 60 * 1000, ...changes }, today, now);
+		pendingDraft({ ...whole, touchedAt: now - 2 * 60 * 60 * 1000, ...changes }, now);
 
 	it('is null without a draft', () => {
-		expect(pendingDraft(null, today, now)).toBeNull();
+		expect(pendingDraft(null, now)).toBeNull();
 	});
 
-	it('resumes the draft of the day, even before the first set', () => {
-		expect(pending({ date: today })?.action).toBe('resume');
-		expect(pending({ date: today, phase: 'rest', sets: [12] })?.action).toBe('resume');
+	it('resumes a draft written less than an hour ago, even before the first set', () => {
+		const recent = { date: today, touchedAt: now - IDLE_AFTER };
+		expect(pending(recent)?.action).toBe('resume');
+		expect(pending({ ...recent, phase: 'rest', sets: [12] })?.action).toBe('resume');
+	});
+
+	it('waits as long as the server before ending a session', () => {
+		expect(IDLE_AFTER).toBe(SESSION_IDLE_MS);
 	});
 
 	it('resumes a session going on past midnight', () => {
@@ -78,9 +92,9 @@ describe('pendingDraft', () => {
 		expect(pending({ ...opening, sets: [] })).toBeNull();
 	});
 
-	it('saves the sets of another day, and forgets a draft without any', () => {
-		expect(pending({ date: yesterday, phase: 'rest', sets: [12] })?.action).toBe('save');
-		expect(pending({ date: yesterday })).toBeNull();
+	it.each([today, yesterday])('saves the sets of a session over, or forgets it, %s', (date) => {
+		expect(pending({ date, phase: 'rest', sets: [12] })?.action).toBe('save');
+		expect(pending({ date })).toBeNull();
 	});
 
 	it.each([today, yesterday])('leaves sets already on the server alone, on %s', (date) => {

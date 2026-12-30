@@ -10,7 +10,7 @@ import SessionCard from './SessionCard.svelte';
 const plan: SessionPlan = { ...session, today: '2026-12-30' };
 
 function pending(action: PendingDraft['action'], date: string): PendingDraft {
-	const draft = newDraft(exercise, { date, light: false, kind: 'sets' });
+	const draft = newDraft(exercise, { date, sessionId: 'session-1', light: false, kind: 'sets' });
 	return { action, draft: { ...draft, sets: [12, 12] } };
 }
 
@@ -40,7 +40,7 @@ describe('SessionCard', () => {
 			exerciseId: name
 		}));
 		await show({ plan: { ...plan, exercises: three } });
-		await expect.element(title('Session du jour')).toBeVisible();
+		await expect.element(title('Session')).toBeVisible();
 		expect(page.getByText('3 × 12 s · repos 1 min').elements()).toHaveLength(3);
 		await expect.element(link('Ouvrir la session')).toHaveAttribute('href', '/session');
 	});
@@ -57,7 +57,7 @@ describe('SessionCard', () => {
 		await expect.element(link('Continuer la session')).toBeVisible();
 	});
 
-	it('shows what was done, without a button', async () => {
+	it('shows what was done, and offers another session', async () => {
 		await show({
 			plan: {
 				...plan,
@@ -66,10 +66,10 @@ describe('SessionCard', () => {
 				passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }]
 			}
 		});
-		await expect.element(title('C’est fait pour aujourd’hui')).toBeVisible();
+		await expect.element(title('Session terminée')).toBeVisible();
 		await expect.element(page.getByText('20 s · 12 s')).toBeVisible();
-		await expect.element(page.getByText('Franchi aujourd’hui : Tenue, 20 s.')).toBeVisible();
-		expect(page.getByRole('link').query()).toBeNull();
+		await expect.element(page.getByText('Franchi dans cette session : Tenue, 20 s.')).toBeVisible();
+		await expect.element(link('Nouvelle session')).toHaveAttribute('href', '/session?new');
 	});
 
 	it.each([
@@ -89,6 +89,13 @@ describe('SessionCard', () => {
 
 		await rerender({ pending: pending('resume', '2026-12-29') });
 		await expect.element(page.getByText('Commencée le 29 décembre 2026.')).toBeVisible();
+	});
+
+	it('offers another session beside the one stopped', async () => {
+		const done = [{ name: 'Appui', measure: 'seconds' as const, sets: [12] }];
+		await show({ plan: { ...plan, light: { reason: null, chosen: false }, done } });
+		await expect.element(link('Continuer la session')).toHaveAttribute('href', '/session');
+		await expect.element(link('Nouvelle session')).toBeVisible();
 	});
 
 	it('announces the sets of another day to save', async () => {

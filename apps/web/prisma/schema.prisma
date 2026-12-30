@@ -98,11 +98,13 @@ model Result {
   owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// Dossier de l'exercice dans la banque : pas de clé étrangère, il peut avoir disparu.
   exerciseId String    @map("exercise_id")
+  /// Commun aux résultats d'une même session ; absent s'ils sont notés sur la fiche de l'exercice.
+  sessionId  String?   @map("session_id") @db.Uuid
   /// Jour civil, sans heure ni fuseau.
   date       DateTime  @db.Date
   /// Valeur de chaque série, dans l'ordre et dans la mesure de l'exercice.
   sets       Int[]
-  /// Objectif du jour par série, si le résultat vient d'une session.
+  /// Objectif par série ; absent hors session, et pour la série qui sert à se situer.
   target     Int?
   /// Absent alors que `target` est présent : session interrompue.
   feedback   Feedback?

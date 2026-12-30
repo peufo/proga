@@ -12,6 +12,8 @@ export interface Draft {
 	touchedAt: number;
 	/** Jour à noter, donné par le serveur au début de l'exercice. */
 	date: string;
+	/** Session dont l'exercice fait partie, donnée par le serveur. */
+	sessionId: string;
 	light: boolean;
 	exercise: PlannedExercise;
 	/** Se situer, essai au critère, ou séries à l'objectif. */
@@ -31,10 +33,13 @@ export interface Draft {
 }
 
 /** À monter dès que la forme du brouillon change : les anciens sont alors ignorés. */
-const VERSION = 1;
+const VERSION = 2;
 
-/** Durée sans écriture après laquelle l'exercice n'est sûrement plus en cours, en millisecondes. */
-const IDLE_AFTER = 60 * 60 * 1000;
+/**
+ * Durée sans écriture après laquelle la session est finie, en millisecondes : celle du serveur
+ * (`SESSION_IDLE_MS`).
+ */
+export const IDLE_AFTER = 60 * 60 * 1000;
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -56,18 +61,17 @@ export function isPast(today: string, now: number): boolean {
 }
 
 /**
- * Laissé un autre jour, donc à noter sans attendre. Une session qui passe minuit garde le sien.
- * Une série d'ouverture à confirmer peut franchir une étape : elle attend la réponse, même le
- * lendemain.
+ * D'une session finie, donc à noter sans attendre. Une série d'ouverture à confirmer peut franchir
+ * une étape : elle attend la réponse, même le lendemain.
  */
-export function isToClose(draft: Draft, today: string, now: number): boolean {
+export function isToClose(draft: Draft, now: number): boolean {
 	const toConfirm = draft.phase === 'check' && draft.sets.length > 0;
-	return draft.date < today && isIdle(draft, now) && !toConfirm;
+	return isIdle(draft, now) && !toConfirm;
 }
 
 export interface PendingDraft {
 	draft: Draft;
-	/** À reprendre, ou d'un autre jour et à enregistrer. */
+	/** À reprendre, ou d'une session finie et à enregistrer. */
 	action: 'resume' | 'save';
 }
 
@@ -75,21 +79,22 @@ export interface PendingDraft {
  * Ce que l'accueil doit dire du brouillon. `null` si le serveur a déjà les séries, ou s'il n'y a
  * rien à garder : son état suffit alors.
  */
-export function pendingDraft(draft: Draft | null, today: string, now: number): PendingDraft | null {
+export function pendingDraft(draft: Draft | null, now: number): PendingDraft | null {
 	if (!draft || draft.synced || draft.sent) return null;
-	if (!isToClose(draft, today, now)) return { draft, action: 'resume' };
+	if (!isToClose(draft, now)) return { draft, action: 'resume' };
 	return draft.sets.length > 0 ? { draft, action: 'save' } : null;
 }
 
 export function newDraft(
 	exercise: PlannedExercise,
-	{ date, light, kind }: Pick<Draft, 'date' | 'light' | 'kind'>
+	{ date, sessionId, light, kind }: Pick<Draft, 'date' | 'sessionId' | 'light' | 'kind'>
 ): Draft {
 	return {
 		version: VERSION,
 		revision: 0,
 		touchedAt: 0,
 		date,
+		sessionId,
 		light,
 		exercise,
 		kind,
@@ -107,7 +112,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Vrai si `value` a la forme d'un brouillon : ce qui est écrit sur le téléphone a pu s'abîmer. */
 function isDraft(value: unknown): value is Draft {
 	if (!isRecord(value) || value.version !== VERSION) return false;
-	const { exercise, sets, date, touchedAt } = value;
+	const { exercise, sets, date, sessionId, touchedAt } = value;
 	return (
 		isRecord(exercise) &&
 		typeof exercise.name === 'string' &&
@@ -116,6 +121,7 @@ function isDraft(value: unknown): value is Draft {
 		isRecord(exercise.light) &&
 		Array.isArray(sets) &&
 		sets.every((set) => typeof set === 'number') &&
+		typeof sessionId === 'string' &&
 		typeof date === 'string' &&
 		!Number.isNaN(Date.parse(date)) &&
 		typeof touchedAt === 'number'

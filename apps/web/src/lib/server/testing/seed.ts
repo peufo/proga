@@ -1,5 +1,6 @@
 // Jeu de données du bac à sable (`bun run sandbox:reset`) et des tests e2e : un compte connu, trois
 // semaines de résultats et un objectif.
+import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import tree from '../../../../../../tree.json';
 import { addDays, calendarDate, toDateColumn, type Db, type Feedback } from '../domain/index';
@@ -118,10 +119,13 @@ export async function seedSandbox(db: Db, now = new Date()): Promise<{ userId: s
 	});
 
 	const today = calendarDate(now);
+	/** Une session par jour. */
+	const sessionIds = new Map(RESULTS.map(({ daysAgo }) => [daysAgo, randomUUID()]));
 	await db.result.createMany({
 		data: RESULTS.map(({ daysAgo, ...result }) => ({
 			...result,
 			ownerId: user.id,
+			sessionId: result.target === undefined ? null : sessionIds.get(daysAgo),
 			date: toDateColumn(addDays(today, -daysAgo))
 		}))
 	});

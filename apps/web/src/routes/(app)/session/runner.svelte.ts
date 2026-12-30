@@ -18,6 +18,8 @@ import { closedDraftText, passedText } from './text.js';
 
 /** Temps pour se mettre en place avant une tenue, en millisecondes. */
 export const SETUP_MS = 5000;
+/** Demande une nouvelle session au serveur. */
+const NEW_SESSION = 'new';
 /** Au-delà, un signal sonore arriverait trop tard pour être utile. */
 const SIGNAL_LATE_MS = 1500;
 
@@ -33,14 +35,16 @@ export type Work =
 /** Pourquoi le dernier envoi a échoué. */
 export type Problem = 'offline' | 'signed-out' | 'refused';
 
-export type SessionResultInput = Omit<Result, 'createdAt'>;
+export type SessionResultInput = Omit<Result, 'createdAt' | 'sessionId'> & { sessionId: string };
 
 interface Options {
 	plan: SessionPlan;
 	store: DraftStore;
 	save: (input: SessionResultInput) => Promise<SaveOutcome>;
-	/** Relit la session du jour. */
-	reload: () => Promise<SessionPlan>;
+	/** Vrai si le plan est celui d'une nouvelle session demandée : le serveur ne la connaît pas. */
+	isNew?: boolean;
+	/** Relit la session en cours ou la prochaine ; sinon celle demandée, ou une nouvelle (`new`). */
+	reload: (asked?: string) => Promise<SessionPlan>;
 	/** Fin d'une tenue ou d'un repos, à l'heure. */
 	signal?: () => void;
 }
@@ -74,13 +78,14 @@ export function feedbackOf(draft: Draft): Feedback {
 
 /** Résultat à enregistrer, ou `null` sans aucune série. */
 export function resultOf(draft: Draft): SessionResultInput | null {
-	const { exercise, date, sets, kind, phase, light } = draft;
+	const { exercise, date, sessionId, sets, kind, phase, light } = draft;
 	if (sets.length === 0) return null;
 	const target = targetOf(draft);
 	const { ids, exerciseId } = exercise;
 	return {
 		id: kind === 'sets' ? ids.sets : ids.opening,
 		exerciseId,
+		sessionId,
 		date,
 		sets,
 		// Sans retour : un essai au critère, ou un exercice interrompu.
@@ -106,15 +111,15 @@ export class SessionRunner {
 	advancing = $state(false);
 	/** Arrêtée, ou plus rien à faire après un exercice. */
 	ended = $state(false);
-	/** Annonce en tête de l'écran suivant : étape franchie, brouillon d'hier noté. */
+	/** Annonce en tête de l'écran suivant : étape franchie, brouillon d'une autre session noté. */
 	message: string | null = $state(null);
 	/** Le brouillon a été relu : avant, on ne sait pas quoi afficher. */
 	opened = $state(false);
-	/** Brouillon d'un autre jour, en cours d'envoi. */
+	/** Brouillon d'une session finie, en cours d'envoi. */
 	closing = $state(false);
-	/** Départ demandé, en attente de la session du jour. */
+	/** Départ ou nouvelle session demandés, en attente du serveur. */
 	starting = $state(false);
-	/** La session du jour n'a pas pu être relue : on ne démarre pas sur celle d'hier. */
+	/** La session n'a pas pu être relue : on ne démarre pas sur une ancienne. */
 	outdated = $state(false);
 
 	readonly #store: DraftStore;
@@ -123,11 +128,16 @@ export class SessionRunner {
 	readonly #signal: () => void;
 	#sending: Promise<boolean> | null = null;
 	#reading: Promise<boolean> | null = null;
+	/** Nouvelle session demandée, tant que le serveur n'en a aucun résultat. */
+	#asked: string | undefined;
+	/** Le brouillon est d'une session finie : rien ne s'enchaîne après lui. */
+	#late = false;
 	/** Ce que « Réessayer » doit terminer. */
-	#afterSave: () => void = () => {};
+	#afterSave: () => void | Promise<void> = () => {};
 
-	constructor({ plan, store, save, reload, signal = () => {} }: Options) {
+	constructor({ plan, isNew = false, store, save, reload, signal = () => {} }: Options) {
 		this.plan = $state.raw(plan);
+		if (isNew) this.#asked = plan.sessionId;
 		this.#store = store;
 		this.#save = save;
 		this.#reload = reload;
@@ -139,18 +149,19 @@ export class SessionRunner {
 		return this.#store.key;
 	}
 
-	/** Reprend le brouillon laissé sur ce téléphone, ou l'envoie s'il date d'un autre jour. */
+	/** Reprend le brouillon laissé sur ce téléphone, ou l'envoie si sa session est finie. */
 	async open(): Promise<void> {
 		this.draft = this.#store.read();
 		this.opened = true;
 		const { draft } = this;
 		if (!draft) return;
-		if (isToClose(draft, this.plan.today, Date.now())) {
+		this.#late = isIdle(draft, Date.now());
+		if (isToClose(draft, Date.now())) {
 			this.closing = true;
-			await this.#send(() => {
-				this.closing = false;
+			await this.#send(async () => {
 				if (draft.sets.length > 0) this.message = closedDraftText(draft);
-				this.#write(null);
+				if (this.#write(null)) await this.#renew(draft);
+				this.closing = false;
 			});
 		} else if (draft.phase === 'feedback' && !draft.synced) {
 			await this.#send();
@@ -176,7 +187,7 @@ export class SessionRunner {
 	async #readOnce(): Promise<boolean> {
 		const { draft } = this;
 		try {
-			const plan = await inTime(this.#reload());
+			const plan = await inTime(this.#reload(this.#asked));
 			// Une série a pu commencer pendant la lecture.
 			if (this.draft !== draft || this.saving) return false;
 			this.#take(plan);
@@ -187,8 +198,26 @@ export class SessionRunner {
 		}
 	}
 
+	/** Après une session finie, passe à la suivante si l'envoi a rendu l'ancienne. */
+	async #renew({ sessionId }: Draft) {
+		if (this.plan.sessionId !== sessionId) return;
+		await this.#readNew();
+	}
+
+	/** Demande une nouvelle session : relue, l'ancienne passerait pour la session en cours. */
+	async #readNew(): Promise<boolean> {
+		// Une lecture déjà commencée rendrait l'ancienne.
+		await this.#reading;
+		const asked = this.#asked;
+		this.#asked = NEW_SESSION;
+		const ready = await this.#read();
+		this.#asked = ready ? this.plan.sessionId : asked;
+		this.outdated = !ready;
+		return ready;
+	}
+
 	#take(plan: SessionPlan) {
-		if (plan.today !== this.plan.today) this.ended = false;
+		if (plan.sessionId !== this.plan.sessionId) this.ended = false;
 		this.plan = plan;
 		this.outdated = false;
 	}
@@ -198,9 +227,9 @@ export class SessionRunner {
 		return isPast(this.plan.today, Date.now());
 	}
 
-	/** Vrai si `draft` est du jour du plan, et que ce jour dure encore. */
-	#isToday(draft: Draft, now = Date.now()): boolean {
-		return draft.date === this.plan.today && !isPast(draft.date, now);
+	/** Vrai si `draft` est de la session du plan, et qu'elle dure encore. */
+	#isCurrent(draft: Draft): boolean {
+		return draft.sessionId === this.plan.sessionId && !this.#late;
 	}
 
 	/** Prend la version d'un autre onglet, s'il a écrit depuis. */
@@ -252,9 +281,9 @@ export class SessionRunner {
 			if (this.adopt() || this.draft) return;
 			this.outdated = !ready;
 			if (!ready) return;
-			// Le choix du jour léger ne se présente plus pareil : c'est à refaire.
+			// Le choix d'une session légère ne se présente plus pareil : c'est à refaire.
 			if (this.plan.light.reason !== reason || this.plan.light.chosen !== chosen) {
-				this.message = 'La session du jour a changé. Choisis à nouveau.';
+				this.message = 'La session a changé. Choisis à nouveau.';
 				return;
 			}
 		}
@@ -262,6 +291,14 @@ export class SessionRunner {
 		const [exercise] = this.plan.exercises;
 		if (exercise) this.#begin(exercise, light);
 		else this.ended = true;
+	}
+
+	/** Commence une nouvelle session, même si celle-ci n'est pas finie. */
+	async startNew() {
+		if (this.adopt() || this.draft || this.starting) return;
+		this.starting = true;
+		if (await this.#readNew()) this.message = null;
+		this.starting = false;
 	}
 
 	refuseTrial() {
@@ -332,18 +369,19 @@ export class SessionRunner {
 	/** Série d'ouverture confirmée, ou exercice terminé : la suite, ou la fin. */
 	async next() {
 		if (this.adopt()) return;
+		if (this.draft && isIdle(this.draft, Date.now())) this.#late = true;
 		this.advancing = true;
 		await this.#send(() => this.#advance());
 		this.advancing = false;
 	}
 
-	/** Vrai si arrêter maintenant retire l'exercice de la session du jour. */
-	get stopsForToday(): boolean {
+	/** Vrai si arrêter maintenant retire l'exercice de la session. */
+	get stopsExercise(): boolean {
 		const { draft } = this;
 		if (!draft || draft.sets.length === 0) return false;
 		// Une série d'ouverture seule laisse les autres à faire, sauf si elle franchit l'étape.
 		if (draft.kind !== 'sets' && !isPassed(draft)) return false;
-		return this.#isToday(draft, this.now);
+		return !this.#late;
 	}
 
 	/** Note ce qui est fait et termine la session. */
@@ -370,31 +408,38 @@ export class SessionRunner {
 
 	#begin(exercise: PlannedExercise, light: boolean, restEndsAt: number | null = null) {
 		const kind = exercise[light ? 'light' : 'normal'].opening ?? 'sets';
-		const draft = newDraft(exercise, { date: this.plan.today, light, kind });
+		const draft = newDraft(exercise, {
+			date: this.plan.today,
+			sessionId: this.plan.sessionId,
+			light,
+			kind
+		});
+		this.#late = false;
 		// Après la série d'ouverture, on se repose avant les autres.
 		this.#replace(restEndsAt === null ? draft : { ...draft, phase: 'rest', restEndsAt });
 	}
 
-	#advance() {
+	async #advance() {
 		const { draft, plan } = this;
 		if (this.adopt() || !draft) return;
 		const [exercise] = plan.exercises;
 		if (isPassed(draft)) this.message = passedText(draft.exercise);
-		// Passé minuit, le plan est celui du nouveau jour : rien ne s'enchaîne.
-		if (!exercise || !this.#isToday(draft)) {
-			this.#leave();
+		if (!exercise || !this.#isCurrent(draft)) {
+			await this.#leave();
 			return;
 		}
 		const goesOn = exercise.exerciseId === draft.exercise.exerciseId;
 		this.#begin(exercise, draft.light, goesOn ? draft.restEndsAt : null);
 	}
 
-	/** Quitte l'exercice, déjà noté. Passé minuit, la session du nouveau jour attend au départ. */
-	#leave() {
+	/** Quitte l'exercice, déjà noté. Après une session finie, la suivante attend au départ. */
+	async #leave() {
 		const { draft } = this;
 		if (!draft || !this.#write(null)) return;
-		this.ended = this.#isToday(draft);
-		if (!this.ended && draft.sets.length > 0) this.message ??= closedDraftText(draft);
+		this.ended = this.#isCurrent(draft);
+		if (this.ended) return;
+		if (draft.sets.length > 0) this.message ??= closedDraftText(draft);
+		await this.#renew(draft);
 	}
 
 	#finishHold(value: number, at: number) {
@@ -437,7 +482,7 @@ export class SessionRunner {
 	}
 
 	/** Envoie le brouillon s'il le faut, puis `done`. En cas d'échec, `retry` reprend ici. */
-	async #send(done: () => void = () => {}): Promise<void> {
+	async #send(done: () => void | Promise<void> = () => {}): Promise<void> {
 		this.#afterSave = done;
 		const id = this.draft?.exercise.ids.sets;
 		// Une correction a pu suivre l'envoi : on recommence avec elle.
@@ -451,7 +496,7 @@ export class SessionRunner {
 			if (!sent || this.draft?.exercise.ids.sets !== id) return;
 		}
 		// Une autre demande a pu remplacer celle-ci.
-		if (this.#afterSave === done) done();
+		if (this.#afterSave === done) await done();
 	}
 
 	async #flush(draft: Draft, result: SessionResultInput): Promise<boolean> {
@@ -463,6 +508,8 @@ export class SessionRunner {
 				return false;
 			}
 			this.problem = null;
+			// Enregistrée, la session se retrouve sans la demander.
+			this.#asked = undefined;
 			this.#take(outcome.plan);
 			// Pendant l'envoi, le retour a pu changer ; des séries corrigées, elles, restent à envoyer.
 			if (this.draft === draft) this.#write({ synced: true, sent: true });

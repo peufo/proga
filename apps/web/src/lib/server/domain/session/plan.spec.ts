@@ -13,7 +13,13 @@ const result = (
 	exerciseId: string,
 	sets: number[],
 	session: SessionResult['session'] = null
-): SessionResult => ({ exerciseId, date: addDays(TODAY, -daysAgo), sets, session });
+): SessionResult => ({
+	exerciseId,
+	sessionId: `session-${daysAgo}`,
+	date: addDays(TODAY, -daysAgo),
+	sets,
+	session
+});
 const good = (target: number) => ({ target, feedback: 'good' as const, light: false });
 const trial = (target: number) => ({ target, feedback: null, light: false });
 
@@ -40,13 +46,19 @@ function plan(
 		declared: acquired
 	};
 	let id = 0;
-	return planSession(catalog, overview, results, TODAY, () => `id-${id++}`);
+	return planSession(
+		catalog,
+		overview,
+		results,
+		{ sessionId: 'session-0', today: TODAY },
+		() => `id-${id++}`
+	);
 }
 
 const exercisesOf = (...args: Parameters<typeof plan>) =>
 	plan(...args).exercises.map(({ exerciseId }) => exerciseId);
 
-describe('exercises of the day', () => {
+describe('exercises of the session', () => {
 	it('are the steps in progress on the path, each with its dosage and rest', () => {
 		const { exercises } = plan([result(1, 'hang', [6, 6, 6, 6], good(6))]);
 
@@ -68,7 +80,7 @@ describe('exercises of the day', () => {
 		).toEqual(['hang', 'balance']);
 	});
 
-	it('are three at most in a day, those already done included', () => {
+	it('are three at most, those already done included', () => {
 		const base = testCatalog.steps.get('stretch');
 		if (!base) throw new Error('stretch is missing');
 		const start = (exercise: string) => ({ ...base, id: exercise, exercise });
@@ -93,7 +105,7 @@ describe('exercises of the day', () => {
 	});
 });
 
-describe('exercises already started today', () => {
+describe('exercises already started in the session', () => {
 	it('are over after a session, interrupted or not', () => {
 		expect(exercisesOf([result(0, 'hang', [4, 4], good(4))])).toEqual(['balance']);
 		expect(exercisesOf([result(0, 'hang', [4], trial(4))])).toEqual(['balance']);
@@ -146,6 +158,18 @@ describe('exercises already started today', () => {
 		expect(exercisesOf([result(0, 'hang', [10])], { goal: 'hold-1' })).toEqual(['hold']);
 	});
 
+	it('are to do again in another session of the same day', () => {
+		const morning = { ...result(0, 'hang', [4, 4], good(4)), sessionId: 'morning' };
+		const { exercises, done } = plan([morning]);
+		expect(exercises.map(({ exerciseId }) => exerciseId)).toEqual(['balance', 'hang']);
+		expect(done).toEqual([]);
+	});
+
+	it('do not count what was noted on the sheet of an exercise', () => {
+		const entry = { ...result(0, 'hang', [10]), sessionId: null };
+		expect(plan([entry])).toMatchObject({ done: [], passed: [] });
+	});
+
 	it('are listed with their sets', () => {
 		const { done } = plan([
 			result(1, 'hang', [9]),
@@ -157,7 +181,7 @@ describe('exercises already started today', () => {
 	});
 });
 
-it('still proposes a step held at 0 two days in a row, and says it is too hard', () => {
+it('still proposes a step held at 0 two sessions in a row, and says it is too hard', () => {
 	const zero = (daysAgo: number) => result(daysAgo, 'hold', [0, 0], good(1));
 	const { exercises, tooHard } = plan([zero(2), zero(1)], { goal: 'hold-1', declared: ['hang'] });
 
@@ -167,13 +191,13 @@ it('still proposes a step held at 0 two days in a row, and says it is too hard',
 	expect(tooHard).toEqual([{ name: 'Exercice', previous: ['Exercice'] }]);
 });
 
-describe('light day', () => {
-	it('is proposed after two normal days, all exercises together', () => {
+describe('light session', () => {
+	it('is proposed after two normal ones, all exercises together', () => {
 		const results = [result(2, 'hang', [4], good(4)), result(1, 'push-up', [9], good(9))];
-		expect(plan(results).light).toEqual({ reason: 'two-days', chosen: null });
+		expect(plan(results).light).toEqual({ reason: 'two-sessions', chosen: null });
 	});
 
-	it('is settled for the day by the first result', () => {
+	it('is settled by the first result', () => {
 		const light = { ...good(4), light: true };
 		expect(plan([result(0, 'hang', [4], light)]).light.chosen).toBe(true);
 		expect(plan([result(0, 'balance', [25], trial(30))]).light.chosen).toBe(false);

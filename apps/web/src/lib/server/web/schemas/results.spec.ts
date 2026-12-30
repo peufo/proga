@@ -73,6 +73,7 @@ describe('sessionResultSchema', () => {
 	const input = {
 		id: '019b6a7e-1111-7111-8111-111111111111',
 		exerciseId: 'l-sit',
+		sessionId: '019b6c1e-0000-7000-8000-000000000001',
 		date: '2026-07-05',
 		sets: [6, 6],
 		session: { target: 6, feedback: 'good', light: false }

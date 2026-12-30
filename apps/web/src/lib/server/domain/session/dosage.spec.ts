@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Step } from '../../catalog/schema';
 import type { Feedback } from '../results/types';
 import { addDays } from '../time';
-import { doseStep, isOver, lightDayReason, isTooHard, type SessionResult } from './dosage';
+import { doseStep, isOver, isTooHard, lightReason, type SessionResult } from './dosage';
 
 const TODAY = '2026-12-29';
+/** La session à doser ; celles d'avant portent leur nombre de jours. */
+const NOW = { sessionId: 'session-0', today: TODAY };
 
 const step: Step = {
 	id: 'hold-1',
@@ -20,6 +22,7 @@ const step: Step = {
 const ago = (days: number) => addDays(TODAY, -days);
 const result = (days: number, sets: number[], session: SessionResult['session'] = null) => ({
 	exerciseId: 'hold',
+	sessionId: `session-${days}`,
 	date: ago(days),
 	sets,
 	session
@@ -33,7 +36,10 @@ const interrupted = (days: number, target: number, ...sets: number[]) =>
 	result(days, sets, { target, feedback: null, light: false });
 const trial = (days: number, value: number) => interrupted(days, step.criterion, value);
 
-const dose = (...results: SessionResult[]) => doseStep(step, results, TODAY);
+/** Saisie sur la fiche de l'exercice. */
+const entry = (days: number, sets: number[]) => ({ ...result(days, sets), sessionId: null });
+
+const dose = (...results: SessionResult[]) => doseStep(step, results, NOW);
 
 describe('first objective', () => {
 	it('asks to situate oneself without any result', () => {
@@ -55,24 +61,26 @@ describe('first objective', () => {
 		expect(dose(result(0, [value])).objective).toMatchObject({ target, reason: 'first' });
 	});
 
-	it('counts the set of the day as the first one', () => {
+	it('counts the first set of the session as the first one', () => {
 		expect(dose(result(0, [13]))).toMatchObject({
 			normal: { opening: null, count: 2 },
 			light: { count: 1 }
 		});
-		expect(dose(result(1, [13]))).toMatchObject({
-			normal: { opening: null, count: 3 },
-			light: { count: 1 }
-		});
+		for (const before of [result(1, [13]), entry(0, [13])]) {
+			expect(dose(before)).toMatchObject({
+				normal: { opening: null, count: 3 },
+				light: { count: 1 }
+			});
+		}
 	});
 
 	it('starts from the first set of the latest entry of the exercise sheet', () => {
-		const { objective } = dose(result(5, [18]), result(2, [9, 15]), result(2, [12, 6]));
+		const { objective } = dose(entry(5, [18]), entry(2, [9, 15]), entry(2, [12, 6]));
 		expect(objective?.target).toBe(8);
 	});
 
 	it('ignores the exercise sheet once a session counts', () => {
-		expect(dose(done(3, 6), result(1, [18])).objective?.target).toBe(7);
+		expect(dose(done(3, 6), entry(1, [18])).objective?.target).toBe(7);
 	});
 });
 
@@ -100,7 +108,7 @@ describe('objective after a session', () => {
 	it('uses the increment of the step', () => {
 		const wide = { ...step, increment: 2 };
 		const after = (feedback: Feedback) =>
-			doseStep(wide, [done(1, 6, feedback)], TODAY).objective?.target;
+			doseStep(wide, [done(1, 6, feedback)], NOW).objective?.target;
 		expect(after('easy')).toBe(10);
 		expect(after('failure')).toBe(4);
 	});
@@ -109,7 +117,7 @@ describe('objective after a session', () => {
 		expect(dose(done(1, 19, 'easy')).objective).toMatchObject({ target: 20, change: 1 });
 	});
 
-	it('is not changed by a light day, an interrupted session or a trial', () => {
+	it('is not changed by a light session, an interrupted session or a trial', () => {
 		const { objective } = dose(
 			done(4, 14),
 			light(3, 15, 'failure'),
@@ -169,13 +177,13 @@ describe('objective after a failure', () => {
 			holdLeft: 3
 		});
 		const wide = { ...step, increment: 2 };
-		expect(doseStep(wide, [fail(1, 2)], TODAY).objective).toMatchObject({ target: 1, change: -1 });
+		expect(doseStep(wide, [fail(1, 2)], NOW).objective).toMatchObject({ target: 1, change: -1 });
 	});
 
 	it.each([
 		['a missed trial', trial(1, 15)],
-		['a light day', light(1, 15)],
-		['a failed light day', light(1, 15, 'failure')],
+		['a light session', light(1, 15)],
+		['a failed light session', light(1, 15, 'failure')],
 		['an interrupted session', interrupted(1, 15, 15, 9)],
 		['a first set or an entry of the exercise sheet', result(1, [18])]
 	])('does not count %s among the three sessions', (_, other) => {
@@ -221,7 +229,7 @@ describe('trial at the criterion', () => {
 		[18, 'trial'],
 		[19, null]
 	])('follows a session at %i with: %s', (target, opening) => {
-		// L'objectif du jour vaut un cran de plus : de 14, les deux tiers de 20, à 19.
+		// L'objectif vaut un cran de plus : de 14, les deux tiers de 20, à 19.
 		const { normal, light } = dose(done(1, target));
 		expect(normal).toEqual({ opening, count: 3 });
 		expect(light.opening).toBe(null);
@@ -246,19 +254,19 @@ describe('trial at the criterion', () => {
 		['a session', done(0, 15), true],
 		['an interrupted session', interrupted(0, 15, 15), true],
 		['two sets at the criterion', interrupted(0, 20, 20, 12), true]
-	])('leaves the sets of the day to do, or not, after %s', (_, today, over) => {
-		expect(isOver(step, [done(1, 14), today], TODAY)).toBe(over);
+	])('leaves the sets of the session to do, or not, after %s', (_, own, over) => {
+		expect(isOver(step, [done(1, 14), own], NOW)).toBe(over);
 	});
 
-	it('is not an interrupted light day at the criterion', () => {
+	it('is not an interrupted light session at the criterion', () => {
 		const interruptedLight = (days: number) =>
 			result(days, [15], { target: 20, feedback: null, light: true });
-		expect(isOver(step, [done(1, 14), interruptedLight(0)], TODAY)).toBe(true);
+		expect(isOver(step, [done(1, 14), interruptedLight(0)], NOW)).toBe(true);
 		expect(dose(interruptedLight(2), done(1, 14)).normal.opening).toBe('trial');
 	});
 
 	it('does not exist once the objective is the criterion', () => {
-		expect(isOver(step, [done(1, 19), trial(0, 16)], TODAY)).toBe(true);
+		expect(isOver(step, [done(1, 19), trial(0, 16)], NOW)).toBe(true);
 	});
 });
 
@@ -278,27 +286,28 @@ describe('starting again', () => {
 	const zeros = (days: number) => ({ ...done(days, 1, 'failure'), sets: [0, 0] });
 
 	it.each([
-		['one day at 0', [zeros(1)], false],
-		['two days at 0', [zeros(3), zeros(1)], true],
-		['three days at 0', [zeros(3), zeros(2), result(1, [0])], true],
-		['a set held on the last day', [zeros(3), { ...zeros(1), sets: [0, 1] }], false],
-		['a set held the same day as a 0', [result(2, [5]), zeros(2), zeros(1)], false]
-	])('situates oneself again after two days at 0: %s', (_, results, tooHard) => {
+		['one session at 0', [zeros(1)], false],
+		['two sessions at 0', [zeros(3), zeros(1)], true],
+		['three sessions at 0', [zeros(3), zeros(2), result(1, [0])], true],
+		['a set held in the last session', [zeros(3), { ...zeros(1), sets: [0, 1] }], false],
+		['a set held in the same session as a 0', [result(2, [5]), zeros(2), zeros(1)], false],
+		['two sessions at 0 in a day', [{ ...zeros(1), sessionId: 'morning' }, zeros(1)], true]
+	])('situates oneself again after two sessions at 0: %s', (_, results, tooHard) => {
 		expect(isTooHard(results, TODAY)).toBe(tooHard);
 		expect(dose(done(4, 8), ...results).objective === null).toBe(tooHard);
 	});
 
-	it('forgets the days at 0 after a long break', () => {
+	it('forgets the sessions at 0 after a long break', () => {
 		expect(isTooHard([zeros(16), zeros(14)], TODAY)).toBe(false);
 	});
 
-	it('starts from the first set held after two days at 0', () => {
+	it('starts from the first set held after two sessions at 0', () => {
 		const results = [done(5, 8), zeros(4), zeros(3), result(1, [6])];
 		expect(isTooHard(results, TODAY)).toBe(false);
 		expect(dose(...results).objective).toMatchObject({ target: 4, reason: 'first' });
 	});
 
-	it('goes on today with the set held after two days at 0', () => {
+	it('goes on in the session with the set held after two sessions at 0', () => {
 		expect(dose(zeros(2), zeros(1), result(0, [6]))).toMatchObject({
 			objective: { target: 4, reason: 'first' },
 			normal: { opening: null, count: 2 }
@@ -306,23 +315,41 @@ describe('starting again', () => {
 	});
 });
 
-describe('lightDayReason', () => {
-	const reason = (...results: SessionResult[]) => lightDayReason(results, TODAY);
+describe('several sessions in a day', () => {
+	it('each raise the objective, and leave the exercise to do in the next one', () => {
+		const morning = { ...done(0, 6), sessionId: 'morning' };
+		expect(isOver(step, [morning], NOW)).toBe(false);
+		expect(dose(morning)).toMatchObject({ objective: { target: 7 }, normal: { count: 3 } });
+		const noon = { ...done(0, 7), sessionId: 'noon' };
+		expect(dose(morning, noon).objective?.target).toBe(8);
+	});
+});
 
-	it('is a failure the day before', () => {
+describe('lightReason', () => {
+	const reason = (...results: SessionResult[]) => lightReason(results, NOW);
+	const at = (sessionId: string, result: SessionResult) => ({ ...result, sessionId });
+
+	it('is a failure in the last session, if it is recent', () => {
 		expect(reason(done(1, 6, 'failure'))).toBe('failure');
+		expect(reason(at('morning', done(0, 6, 'failure')))).toBe('failure');
 		expect(reason(done(2, 6, 'failure'))).toBe(null);
 	});
 
-	it('is two normal days in a row, whatever the exercise', () => {
-		expect(reason(done(2, 6), { ...done(1, 6), exerciseId: 'hang' })).toBe('two-days');
+	it('is not a failure of the session under way, nor of an older one', () => {
+		expect(reason(done(0, 6, 'failure'))).toBe(null);
+		expect(reason(at('morning', done(1, 6, 'failure')), at('evening', light(1, 6)))).toBe(null);
+	});
+
+	it('is two normal sessions in a row, whatever the exercise', () => {
+		expect(reason(done(2, 6), { ...done(1, 6), exerciseId: 'hang' })).toBe('two-sessions');
+		expect(reason(at('morning', done(0, 6)), at('noon', done(0, 6)))).toBe('two-sessions');
 		expect(reason(done(1, 6))).toBe(null);
 		expect(reason(done(3, 6), done(1, 6))).toBe(null);
 	});
 
-	it('ignores light days, their failures and entries of the exercise sheet', () => {
+	it('ignores light sessions, their failures and entries of the exercise sheet', () => {
 		expect(reason(done(2, 6), light(1, 6, 'failure'))).toBe(null);
-		expect(reason(done(2, 6), result(1, [6]))).toBe(null);
+		expect(reason(done(1, 6), entry(0, [6]))).toBe(null);
 	});
 
 	it('does not take a missed trial for a failure', () => {

@@ -95,7 +95,7 @@ describe('texts', () => {
 		const text = (kind: NonNullable<ResultView['session']>['kind'], feedback: 'good' | null) =>
 			sessionText({ kind, target: 11, feedback }, 'seconds').replaceAll('\u00a0', ' ');
 		expect(text('finished', 'good')).toBe('Objectif 11 s · bien dosé');
-		expect(text('light', 'good')).toBe('Objectif 11 s · jour léger');
+		expect(text('light', 'good')).toBe('Objectif 11 s · session légère');
 		expect(text('trial', null)).toBe('Essai à 11 s');
 		expect(text('interrupted', null)).toBe('Objectif 11 s · session interrompue');
 	});

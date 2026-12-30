@@ -1,19 +1,21 @@
-// La session du jour : quelles étapes, avec quel dosage. Calculée à chaque lecture, elle tient
-// compte de ce qui est déjà fait aujourd'hui.
+// La session : quelles étapes, avec quel dosage. Calculée à chaque lecture, elle tient compte de ce
+// qui y est déjà fait. Rien ne la lie à un jour : on peut en faire plusieurs.
 import type { Catalog } from '../../catalog/catalog';
 import type { Measure, Step } from '../../catalog/schema';
 import { bestSets, stepStates, type Progress } from '../progress/progress';
 import {
 	doseStep,
+	isIn,
 	isOver,
-	lightDayReason,
 	isTooHard,
+	lightReason,
 	type Dosage,
-	type LightDayReason,
+	type LightReason,
+	type SessionAt,
 	type SessionResult
 } from './dosage';
 
-/** Exercices par jour, au plus. */
+/** Exercices par session, au plus. */
 const EXERCISES_MAX = 3;
 
 export interface PlannedExercise extends Dosage {
@@ -32,7 +34,7 @@ export interface PlannedExercise extends Dosage {
 	rest: number;
 }
 
-/** Étape ratée deux jours de suite, à 0 : elle reste proposée, en commençant par se situer. */
+/** Étape ratée deux sessions de suite, à 0 : elle reste proposée, en commençant par se situer. */
 export interface TooHardStep {
 	name: string;
 	/** Exercices des étapes juste avant. */
@@ -40,22 +42,24 @@ export interface TooHardStep {
 }
 
 export interface SessionPlan {
+	/** À noter sur les résultats : il les rattache à cette session. */
+	sessionId: string;
 	/** Jour civil à noter sur les résultats. */
 	today: string;
 	/** Sans objectif, ou objectif franchi : rien à proposer. */
 	goal: 'missing' | 'passed' | 'open';
 	light: {
-		/** Pourquoi proposer un jour léger, ou `null`. */
-		reason: LightDayReason | null;
-		/** Choix déjà fait aujourd'hui, ou `null` avant la première série enregistrée. */
+		/** Pourquoi proposer une session légère, ou `null`. */
+		reason: LightReason | null;
+		/** Choix déjà fait pour cette session, ou `null` avant la première série enregistrée. */
 		chosen: boolean | null;
 	};
 	/** Ce qui reste à faire, dans l'ordre. */
 	exercises: PlannedExercise[];
 	tooHard: TooHardStep[];
-	/** Séries notées aujourd'hui, par exercice. */
+	/** Séries notées dans la session, par exercice. */
 	done: { name: string; measure: Measure; sets: number[] }[];
-	/** Étapes du chemin dont le critère est atteint aujourd'hui. */
+	/** Étapes du chemin dont le critère est atteint dans la session. */
 	passed: { name: string; measure: Measure; criterion: number }[];
 }
 
@@ -70,7 +74,7 @@ export function planSession(
 		declared
 	}: Pick<Progress, 'goal' | 'path' | 'current' | 'states' | 'declared'>,
 	results: readonly SessionResult[],
-	today: string,
+	at: SessionAt & { sessionId: string },
 	newId: () => string
 ): SessionPlan {
 	const exerciseOf = (id: string) => {
@@ -79,54 +83,57 @@ export function planSession(
 		return exercise;
 	};
 	const nameOf = (step: Step) => exerciseOf(step.exercise).name;
-	const todays = results.filter(({ date }) => date === today);
-	const doneToday = Map.groupBy(todays, ({ exerciseId }) => exerciseId);
+	const own = results.filter((result) => isIn(result, at));
+	const doneInSession = Map.groupBy(own, ({ exerciseId }) => exerciseId);
 
-	// Une série qui franchit une étape termine l'exercice pour aujourd'hui, même si l'étape
+	// Une série qui franchit une étape termine l'exercice pour cette session, même si l'étape
 	// suivante porte sur lui.
-	const before = stepStates(steps, bestSets(results.filter(({ date }) => date < today)), declared);
-	const bestToday = bestSets(todays);
+	const earlier = results.filter((result) => !isIn(result, at));
+	const before = stepStates(steps, bestSets(earlier), declared);
+	const bestInSession = bestSets(own);
 	const passed = path.filter(
 		({ id, exercise, criterion }) =>
-			before.get(id)?.status !== 'passed' && (bestToday.get(exercise) ?? 0) >= criterion
+			before.get(id)?.status !== 'passed' && (bestInSession.get(exercise) ?? 0) >= criterion
 	);
 	const passedExercises = new Set(passed.map(({ exercise }) => exercise));
 
 	const tooHard: TooHardStep[] = [];
-	const candidates: { step: Step; results: SessionResult[]; lastDay: string }[] = [];
+	const candidates: { step: Step; results: SessionResult[]; rank: number }[] = [];
 	for (const step of current) {
 		if (passedExercises.has(step.exercise)) continue;
 		if (candidates.some(({ step: { exercise } }) => exercise === step.exercise)) continue;
-		const own = results.filter(({ exerciseId }) => exerciseId === step.exercise);
-		if (isTooHard(own, today)) {
+		const ofExercise = results.filter(({ exerciseId }) => exerciseId === step.exercise);
+		if (isTooHard(ofExercise, at.today)) {
 			const previous = step.requires.flatMap((id) => steps.get(id) ?? []).map(nameOf);
 			tooHard.push({ name: nameOf(step), previous });
 		}
-		if (isOver(step, own, today)) continue;
-		candidates.push({ step, results: own, lastDay: own.at(-1)?.date ?? '' });
+		if (isOver(step, ofExercise, at)) continue;
+		const last = results.findLastIndex(({ exerciseId }) => exerciseId === step.exercise);
+		const rank = doneInSession.has(step.exercise) ? -Infinity : last;
+		candidates.push({ step, results: ofExercise, rank });
 	}
-	// L'exercice commencé aujourd'hui d'abord, puis le moins récemment travaillé.
-	const started = ({ lastDay }: { lastDay: string }) => (lastDay === today ? 0 : 1);
-	candidates.sort((a, b) => started(a) - started(b) || a.lastDay.localeCompare(b.lastDay));
-	const finished = [...doneToday].filter(
-		([id, own]) =>
-			(passedExercises.has(id) || own.some(({ session }) => session)) &&
+	// L'exercice commencé dans la session d'abord, puis le moins récemment travaillé.
+	candidates.sort((a, b) => (a.rank === b.rank ? 0 : a.rank - b.rank));
+	const finished = [...doneInSession].filter(
+		([id, noted]) =>
+			(passedExercises.has(id) || noted.some(({ session }) => session)) &&
 			!candidates.some(({ step }) => step.exercise === id)
 	);
 
 	return {
-		today,
+		sessionId: at.sessionId,
+		today: at.today,
 		goal: !goal ? 'missing' : states.get(goal.id)?.status === 'passed' ? 'passed' : 'open',
 		light: {
-			reason: lightDayReason(results, today),
-			chosen: todays.findLast(({ session }) => session)?.session?.light ?? null
+			reason: lightReason(results, at),
+			chosen: own.findLast(({ session }) => session)?.session?.light ?? null
 		},
 		exercises: candidates
 			.slice(0, Math.max(0, EXERCISES_MAX - finished.length))
-			.map(({ step, results: own }) => {
+			.map(({ step, results: ofExercise }) => {
 				const { name, measure, oneSided = false, cues } = exerciseOf(step.exercise);
 				return {
-					...doseStep(step, own, today),
+					...doseStep(step, ofExercise, at),
 					ids: { opening: newId(), sets: newId() },
 					exerciseId: step.exercise,
 					name,
@@ -138,12 +145,12 @@ export function planSession(
 				};
 			}),
 		tooHard,
-		done: [...doneToday].flatMap(([id, own]) => {
+		done: [...doneInSession].flatMap(([id, noted]) => {
 			// Un exercice disparu de la banque n'a plus de nom à afficher.
 			const exercise = exercises.get(id);
 			if (!exercise) return [];
 			const { name, measure } = exercise;
-			return [{ name, measure, sets: own.flatMap(({ sets }) => sets) }];
+			return [{ name, measure, sets: noted.flatMap(({ sets }) => sets) }];
 		}),
 		passed: passed.map((step) => {
 			const { name, measure } = exerciseOf(step.exercise);

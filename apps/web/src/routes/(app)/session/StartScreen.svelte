@@ -8,29 +8,30 @@
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
 	import {
+		canStartNew,
 		exerciseSummary,
 		isStarted,
-		lightDay,
+		lightSession,
 		lightReasonText,
 		reasonText,
 		UNREACHABLE
 	} from './text.js';
 
-	// Ce qui attend aujourd'hui, et le choix d'un jour léger s'il est proposé.
+	// Ce qui attend, et le choix d'une session légère si elle est proposée.
 	let { runner }: { runner: SessionRunner } = $props();
 
 	const plan = $derived(runner.plan);
-	const { proposed, light } = $derived(lightDay(plan));
+	const { proposed, light } = $derived(lightSession(plan));
 	const { reason } = $derived(plan.light);
 </script>
 
-<PageHeader title="Session du jour" back={{ href: resolve('/(app)'), label: 'Accueil' }} />
+<PageHeader title="Session" back={{ href: resolve('/(app)'), label: 'Accueil' }} />
 
 <div class="flex flex-1 flex-col gap-6 pt-5">
 	{#if runner.message}<Notice icon="check">{runner.message}</Notice>{/if}
 	{#if runner.outdated}
-		<Notice tone="warn" title="Session du jour pas à jour">
-			{UNREACHABLE} Réessaie pour connaître la session d’aujourd’hui.
+		<Notice tone="warn" title="Session pas à jour">
+			{UNREACHABLE} Réessaie pour connaître ta prochaine session.
 		</Notice>
 	{/if}
 	{#if proposed && reason}<p>{lightReasonText[reason]}</p>{/if}
@@ -83,6 +84,17 @@
 			onclick={() => runner.start(light)}
 		>
 			{isStarted(plan) ? 'Continuer' : 'Commencer'}
+		</Button>
+	{/if}
+	{#if canStartNew(plan)}
+		<Button
+			variant="ghost"
+			size="lg"
+			block
+			disabled={runner.starting}
+			onclick={() => runner.startNew()}
+		>
+			Nouvelle session
 		</Button>
 	{/if}
 </ActionBar>

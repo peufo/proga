@@ -34,7 +34,7 @@ async function firstSet(page: Page) {
 	await expect(heading(page, 'Repos')).toBeVisible();
 }
 
-test('shows the day, the streak and the way to the goal', async ({ page }) => {
+test('shows the session, the streak and the way to the goal', async ({ page }) => {
 	await expect(page.getByText('Session légère proposée')).toBeVisible();
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
 	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
@@ -101,12 +101,12 @@ test('resumes a session left in the middle, then says it is done', async ({ page
 
 	// Un accueil ouvert avant la fin se relit au retour.
 	await other.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
-	await expect(heading(other, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(other, 'Session terminée')).toBeVisible();
 	await other.close();
 
 	// Fermée sur le retour : tout est déjà noté, rien à reprendre.
 	await open(page, '/');
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
 
 	// Même fermée sur un retour changé hors réseau : les séries, elles, sont au serveur.
@@ -116,7 +116,7 @@ test('resumes a session left in the middle, then says it is done', async ({ page
 	await page.goto('about:blank');
 	await page.context().setOffline(false);
 	await open(page, '/');
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 	await expect(page.getByText('12 s · 12 s · 12 s')).toBeVisible();
 	await expect(page.getByText('20 jours entraînés')).toBeVisible();
 	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
@@ -143,7 +143,7 @@ test('says it is done once the last save answers', async ({ page }) => {
 	await expect(heading(page, 'Session commencée')).toBeVisible();
 
 	answer();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 	await expect(page.getByText('20 jours entraînés')).toBeVisible();
 });
 
@@ -174,7 +174,7 @@ test('keeps the feedback chosen without going on', async ({ page }) => {
 	await button(page, 'Suivant').click();
 	await expect(button(page, 'Suivant')).toBeDisabled();
 	answer();
-	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(heading(page, 'Session terminée')).toBeVisible();
 });
 
 test('opens the session at the first touch after midnight', async ({ page }) => {
@@ -202,7 +202,7 @@ test('announces the sets of another day, then counts them once saved', async ({ 
 	await expect(page.getByText(/^Ta série du .* est notée\.$/)).toBeVisible();
 	await settle(page);
 	await link(page, 'Accueil').click();
-	await expect(heading(page, 'Session du jour')).toBeVisible();
+	await expect(heading(page, /^Session$/)).toBeVisible();
 	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
 });
 

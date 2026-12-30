@@ -13,6 +13,7 @@ import {
 const result = (sets: number[], session: ResultSession | null = null): Result => ({
 	id: 'r1',
 	exerciseId: 'hold',
+	sessionId: session && 'session',
 	date: '2026-07-05',
 	sets,
 	session,

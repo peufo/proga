@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import Button from '#lib/ui/Button.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import CheckScreen from './CheckScreen.svelte';
@@ -20,8 +22,8 @@
 
 	let { data }: PageProps = $props();
 
-	async function reload() {
-		const plan = readPlan();
+	async function reload(asked?: string) {
+		const plan = readPlan(asked);
 		await plan.refresh();
 		return plan;
 	}
@@ -30,6 +32,7 @@
 	// svelte-ignore state_referenced_locally
 	const runner = new SessionRunner({
 		plan: data.plan,
+		isNew: data.isNew,
 		store: new DraftStore(data.user.id, () => localStorage),
 		save: saveResult,
 		reload,
@@ -43,6 +46,10 @@
 	const ignoreLateTouch = ignoreLateTouches(() => runner.screen);
 
 	onMount(() => void runner.open());
+	// Recharger la page reprendra la session au lieu d'en demander encore une nouvelle.
+	afterNavigate(() => {
+		if (data.isNew) replaceState(resolve('session'), {});
+	});
 
 	$effect(() => {
 		if (!inSession) return;
@@ -124,7 +131,7 @@
 <Sheet
 	bind:open={confirming}
 	title="Arrêter ici ?"
-	description={stopText(draft?.sets.length ?? 0, runner.stopsForToday)}
+	description={stopText(draft?.sets.length ?? 0, runner.stopsExercise)}
 >
 	{#snippet actions()}
 		<Button size="lg" onclick={() => (confirming = false)}>Continuer</Button>

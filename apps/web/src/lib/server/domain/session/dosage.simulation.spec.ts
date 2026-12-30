@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import tree from '../../../../../../../tree.json';
 import type { Step } from '../../catalog/schema';
 import { addDays } from '../time';
-import { doseStep, lightDayReason, type SessionResult } from './dosage';
+import { doseStep, lightReason, type SessionResult } from './dosage';
 
 // La règle face à un athlète simulé, qui s'entraîne chaque jour. Chaque série lui coûte 8 % de ce
 // qu'il tient reposé. Cela prouve la logique de la règle, pas la physiologie.
@@ -42,15 +42,17 @@ function train(step: Step, athlete: Athlete, days: number) {
 	for (let day = 0; day < days; day++) {
 		if (rests(day)) continue;
 		const date = addDays(FIRST_DAY, day);
+		/** Une session par jour. */
+		const at = { sessionId: date, today: date };
 		const held = (rank: number, wanted = Infinity) =>
 			Math.min(wanted, Math.max(0, Math.floor(best(day) * (1 - 0.08 * rank))));
 		const note = (sets: number[], session: SessionResult['session']) => {
-			results.push({ exerciseId: step.exercise, date, sets, session });
+			results.push({ exerciseId: step.exercise, sessionId: date, date, sets, session });
 			return sets.some((value) => value >= step.criterion);
 		};
-		const light = acceptsLight && lightDayReason(results, date) !== null;
+		const light = acceptsLight && lightReason(results, at) !== null;
 
-		const { opening } = doseStep(step, results, date)[light ? 'light' : 'normal'];
+		const { opening } = doseStep(step, results, at)[light ? 'light' : 'normal'];
 		if (opening === 'situate' && note([held(0)], null)) return { passedOn: day, sessions };
 		if (opening === 'trial' && acceptsTrial) {
 			const target = step.criterion;
@@ -58,7 +60,7 @@ function train(step: Step, athlete: Athlete, days: number) {
 			if (note([held(0, target)], session)) return { passedOn: day, sessions };
 		}
 
-		const { objective, ...dosage } = doseStep(step, results, date);
+		const { objective, ...dosage } = doseStep(step, results, at);
 		if (!objective) throw new Error('No objective after the opening set');
 		const { target } = objective;
 		const { count } = light ? dosage.light : dosage.normal;

@@ -39,6 +39,7 @@ function planned(changes: Partial<PlannedExercise> = {}): PlannedExercise {
 
 function planOf(exercises: PlannedExercise[], today = TODAY): SessionPlan {
 	return {
+		sessionId: `session-${today}`,
 		today,
 		goal: 'open',
 		light: { reason: null, chosen: null },
@@ -184,6 +185,7 @@ describe('saving', () => {
 		expect(save).toHaveBeenCalledExactlyOnceWith({
 			id: exercise.ids.sets,
 			exerciseId: 'hold',
+			sessionId: `session-${TODAY}`,
 			date: TODAY,
 			sets: [12, 12, 12],
 			session: { target: 12, feedback: 'good', light: false }
@@ -273,7 +275,7 @@ describe('saving', () => {
 	/** Ce que l'accueil lirait du brouillon. */
 	function pendingIn(storage: DraftStorage) {
 		const draft = new DraftStore('jonas', () => storage).read();
-		return pendingDraft(draft, TODAY, Date.now())?.action ?? null;
+		return pendingDraft(draft, Date.now())?.action ?? null;
 	}
 
 	it('keeps waiting for a set corrected while sending', async () => {
@@ -335,18 +337,21 @@ describe('saving', () => {
 		expect(runner.ended).toBe(true);
 	});
 
-	it('starts nothing new after midnight, when the plan is that of the next day', async () => {
-		const exercise = planned();
-		const tomorrow = planOf([planned()], '2026-12-30');
-		const { runner } = await openPage(planOf([exercise]), memory(), tomorrow);
+	it('goes on with the same session after midnight, on the new date', async () => {
+		const next = planned({ exerciseId: 'other' });
+		const after = { ...planOf([next], '2026-12-30'), sessionId: `session-${TODAY}` };
+		const { runner } = await openPage(planOf([planned()]), memory(), after);
 		runner.start(false);
 		await holdAll(runner);
 		await runner.next();
-		expect(runner).toMatchObject({ draft: null, ended: false, plan: tomorrow });
-		expect(runner.message).toBe('Tes 3 séries du 29 décembre 2026 (Tenue) sont notées.');
+		expect(runner.draft).toMatchObject({
+			exercise: next,
+			date: '2026-12-30',
+			sessionId: `session-${TODAY}`
+		});
 	});
 
-	it('goes on to the next exercise, with the light day already chosen', async () => {
+	it('goes on to the next exercise, with the light session already chosen', async () => {
 		const next = planned({ exerciseId: 'other' });
 		const { runner, save } = await openPage(planOf([planned()]), memory(), planOf([next]));
 		runner.start(true);
@@ -404,7 +409,7 @@ describe('opening set', () => {
 		expect(runner.message).toBe('Étape franchie : Tenue, 20\u00a0s.');
 	});
 
-	it('leaves the trial out when refused, and on a light day', async () => {
+	it('leaves the trial out when refused, and in a light session', async () => {
 		const { runner } = await openPage(planOf([planned({ normal: trial })]));
 		runner.start(false);
 		runner.refuseTrial();
@@ -427,12 +432,12 @@ describe('stopping', () => {
 		expect(runner).toMatchObject({ draft: null, ended: true });
 	});
 
-	it('takes the exercise out of the day from the first set', async () => {
+	it('takes the exercise out of the session from the first set', async () => {
 		const { runner } = await openPage(planOf([planned()]));
 		runner.start(false);
-		expect(runner.stopsForToday).toBe(false);
+		expect(runner.stopsExercise).toBe(false);
 		hold(runner, 12);
-		expect(runner.stopsForToday).toBe(true);
+		expect(runner.stopsExercise).toBe(true);
 	});
 
 	it.each([
@@ -444,19 +449,9 @@ describe('stopping', () => {
 		runner.go();
 		pass(runner, SETUP_MS + 19_000);
 		runner.release();
-		expect(runner.stopsForToday).toBe(false);
+		expect(runner.stopsExercise).toBe(false);
 		runner.setValue(0, 20);
-		expect(runner.stopsForToday).toBe(true);
-	});
-
-	it('leaves the exercise to do on the new day, past midnight', async () => {
-		vi.setSystemTime(new Date('2026-12-29T22:58:00Z'));
-		const { runner } = await openPage(planOf([planned()]));
-		runner.start(false);
-		hold(runner, 12);
-		expect(runner.stopsForToday).toBe(true);
-		pass(runner, 2 * 60_000);
-		expect(runner.stopsForToday).toBe(false);
+		expect(runner.stopsExercise).toBe(true);
 	});
 
 	it('starts no set while saving', async () => {
@@ -691,6 +686,59 @@ describe('a tab that is behind', () => {
 	});
 });
 
+describe('a new session', () => {
+	const other = (exercises: PlannedExercise[]) => ({ ...planOf(exercises), sessionId: 'other' });
+
+	it('follows the one just finished', async () => {
+		const { runner, reload, save } = await openPage(planOf([planned()]));
+		runner.start(false);
+		await holdAll(runner);
+		await runner.next();
+		expect(runner.screen).toBe('end');
+
+		reload.mockResolvedValue(other([planned()]));
+		await runner.startNew();
+		expect(reload).toHaveBeenLastCalledWith('new');
+		expect(runner).toMatchObject({ screen: 'start', ended: false, starting: false });
+
+		// Rien n'y est encore noté : la relire demande son identifiant.
+		await runner.wake();
+		expect(reload).toHaveBeenLastCalledWith('other');
+		runner.start(false);
+		await holdAll(runner);
+		expect(save.mock.lastCall?.[0].sessionId).toBe('other');
+		await runner.next();
+		await runner.wake();
+		expect(reload).toHaveBeenLastCalledWith(undefined);
+	});
+
+	it('keeps the one finished without network, and says so', async () => {
+		const { runner, reload } = await openPage(planOf([]));
+		reload.mockRejectedValue(new TypeError('Failed to fetch'));
+		await runner.startNew();
+		expect(runner).toMatchObject({ screen: 'end', outdated: true, starting: false });
+	});
+
+	it('follows sets left for more than an hour, even on the same day', async () => {
+		const { runner, storage } = await openPage(planOf([planned()]));
+		runner.start(false);
+		hold(runner, 12);
+		vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+
+		// L'envoi rend l'ancienne session.
+		const plan = planOf([planned()]);
+		const store = new DraftStore('jonas', () => storage);
+		const save = vi.fn(async (): Promise<SaveOutcome> => ({ status: 'saved', plan }));
+		const reload = vi.fn(async () => other([planned()]));
+		const reopened = new SessionRunner({ plan, store, save, reload });
+		await reopened.open();
+		expect(save).toHaveBeenCalledOnce();
+		expect(reload).toHaveBeenCalledExactlyOnceWith('new');
+		expect(reopened).toMatchObject({ draft: null, closing: false, screen: 'start' });
+		expect(reopened.plan.sessionId).toBe('other');
+	});
+});
+
 describe('two requests at once', () => {
 	it('send once, and only finish the last one asked', async () => {
 		const other = planned({ exerciseId: 'other' });
@@ -858,14 +906,14 @@ describe('coming back to the page', () => {
 			expect(runner).toMatchObject({ draft: { date: tomorrow }, outdated: false });
 		});
 
-		it('asks again when the light day is not proposed in the same way', async () => {
+		it('asks again when the light session is not proposed in the same way', async () => {
 			const { runner } = await leftOpen({
 				...planOf([planned()]),
 				light: { reason: 'failure', chosen: null }
 			});
 			await runner.start(true);
 			expect(runner).toMatchObject({ draft: null, outdated: false });
-			expect(runner.message).toBe('La session du jour a changé. Choisis à nouveau.');
+			expect(runner.message).toBe('La session a changé. Choisis à nouveau.');
 		});
 
 		it('does not chain the next exercise on yesterday', async () => {

@@ -21,7 +21,7 @@
 	const waiting = $derived(runner.advancing || (runner.saving && !draft.sent));
 	const outcome = $derived.by(() => {
 		if (passed) return passedText(exercise);
-		if (light) return 'Jour léger : ton objectif ne bouge pas.';
+		if (light) return 'Session légère : ton objectif ne bouge pas.';
 		return next ? nextText(next, exercise.measure) : '';
 	});
 </script>

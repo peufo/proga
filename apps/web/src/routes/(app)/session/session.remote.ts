@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { command, getRequestEvent, query } from '$app/server';
 import { ConflictError, NotFoundError, type SessionPlan } from '#lib/server/domain/index.js';
 import { results, sessions } from '#lib/server/web/services.js';
-import { sessionResultSchema } from '#lib/server/web/schemas/results.js';
+import { askedSessionSchema, sessionResultSchema } from '#lib/server/web/schemas/results.js';
 
 export type SaveOutcome =
 	| { status: 'saved'; plan: SessionPlan }
@@ -29,14 +29,14 @@ export const saveResult = command(
 			}
 			throw error;
 		}
-		return { status: 'saved', plan: await sessions.plan(user.id) };
+		return { status: 'saved', plan: await sessions.plan(user.id, new Date(), input.sessionId) };
 	}
 );
 
-/** La session du jour, relue au retour sur la page. */
-export const readPlan = query((): Promise<SessionPlan> => {
+/** La session en cours ou la prochaine, relue au retour sur la page ; ou celle demandée. */
+export const readPlan = query(askedSessionSchema, (asked): Promise<SessionPlan> => {
 	// Pas de `ownerOf` : une `query` n'a pas le droit de lire l'adresse de la page.
 	const { user } = getRequestEvent().locals;
 	if (!user) redirect(303, '/login?redirectTo=/session');
-	return sessions.plan(user.id);
+	return sessions.plan(user.id, new Date(), asked);
 });

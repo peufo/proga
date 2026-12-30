@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { idSchema } from '#lib/server/catalog/schema.js';
 import {
 	calendarDate,
+	NEW_SESSION,
 	RESULT_DATE_MIN,
 	SET_VALUE_MAX,
 	SET_VALUE_MIN,
@@ -31,7 +32,7 @@ const sets = z
 /** Date et séries, à la création comme à la correction. */
 export const resultSchema = z.object({ date, sets });
 
-/** Objectif du jour, par série. */
+/** Objectif, par série. */
 export const targetSchema = z
 	.int('Indique un objectif entier.')
 	.min(TARGET_MIN, `L'objectif est d'au moins ${TARGET_MIN}.`)
@@ -43,6 +44,8 @@ const feedback = z.enum(['easy', 'good', 'failure']);
 export const sessionResultSchema = resultSchema.extend({
 	id: z.uuid(),
 	exerciseId: idSchema,
+	/** Donné avec le plan, comme l'`id`. */
+	sessionId: z.uuid(),
 	/** `null` pour la série qui sert à se situer. */
 	session: z
 		.object({
@@ -53,6 +56,9 @@ export const sessionResultSchema = resultSchema.extend({
 		})
 		.nullable()
 });
+
+/** Session à relire : une nouvelle, ou celle qui n'a pas encore de résultat. */
+export const askedSessionSchema = z.union([z.literal(NEW_SESSION), z.uuid()]).optional();
 
 /**
  * Saisie ou correction sur la fiche d'un exercice. L'`id` est choisi à l'ouverture de la feuille :

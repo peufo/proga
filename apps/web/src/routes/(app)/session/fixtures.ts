@@ -17,6 +17,7 @@ export const exercise: PlannedExercise = {
 };
 
 export const plan: SessionPlan = {
+	sessionId: 'session-1',
 	today: '2026-12-29',
 	goal: 'open',
 	light: { reason: null, chosen: null },

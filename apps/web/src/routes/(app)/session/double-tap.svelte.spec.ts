@@ -84,13 +84,13 @@ const state = () => ({
 async function openPage(planned: SessionPlan, answers: typeof server.answers) {
 	server.answers = answers;
 	const user = { id: 'jonas', name: 'Jonas', email: 'jonas@proga.local' };
-	await render(Page, { data: { plan: planned, user }, params: {}, form: null });
+	await render(Page, { data: { plan: planned, isNew: false, user }, params: {}, form: null });
 	await pass(0);
 }
 
 interface Case {
 	first: PlannedExercise;
-	/** Jour léger proposé. */
+	/** Session légère proposée. */
 	proposed?: boolean;
 	/** Plan rendu par chaque envoi. */
 	then?: PlannedExercise[];

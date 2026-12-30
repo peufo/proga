@@ -142,7 +142,7 @@ test('draws the best set of each day, and follows a correction', async ({ page }
 	const performance = page.getByRole('region', { name: 'Performances' });
 	const chart = performance.getByRole('slider', { name: 'Jour affiché' });
 	await expect(performance.getByText(/^11\/20\ss$/)).toBeVisible();
-	await expect(performance.getByText('jour léger', { exact: true })).toBeVisible();
+	await expect(performance.getByText('session légère', { exact: true })).toBeVisible();
 	await expect(performance.getByText(/^Objectif 11\ss · bien dosé$/)).toBeVisible();
 
 	await chart.press('Home');
@@ -195,8 +195,8 @@ test('guides the first entry of an exercise of the tree', async ({ page }) => {
 	await expect(sheet(page).getByText('Commence par ta meilleure série')).toHaveCount(0);
 });
 
-test('says that sets noted here leave the session of the day to do', async ({ page }) => {
-	const note = sheet(page).getByText('Noté hors session : la session du jour reste à faire.');
+test('says that sets noted here leave the session to do', async ({ page }) => {
+	const note = sheet(page).getByText('Noté hors session : la session reste à faire.');
 	await openExercise(page, 'tuck-l-sit');
 	await button(page, 'Noter mes séries').click();
 	await expect(note).toBeVisible();
