@@ -66,4 +66,4 @@ export const exerciseResultSchema = resultSchema.extend({
 });
 
 /** Résultat à supprimer ; `id` vient de l'instance du formulaire (`.for(id)`). */
-export const removedResultSchema = z.object({ id: z.uuid() });
+export const removedResultSchema = z.object({ id: z.uuid(), exerciseId: idSchema });

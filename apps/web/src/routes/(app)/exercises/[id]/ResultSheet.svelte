@@ -1,8 +1,12 @@
 <script lang="ts" module>
+	import type { ExerciseHistory } from './history.server.js';
+
 	/** Ce que la page lit d'un envoi en cours. */
 	export interface SentForm {
 		submit: () => { updates: () => Promise<boolean> };
 		fields: { allIssues: () => { message: string }[] | undefined };
+		/** Résultats à jour, une fois l'envoi réussi. */
+		readonly result?: ExerciseHistory;
 	}
 </script>
 
@@ -92,6 +96,7 @@
 	{#if entry.removing}
 		{@render failure()}
 		<form {...remove.enhance(onsend)} class="flex flex-col gap-3">
+			<input {...remove.fields.exerciseId.as('hidden', exercise.id)} />
 			<FormIssues issues={remove.fields.issues()} />
 			<!-- « Garder » prend la place du « Supprimer » qui mène ici : un double toucher n'efface rien. -->
 			<Button variant="ghost" size="lg" block disabled={busy} onclick={() => ask(false)}>

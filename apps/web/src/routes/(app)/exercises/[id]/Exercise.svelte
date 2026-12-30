@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { refreshAll } from '$app/navigation';
+	import { invalidate, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ExerciseAnimation from '#lib/components/animation/ExerciseAnimation.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import FormSuccess from '#lib/components/form/FormSuccess.svelte';
@@ -23,10 +24,14 @@
 	const exercise = $derived(data.exercise);
 	const measure = $derived(exercise.measure);
 
+	/** Un envoi réussi rend les résultats à jour, sans attendre une relecture. */
+	let current = $derived(data.history);
+	const results = $derived(current.results);
+
 	/** Résultats affichés avant « Tout afficher ». */
 	const RECENT = 5;
 	let showAll = $state(false);
-	const shown = $derived(showAll ? data.results : data.results.slice(0, RECENT));
+	const shown = $derived(showAll ? results : results.slice(0, RECENT));
 
 	// Saisies ni enregistrées ni abandonnées : une feuille fermée d'un toucher à côté ne perd rien, et
 	// un envoi échoué se reprend après en avoir corrigé un autre.
@@ -72,11 +77,13 @@
 	async function reread() {
 		stale = true;
 		try {
-			const { ok, redirected } = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+			const { ok, redirected } = await fetch(page.url.href, { method: 'HEAD', cache: 'no-store' });
 			// Redirigé : la connexion a expiré, et y aller perdrait les saisies en attente.
 			if (!ok || redirected) return;
-			stale = false;
+			const before = data;
 			await refreshAll();
+			// Sinon, une navigation l'a interrompue.
+			if (data !== before) stale = false;
 		} catch {
 			// Toujours sans réseau : la fiche se relira à son retour.
 		}
@@ -92,22 +99,24 @@
 		new DraftStore(data.user.id, () => localStorage).drop(id);
 	}
 
-	async function send(entry: Entry, { submit, fields }: SentForm) {
+	async function send(entry: Entry, form: SentForm) {
 		const { removing } = entry;
 		sending = true;
 		entry.sent = true;
 		entry.failure = null;
 		try {
 			// Sans la relecture automatique, qui remplacerait la fiche par une erreur si elle échouait.
-			if (await submit().updates()) {
+			if (await form.submit().updates()) {
 				const verb = entry.result ? 'Corrigé' : 'C’est noté';
 				success = removing ? 'Résultat supprimé.' : `${verb} : ${entryText(entry, measure)}`;
+				current = form.result ?? current;
 				dropDraft(entry);
 				forget(entry);
-				void reread();
+				// Rien à relire, mais les pages préchargées et une relecture en cours datent d'avant.
+				void invalidate(() => false);
 			} else if (!open || opened !== entry) {
 				// Ouverte, la feuille montre déjà les erreurs de ses champs.
-				const message = fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';
+				const message = form.fields.allIssues()?.at(0)?.message ?? 'Reprends ta saisie.';
 				entry.failure = { title: 'Pas enregistré', message };
 			}
 		} catch {
@@ -197,9 +206,9 @@
 					</li>
 				{/each}
 			</ul>
-			{#if data.results.length > shown.length}
+			{#if results.length > shown.length}
 				<Button variant="ghost" onclick={() => (showAll = true)}>
-					Tout afficher ({data.results.length})
+					Tout afficher ({results.length})
 				</Button>
 			{/if}
 		{:else}
@@ -234,7 +243,7 @@
 			{exercise}
 			{today}
 			limits={data.limits}
-			setsFirstObjective={data.setsFirstObjective}
+			setsFirstObjective={current.setsFirstObjective}
 			busy={sending}
 			onsend={(form) => send(entry, form)}
 			oncancel={() => abandon(entry)}

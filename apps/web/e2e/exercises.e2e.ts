@@ -109,7 +109,7 @@ test('notes sets on another day, corrects them, then deletes them', async ({ pag
 		page.getByText(/^C’est noté : 5 juillet 2026 : 8\srép\. · 8\srép\. · 7\srép\.$/)
 	).toBeVisible();
 	await expect(rows(page)).toHaveCount(8);
-	// La relecture de la fiche n'arrête pas l'animation.
+	// Les résultats à jour n'arrêtent pas l'animation.
 	await expect(button(page, 'Pause')).toBeVisible();
 	const noted = rows(page).filter({ hasText: '5 juillet 2026' });
 
@@ -221,7 +221,7 @@ test('notes nothing twice when an answer is lost', async ({ page }) => {
 	await tapOutside(page);
 	await page.unroute('**/remote/**');
 
-	// Corriger une autre ligne relit la fiche : le résultat perdu y est déjà.
+	// Corriger une autre ligne rend les résultats à jour : celui qui s'est perdu y est déjà.
 	await rows(page).first().click();
 	await field(page, 'Série 1').fill('19');
 	await save(page).click();
@@ -332,14 +332,66 @@ test('keeps the entry of an expired session, and says so', async ({ page, contex
 	await expect(page).toHaveURL(/\/exercises\/push-up$/);
 });
 
-test('confirms a save even if the results cannot be read again', async ({ page }) => {
-	await openExercise(page, 'push-up');
-	await page.route('**/exercises/push-up', (route) => route.abort());
-	await button(page, 'Noter mes séries').click();
-	await field(page, 'Série 1').fill('8');
+/** Corrige la première série de la première ligne. */
+async function correctFirst(page: Page, value: string) {
+	await rows(page).first().click();
+	await field(page, 'Série 1').fill(value);
 	await save(page).click();
-	await expect(page.getByText(/^C’est noté/)).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
+}
+
+test('shows each change at once, without reading the page again', async ({ page }) => {
+	await openExercise(page, 'push-up');
+	// Réseau lent : une relecture n'aboutirait pas.
+	await page.route('**/exercises/push-up**', () => {});
+
+	await correctFirst(page, '21');
+	await expect(rows(page).first()).toContainText(/21\srép\./);
+
+	// La seconde correction part de la première.
+	await rows(page).first().click();
+	await expect(field(page, 'Série 1')).toHaveValue('21');
+	await sheet(page).getByRole('button', { name: 'Ajouter une série' }).click();
+	await save(page).click();
+	await expect(rows(page).first()).toContainText(/21\srép\. · .* · /);
+
+	// Corrigée à une date plus ancienne, la ligne change de place.
+	const second = await rows(page).nth(1).innerText();
+	await rows(page).first().click();
+	await field(page, 'Date').fill('2020-01-01');
+	await save(page).click();
+	await expect(rows(page).first()).toHaveText(second, { useInnerText: true });
+	await button(page, 'Tout afficher (7)').click();
+	await expect(rows(page).last()).toContainText('janvier 2020');
+	await expect(rows(page).last()).toContainText(/21\srép\./);
+
+	await rows(page).last().click();
+	await sheet(page).getByRole('button', { name: 'Supprimer' }).click();
+	await sheet(page).getByRole('button', { name: 'Supprimer' }).click();
+	await expect(page.getByText('Résultat supprimé.')).toBeVisible();
+	await expect(rows(page)).toHaveCount(6);
+
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').fill('24');
+	await save(page).click();
+	await expect(rows(page)).toHaveCount(7);
+	await expect(rows(page).first()).toContainText(/24\srép\./);
+});
+
+test('does not open a page read before the save', async ({ page }) => {
+	await openExercise(page, 'push-up');
+	let readings = 0;
+	page.on('request', (request) => {
+		if (/\/tree\/__data\.json/.test(request.url())) readings += 1;
+	});
+	const tree = page.getByRole('navigation').getByRole('link', { name: 'Arbre' });
+	await tree.hover();
+	await expect.poll(() => readings).toBe(1);
+
+	await correctFirst(page, '21');
+	await expect(page.getByText(/^Corrigé/)).toBeVisible();
+	await tree.click();
+	await expect(page).toHaveURL(/\/tree$/);
+	expect(readings).toBe(2);
 });
 
 test('moves an empty entry to the new day, and leaves a filled one', async ({ page }) => {

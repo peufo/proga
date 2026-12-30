@@ -116,6 +116,6 @@ describe('exerciseResultSchema', () => {
 		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
 		expect(refused({ session: { feedback: 'easy' } })).toHaveLength(1);
 		expect(refused({ session: { target: 8 } })).toHaveLength(1);
-		expect(removedResultSchema.safeParse({ id: '1' }).success).toBe(false);
+		expect(removedResultSchema.safeParse({ id: '1', exerciseId: 'push-up' }).success).toBe(false);
 	});
 });
