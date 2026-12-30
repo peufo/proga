@@ -1,5 +1,10 @@
 // Textes de la session. Les nombres y sont courts : ils se lisent de loin, téléphone au sol.
-import type { LightDayReason, Objective, PlannedExercise } from '#lib/server/domain/index.js';
+import type {
+	LightDayReason,
+	Objective,
+	PlannedExercise,
+	SessionPlan
+} from '#lib/server/domain/index.js';
 import { formatDay } from '#lib/format/dates.js';
 import { formatValue } from '#lib/format/measures.js';
 import type { Draft } from './draft.js';
@@ -25,6 +30,52 @@ export function restText(seconds: number): string {
 	if (seconds < 60) return `${seconds} s`;
 	const rest = seconds % 60;
 	return `${Math.floor(seconds / 60)} min${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
+}
+
+/** Jour léger : proposé et pas encore choisi, et ce que la session prévoit en attendant. */
+export function lightDay({ light: { chosen, reason } }: SessionPlan) {
+	const proposed = chosen === null && reason !== null;
+	return { proposed, light: chosen ?? proposed };
+}
+
+/** Vrai si une session a déjà noté un résultat aujourd'hui ; une saisie sur une fiche n'en est pas. */
+export function isStarted({ light }: SessionPlan): boolean {
+	return light.chosen !== null;
+}
+
+/** « 3 × 12 s · repos 1 min », ou la série pour se situer. */
+export function exerciseSummary(exercise: PlannedExercise, light: boolean): string {
+	const { objective, measure, rest } = exercise;
+	const { count } = exercise[light ? 'light' : 'normal'];
+	if (!objective) return `Une série pour te situer, puis ${count} à l’objectif`;
+	const text = dose(count, objective.target, measure);
+	return count > 1 ? `${text} · repos ${restText(rest)}` : text;
+}
+
+/** Pourquoi la session ne propose rien. */
+export function overText({ goal, done }: SessionPlan): { title: string; advice?: string } {
+	if (goal === 'missing') {
+		return {
+			title: 'Choisis d’abord une étape à viser',
+			advice: 'La session propose les étapes qui y mènent.'
+		};
+	}
+	if (goal === 'passed') {
+		return {
+			title: 'Objectif atteint',
+			advice: 'Choisis une nouvelle étape à viser pour continuer.'
+		};
+	}
+	return { title: done.length > 0 ? 'C’est fait pour aujourd’hui' : 'Rien à faire aujourd’hui' };
+}
+
+/** « Franchi aujourd'hui : L-sit groupé, 20 s. », ou `null`. */
+export function passedTodayText({ passed }: SessionPlan): string | null {
+	if (passed.length === 0) return null;
+	const steps = passed.map(
+		({ name, criterion, measure }) => `${name}, ${formatValue(criterion, measure)}`
+	);
+	return `Franchi aujourd’hui : ${steps.join('\u00a0· ')}.`;
 }
 
 /** Minuteur : « 1:05 ». */
@@ -82,10 +133,24 @@ export function passedText({
 	return `Étape franchie : ${name}, ${formatValue(criterion, measure)}.`;
 }
 
+/** « Tes 2 séries du 28 décembre 2026 (L-sit groupé) » */
+function draftSetsText({ exercise, sets, date }: Draft): string {
+	const count = sets.length > 1 ? `Tes ${sets.length} séries` : 'Ta série';
+	return `${count} du ${formatDay(date)} (${exercise.name})`;
+}
+
 /** Séries d'un autre jour, enregistrées à l'ouverture. */
-export function closedDraftText({ exercise, sets, date }: Draft): string {
-	const noted = sets.length > 1 ? `Tes ${sets.length} séries` : 'Ta série';
-	return `${noted} du ${formatDay(date)} (${exercise.name}) ${sets.length > 1 ? 'sont notées' : 'est notée'}.`;
+export function closedDraftText(draft: Draft): string {
+	return `${draftSetsText(draft)} ${draft.sets.length > 1 ? 'sont notées' : 'est notée'}.`;
+}
+
+/** Les mêmes, avant l'ouverture de la session. */
+export function unsentDraftText(draft: Draft): string {
+	const rest =
+		draft.sets.length > 1
+			? 'sont encore sur ce téléphone. Elles seront notées à cette date.'
+			: 'est encore sur ce téléphone. Elle sera notée à cette date.';
+	return `${draftSetsText(draft)} ${rest}`;
 }
 
 /** Ce que l'arrêt enregistre. */

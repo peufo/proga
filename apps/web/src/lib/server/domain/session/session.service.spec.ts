@@ -70,3 +70,12 @@ it('ignores the goal and the results of another account', async () => {
 	await progress.chooseGoal(other, 'hang');
 	expect((await sessions.plan(other, now)).exercises[0]?.normal.opening).toBe('situate');
 });
+
+it('gives the progress the session was planned from', async () => {
+	await results.create(owner, { exerciseId: 'hang', date: today, sets: [10] });
+
+	expect(await sessions.today(owner, now)).toMatchObject({
+		progress: { goal: { id: 'hang' }, current: [], streak: 1 },
+		plan: { today, goal: 'passed', exercises: [], passed: [{ criterion: 10 }] }
+	});
+});

@@ -165,7 +165,7 @@ Point de départ provisoire, repris de Poj : le même système calme, au niveau 
 
 Le clair et le sombre ont le même soin. Chaque couleur est une paire `light-dark()` conçue côte à côte. Le thème suit le système, et `data-theme="light|dark"` force un thème sur un sous-arbre.
 
-À éviter : le tableau de bord gamifié (trophées, confettis, badges, séries) et la table grise de back-office.
+À éviter : le tableau de bord gamifié (trophées, confettis, badges) et la table grise de back-office.
 
 ## Colors
 
@@ -204,6 +204,9 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.
+- **SessionCard :** en tête de l'accueil, un panneau avec ce qu'il y a à faire aujourd'hui et le seul bouton plein de l'écran.
+- **StreakDays :** la suite de jours en toutes lettres, puis les sept derniers jours en pastilles. Un jour entraîné est plein (`level-3`), un jour sans rien est un simple filet, aujourd'hui a un bord teal tant que rien n'est noté. Ni flamme, ni record, ni alerte.
+- **ProgressCurve :** la part du chemin parcourue, semaine après semaine, en encre neutre (`level-3`). L'échelle va toujours de 0 à 100 %, l'objectif est la ligne du haut. Les textes sont hors du dessin, et rien ne prolonge la courbe vers une date.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause, et arrêté hors de l'écran. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.
 

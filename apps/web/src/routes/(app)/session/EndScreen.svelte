@@ -1,37 +1,25 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatSets, formatValue } from '#lib/format/measures.js';
+	import { formatSets } from '#lib/format/measures.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Screen from './Screen.svelte';
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
+	import { overText, passedTodayText } from './text.js';
 
 	// Fin de la session, ou rien à proposer aujourd'hui.
 	let { runner }: { runner: SessionRunner } = $props();
 
-	const { goal, exercises, done, tooHard, passed } = $derived(runner.plan);
-	const title = $derived.by(() => {
-		if (goal === 'missing') return 'Choisis d’abord une étape à viser';
-		if (goal === 'passed') return 'Objectif atteint';
-		if (exercises.length > 0) return 'Session arrêtée';
-		return done.length > 0 ? 'C’est fait pour aujourd’hui' : 'Rien à faire aujourd’hui';
-	});
-	const announced = $derived(
-		runner.message ??
-			(passed.length > 0
-				? `Franchi aujourd’hui : ${passed.map(({ name, criterion, measure }) => `${name}, ${formatValue(criterion, measure)}`).join(' · ')}.`
-				: null)
-	);
+	const { goal, exercises, done, tooHard } = $derived(runner.plan);
+	const over = $derived(overText(runner.plan));
+	const title = $derived(goal === 'open' && exercises.length > 0 ? 'Session arrêtée' : over.title);
+	const announced = $derived(runner.message ?? passedTodayText(runner.plan));
 </script>
 
 <div class="flex flex-1 flex-col pt-9">
 	<Screen {title}>
-		{#if goal === 'missing'}
-			<p class="text-ink-2">La session propose les étapes qui y mènent.</p>
-		{:else if goal === 'passed'}
-			<p class="text-ink-2">Choisis une nouvelle étape à viser pour continuer.</p>
-		{/if}
+		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
 		{#if announced}<Notice icon="check">{announced}</Notice>{/if}
 		{#if done.length > 0}
 			<dl class="flex flex-col gap-3">

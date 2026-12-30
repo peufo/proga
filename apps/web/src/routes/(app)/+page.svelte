@@ -1,25 +1,105 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import GoalProgress from '#lib/components/home/GoalProgress.svelte';
+	import StreakDays from '#lib/components/home/StreakDays.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { formatToday } from '#lib/format/dates.js';
+	import type { HomeView } from '#lib/server/web/home.js';
 	import IconLink from '#lib/ui/IconLink.svelte';
 	import type { PageProps } from './$types';
+	import { refreshedHome } from './home.remote.js';
+	import {
+		draftChanges,
+		DraftStore,
+		isPast,
+		pendingDraft,
+		type PendingDraft
+	} from './session/draft.js';
+	import { inTime } from './session/in-time.js';
+	import SessionCard from './SessionCard.svelte';
 
 	let { data }: PageProps = $props();
+
+	/** Relu au retour sur la page. */
+	let home = $derived<HomeView>(data.home);
+
+	/** Le brouillon de la session, lu seulement : la page Session l'écrit et l'envoie. */
+	let pending = $state.raw<PendingDraft | null>(null);
+	let outdated = $state(false);
+	let reading = $state(false);
+	/** Relecture demandée pendant une autre. */
+	let again = false;
+
+	const isOver = () => isPast(home.plan.today, Date.now());
+
+	function readDraft() {
+		const draft = new DraftStore(data.user.id, () => localStorage).read();
+		pending = pendingDraft(draft, home.plan.today, Date.now());
+	}
+
+	async function read(): Promise<HomeView> {
+		const query = refreshedHome();
+		await query.refresh();
+		return query;
+	}
+
+	/**
+	 * Relit l'accueil : une session a pu finir ailleurs, ou le jour changer. Un échec garde ce qui
+	 * est affiché, là où `refreshAll` remplacerait la page.
+	 */
+	async function wake() {
+		readDraft();
+		again = reading;
+		if (reading) return;
+		reading = true;
+		try {
+			home = await inTime(read());
+			outdated = false;
+			readDraft();
+		} catch {
+			outdated = isOver();
+		} finally {
+			reading = false;
+		}
+		if (again) void wake();
+	}
+
+	// À l'ouverture aussi : la page a pu être préchargée avant la fin de la session.
+	onMount(() => {
+		void wake();
+		draftChanges.addEventListener('change', wake);
+		return () => draftChanges.removeEventListener('change', wake);
+	});
 </script>
 
 <svelte:head><title>Aujourd’hui · Proga</title></svelte:head>
+<!-- Minuit a pu passer sans que l’écran s’éteigne. -->
+<svelte:window
+	ononline={wake}
+	onpointerdown={() => {
+		if (!outdated && isOver()) void wake();
+	}}
+/>
+<svelte:document
+	onvisibilitychange={() => {
+		if (document.visibilityState === 'visible') void wake();
+	}}
+/>
 
-<div class="flex flex-col gap-8 px-4 pb-10">
-	<PageHeader title="Aujourd’hui">
-		{#snippet actions()}
-			<IconLink href={resolve('settings')} icon="settings" label="Réglages et compte" />
-		{/snippet}
-		<p class="text-sm text-ink-2">{formatToday(data.now)}</p>
-	</PageHeader>
-
-	<div class="flex flex-col gap-1.5">
-		<p class="text-lg font-semibold">Pas encore de séance</p>
-		<p class="text-ink-2">Tes séances arriveront ici.</p>
+<div class="flex flex-col gap-6 px-4 pb-10">
+	<div class="flex flex-col gap-4">
+		<PageHeader title="Aujourd’hui">
+			{#snippet actions()}
+				<IconLink href={resolve('settings')} icon="settings" label="Réglages et compte" />
+			{/snippet}
+			<p class="text-sm text-ink-2">{formatToday(outdated ? new Date() : home.now)}</p>
+		</PageHeader>
+		<SessionCard plan={home.plan} {pending} {outdated} {reading} onretry={wake} />
 	</div>
+
+	{#if home.goal || home.streak.last !== 'never'}
+		<StreakDays streak={home.streak} unsent={(pending?.draft.sets.length ?? 0) > 0} {outdated} />
+	{/if}
+	{#if home.goal}<GoalProgress goal={home.goal} {outdated} />{/if}
 </div>

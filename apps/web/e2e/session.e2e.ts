@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, reseed, signIn } from './helpers';
+import { button, holdFor, open, reseed, signIn } from './helpers';
 
 // Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux jours normaux.
 
@@ -8,11 +8,7 @@ test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 test.beforeEach(reseed);
 test.afterAll(reseed);
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
-
-/** Mise en place, tenue, puis le temps où l'écran suivant ignore les touchers. */
-const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + seconds) * 1000);
 
 test('reads the session again before starting on a page left open overnight', async ({
 	page,

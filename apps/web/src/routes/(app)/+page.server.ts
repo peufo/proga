@@ -1,4 +1,5 @@
+import { ownerOf } from '#lib/server/web/guards.js';
+import { readHome } from '#lib/server/web/services.js';
 import type { PageServerLoad } from './$types';
 
-// `now` vient du serveur : le premier rendu et le navigateur affichent la même date.
-export const load: PageServerLoad = () => ({ now: new Date() });
+export const load: PageServerLoad = async (event) => ({ home: await readHome(ownerOf(event)) });

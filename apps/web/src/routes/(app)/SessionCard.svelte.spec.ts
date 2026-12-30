@@ -1,0 +1,109 @@
+import { page } from 'vitest/browser';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type { SessionPlan } from '#lib/server/domain/index.js';
+import '../layout.css';
+import { newDraft, type PendingDraft } from './session/draft.js';
+import { exercise, plan as session } from './session/fixtures.js';
+import SessionCard from './SessionCard.svelte';
+
+const plan: SessionPlan = { ...session, today: '2026-12-30' };
+
+function pending(action: PendingDraft['action'], date: string): PendingDraft {
+	const draft = newDraft(exercise, { date, light: false, kind: 'sets' });
+	return { action, draft: { ...draft, sets: [12, 12] } };
+}
+
+const show = (props: {
+	plan?: SessionPlan;
+	pending?: PendingDraft;
+	outdated?: boolean;
+	onretry?: () => void;
+}) =>
+	render(SessionCard, {
+		plan,
+		pending: null,
+		outdated: false,
+		reading: false,
+		onretry: () => {},
+		...props
+	});
+
+const title = (name: string) => page.getByRole('heading', { name, exact: true });
+const link = (name: string) => page.getByRole('link', { name, exact: true });
+
+describe('SessionCard', () => {
+	it('opens the session with what it holds', async () => {
+		const three = ['Tenue', 'Appui', 'Suspension'].map((name) => ({
+			...exercise,
+			name,
+			exerciseId: name
+		}));
+		await show({ plan: { ...plan, exercises: three } });
+		await expect.element(title('Session du jour')).toBeVisible();
+		expect(page.getByText('3 × 12 s · repos 1 min').elements()).toHaveLength(3);
+		await expect.element(link('Ouvrir la session')).toHaveAttribute('href', '/session');
+	});
+
+	it('proposes a light session, then shows the one chosen', async () => {
+		const light = (chosen: boolean | null) =>
+			({ ...plan, light: { reason: 'failure', chosen } }) satisfies SessionPlan;
+		const { rerender } = await show({ plan: light(null) });
+		await expect.element(page.getByText('Session légère proposée')).toBeVisible();
+		await expect.element(page.getByText('1 × 12 s')).toBeVisible();
+
+		await rerender({ plan: light(true) });
+		await expect.element(page.getByText('Session légère', { exact: true })).toBeVisible();
+		await expect.element(link('Continuer la session')).toBeVisible();
+	});
+
+	it('shows what was done, without a button', async () => {
+		await show({
+			plan: {
+				...plan,
+				exercises: [],
+				done: [{ name: 'Tenue', measure: 'seconds', sets: [20, 12] }],
+				passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }]
+			}
+		});
+		await expect.element(title('C’est fait pour aujourd’hui')).toBeVisible();
+		await expect.element(page.getByText('20 s · 12 s')).toBeVisible();
+		await expect.element(page.getByText('Franchi aujourd’hui : Tenue, 20 s.')).toBeVisible();
+		expect(page.getByRole('link').query()).toBeNull();
+	});
+
+	it.each([
+		['missing', 'Choisis d’abord une étape à viser'],
+		['passed', 'Objectif atteint']
+	] as const)('leads to the tree with a goal %s', async (goal, name) => {
+		await show({ plan: { ...plan, goal, exercises: [] } });
+		await expect.element(title(name)).toBeVisible();
+		await expect.element(link('Ouvrir l’arbre')).toHaveAttribute('href', '/tree');
+	});
+
+	it('resumes a session, with its day when it is another one', async () => {
+		const { rerender } = await show({ pending: pending('resume', plan.today) });
+		await expect.element(title('Session commencée')).toBeVisible();
+		await expect.element(link('Reprendre')).toHaveAttribute('href', '/session');
+		expect(page.getByText(/^Commencée le/).query()).toBeNull();
+
+		await rerender({ pending: pending('resume', '2026-12-29') });
+		await expect.element(page.getByText('Commencée le 29 décembre 2026.')).toBeVisible();
+	});
+
+	it('announces the sets of another day to save', async () => {
+		await show({ pending: pending('save', '2026-12-28') });
+		await expect.element(title('Séries à enregistrer')).toBeVisible();
+		await expect.element(page.getByText(/^Tes 2 séries du 28 décembre 2026/)).toBeVisible();
+		await expect.element(link('Ouvrir la session')).toBeVisible();
+	});
+
+	it('only offers to try again when the day could not be read', async () => {
+		const onretry = vi.fn();
+		await show({ outdated: true, pending: pending('resume', plan.today), onretry });
+		await expect.element(page.getByText('Pas à jour, pas de réseau.')).toBeVisible();
+		await page.getByRole('button', { name: 'Réessayer' }).click();
+		expect(onretry).toHaveBeenCalledOnce();
+		expect(page.getByRole('link').query()).toBeNull();
+	});
+});

@@ -4,14 +4,15 @@ import { isHttpError } from '@sveltejs/kit';
 import type { Feedback, PlannedExercise, Result, SessionPlan } from '#lib/server/domain/index.js';
 import { VALUE_MAX } from '#lib/format/measures.js';
 import {
-	isAbandoned,
 	isIdle,
 	isPast,
 	isSame,
+	isToClose,
 	newDraft,
 	type Draft,
 	type DraftStore
 } from './draft.js';
+import { inTime } from './in-time.js';
 import type { SaveOutcome } from './session.remote.js';
 import { closedDraftText, passedText } from './text.js';
 
@@ -21,9 +22,6 @@ export const SETUP_MS = 5000;
 const SIGNAL_LATE_MS = 1500;
 /** Après une tenue finie seule, temps pendant lequel un toucher visait encore « J'ai lâché ». */
 const SETTLE_MS = 800;
-
-/** Attente de la session du jour, au plus : un réseau bloqué ne retient pas le départ. */
-export const READ_TIMEOUT_MS = 5000;
 
 /** Série en cours ; perdue si la page se recharge. */
 export type Work =
@@ -149,9 +147,7 @@ export class SessionRunner {
 		this.opened = true;
 		const { draft } = this;
 		if (!draft) return;
-		const abandoned = isAbandoned(draft, this.plan.today, Date.now());
-		// Une série à confirmer peut franchir une étape : elle attend la réponse, même le lendemain.
-		if (abandoned && !(draft.phase === 'check' && draft.sets.length > 0)) {
+		if (isToClose(draft, this.plan.today, Date.now())) {
 			this.closing = true;
 			await this.#send(() => {
 				this.closing = false;
@@ -181,12 +177,8 @@ export class SessionRunner {
 
 	async #readOnce(): Promise<boolean> {
 		const { draft } = this;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const tooLate = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => reject(new Error('No answer in time')), READ_TIMEOUT_MS);
-		});
 		try {
-			const plan = await Promise.race([this.#reload(), tooLate]);
+			const plan = await inTime(this.#reload());
 			// Une série a pu commencer pendant la lecture.
 			if (this.draft !== draft || this.saving) return false;
 			this.#take(plan);
@@ -194,8 +186,6 @@ export class SessionRunner {
 		} catch {
 			// Sans réseau, on garde ce qui est affiché.
 			return false;
-		} finally {
-			clearTimeout(timer);
 		}
 	}
 
@@ -312,7 +302,7 @@ export class SessionRunner {
 		if (!draft) return;
 		const sets = [...draft.sets];
 		sets[index] = value;
-		this.#write({ sets, synced: false });
+		this.#write({ sets, synced: false, sent: false });
 	}
 
 	chooseFeedback(feedback: Feedback) {
@@ -443,7 +433,9 @@ export class SessionRunner {
 			}
 			this.problem = null;
 			this.#take(outcome.plan);
-			if (this.draft === draft) this.#write({ synced: true });
+			// Pendant l'envoi, le retour a pu changer ; des séries corrigées, elles, restent à envoyer.
+			if (this.draft === draft) this.#write({ synced: true, sent: true });
+			else if (this.draft?.sets === draft.sets) this.#write({ sent: true });
 			return true;
 		} catch (error) {
 			// 400 : le serveur ne comprend pas cet envoi, le refaire n'y changera rien.

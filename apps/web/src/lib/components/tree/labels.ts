@@ -11,6 +11,10 @@ export const STATUS_LABELS: Record<TreeStep['status'], string> = {
  * Une étape et son critère, car un exercice peut servir deux fois : « L‑sit (20 s) ». Le trait
  * d'union est insécable.
  */
-export function stepLabel({ name, criterion, measure }: TreeStep): string {
+export function stepLabel({
+	name,
+	criterion,
+	measure
+}: Pick<TreeStep, 'name' | 'criterion' | 'measure'>): string {
 	return `${name.replaceAll('-', '\u2011')} (${formatValue(criterion, measure)})`;
 }

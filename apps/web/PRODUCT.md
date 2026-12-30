@@ -24,7 +24,7 @@ Proga relie une banque d'exercices par un seul grand arbre, du plus accessible a
 
 1. **Voir le chemin.** La figure visée, les étapes qui y mènent, et où l'on en est.
 2. **Montrer le geste.** Chaque exercice a une animation, avec un avatar au choix.
-3. **Un suivi, pas du marketing.** Ni défi, ni badge, ni série.
+3. **Un suivi, pas du marketing.** Ni défi, ni badge. Une seule mesure de régularité : la suite de jours.
 4. **Le passé reste ce qu'il est.** Il montre l'activité réelle, sans réussite ni échec.
 
 ## Accessibility & Inclusion

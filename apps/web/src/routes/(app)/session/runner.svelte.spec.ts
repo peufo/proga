@@ -1,13 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
-import { DraftStore, type DraftStorage } from './draft.js';
-import {
-	READ_TIMEOUT_MS,
-	SessionRunner,
-	SETUP_MS,
-	type SessionResultInput
-} from './runner.svelte.js';
+import { DraftStore, pendingDraft, type DraftStorage } from './draft.js';
+import { READ_TIMEOUT_MS } from './in-time.js';
+import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
 import type { SaveOutcome } from './session.remote.js';
 
 const TODAY = '2026-12-29';
@@ -217,6 +213,28 @@ describe('saving', () => {
 			[expect.any(String), 'good'],
 			[save.mock.calls[0]?.[0].id, 'easy']
 		]);
+	});
+
+	it('tells sets on the server from sets corrected since', async () => {
+		const { runner, save, storage } = await openPage(planOf([planned()]));
+		const pending = () => {
+			const draft = new DraftStore('jonas', () => storage).read();
+			return pendingDraft(draft, TODAY, Date.now())?.action ?? null;
+		};
+		runner.start(false);
+		// Un retour choisi pendant l'envoi, puis plus de réseau.
+		save.mockImplementationOnce(async () => {
+			save.mockRejectedValue(new TypeError('Failed to fetch'));
+			runner.chooseFeedback('easy');
+			return { status: 'saved', plan: planOf([]) };
+		});
+		for (let set = 0; set < 3; set++) hold(runner, 12);
+		await vi.waitFor(() => expect(runner.problem).toBe('offline'));
+		expect(runner.draft).toMatchObject({ synced: false, sent: true });
+		expect(pending()).toBeNull();
+
+		runner.setValue(2, 8);
+		expect(pending()).toBe('resume');
 	});
 
 	it('takes a set below the target as a failure, until it is corrected', async () => {

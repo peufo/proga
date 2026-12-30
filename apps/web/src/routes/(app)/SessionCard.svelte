@@ -1,0 +1,108 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { formatDay } from '#lib/format/dates.js';
+	import { formatSets } from '#lib/format/measures.js';
+	import type { SessionPlan } from '#lib/server/domain/index.js';
+	import Button from '#lib/ui/Button.svelte';
+	import type { PendingDraft } from './session/draft.js';
+	import {
+		exerciseSummary,
+		isStarted,
+		lightDay,
+		overText,
+		passedTodayText,
+		unsentDraftText
+	} from './session/text.js';
+
+	// Ce qu'il y a à faire aujourd'hui, avec les règles et les mots de l'écran Session : le brouillon
+	// du téléphone passe d'abord, comme à son ouverture.
+	type Props = {
+		plan: SessionPlan;
+		pending: PendingDraft | null;
+		/** Le jour a changé et la session n'a pas pu être relue. */
+		outdated: boolean;
+		reading: boolean;
+		onretry: () => void;
+	};
+
+	let { plan, pending, outdated, reading, onretry }: Props = $props();
+
+	const { proposed, light } = $derived(lightDay(plan));
+	const over = $derived(overText(plan));
+	const passed = $derived(passedTodayText(plan));
+</script>
+
+{#snippet card(title: string, content: Snippet, action?: Snippet)}
+	<section aria-labelledby="session" class="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+		<div class="flex flex-col gap-2">
+			<h2 id="session" class="text-lg font-semibold">{title}</h2>
+			{@render content()}
+		</div>
+		{@render action?.()}
+	</section>
+{/snippet}
+
+{#snippet line(name: string, detail: string)}
+	<li>
+		<p class="font-medium">{name}</p>
+		<p class="text-sm text-ink-2 tabular-nums">{detail}</p>
+	</li>
+{/snippet}
+
+{#snippet openSession(label: string)}
+	<Button variant="primary" size="lg" block href={resolve('session')}>{label}</Button>
+{/snippet}
+
+{#if outdated}
+	{#snippet content()}<p class="text-ink-2">Pas à jour, pas de réseau.</p>{/snippet}
+	{#snippet action()}
+		<Button size="lg" block loading={reading} onclick={onretry}>Réessayer</Button>
+	{/snippet}
+	{@render card('Session du jour', content, action)}
+{:else if pending?.action === 'resume'}
+	{@const { exercise, date } = pending.draft}
+	{#snippet content()}
+		<p>{exercise.name}</p>
+		{#if date < plan.today}<p class="text-sm text-ink-2">Commencée le {formatDay(date)}.</p>{/if}
+	{/snippet}
+	{#snippet action()}{@render openSession('Reprendre')}{/snippet}
+	{@render card('Session commencée', content, action)}
+{:else if pending}
+	{#snippet content()}<p class="text-ink-2">{unsentDraftText(pending.draft)}</p>{/snippet}
+	{#snippet action()}{@render openSession('Ouvrir la session')}{/snippet}
+	{@render card('Séries à enregistrer', content, action)}
+{:else if plan.exercises.length > 0}
+	{#snippet content()}
+		{#if light}
+			<p class="text-sm text-ink-2">{proposed ? 'Session légère proposée' : 'Session légère'}</p>
+		{/if}
+		<ul class="flex flex-col gap-2">
+			{#each plan.exercises as exercise (exercise.exerciseId)}
+				{@render line(exercise.name, exerciseSummary(exercise, light))}
+			{/each}
+		</ul>
+	{/snippet}
+	{#snippet action()}
+		{@render openSession(isStarted(plan) ? 'Continuer la session' : 'Ouvrir la session')}
+	{/snippet}
+	{@render card('Session du jour', content, action)}
+{:else}
+	{#snippet content()}
+		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
+		{#if passed}<p>{passed}</p>{/if}
+		{#if plan.goal === 'open' && plan.done.length > 0}
+			<ul class="flex flex-col gap-2">
+				{#each plan.done as { name, measure, sets } (name)}
+					{@render line(name, formatSets(sets, measure))}
+				{/each}
+			</ul>
+		{/if}
+	{/snippet}
+	{#snippet action()}
+		{#if plan.goal !== 'open'}
+			<Button variant="primary" size="lg" block href={resolve('tree')}>Ouvrir l’arbre</Button>
+		{/if}
+	{/snippet}
+	{@render card(over.title, content, action)}
+{/if}

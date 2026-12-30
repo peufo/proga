@@ -28,6 +28,18 @@ test('creates the first account', async ({ page }) => {
 	await page.getByRole('button', { name: 'Créer mon compte' }).click();
 	await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
 
+	// Sans objectif, l'accueil mène à l'arbre ; ensuite, il propose de se situer.
+	await expect(page.getByText('Suite de jours')).toBeHidden();
+	await page.getByRole('link', { name: 'Ouvrir l’arbre' }).click();
+	await page.getByRole('button', { name: /^L-sit groupé, / }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Viser cette étape' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await page.getByRole('link', { name: 'Accueil' }).click();
+	await expect(page.getByText('Une série pour te situer, puis 2 à l’objectif')).toBeVisible();
+	await expect(page.getByText('Elle commence à ta première série notée.')).toBeVisible();
+	await expect(page.getByText(/^0\s% du chemin, 0 étape franchie sur 2$/)).toBeVisible();
+	await expect(page.getByText(/^La courbe commencera/)).toBeVisible();
+
 	// Le compte existe : l'inscription est fermée.
 	await page.getByRole('link', { name: 'Réglages et compte' }).click();
 	await expect(page.getByText('jonas@proga.local')).toBeVisible();

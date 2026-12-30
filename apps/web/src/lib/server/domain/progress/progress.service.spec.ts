@@ -27,7 +27,8 @@ describe('overview', () => {
 			path: [],
 			current: [],
 			curve: [],
-			streak: 0
+			streak: 0,
+			lastTrained: 'never'
 		});
 		expect((await stateOf('hang'))?.status).toBe('current');
 	});
@@ -47,6 +48,16 @@ describe('overview', () => {
 			{ week: '2026-12-28', value: 1 }
 		]);
 		expect(overview.streak).toBe(2);
+		expect(overview.lastTrained).toBe('today');
+		expect(overview.week.map(({ date, trained }) => [date, trained])).toEqual([
+			['2026-12-24', false],
+			['2026-12-25', false],
+			['2026-12-26', false],
+			['2026-12-27', false],
+			['2026-12-28', true],
+			['2026-12-29', false],
+			['2026-12-30', true]
+		]);
 	});
 
 	it('has nothing in progress once the goal is passed', async () => {

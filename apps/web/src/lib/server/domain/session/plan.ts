@@ -2,8 +2,7 @@
 // compte de ce qui est déjà fait aujourd'hui.
 import type { Catalog } from '../../catalog/catalog';
 import type { Measure, Step } from '../../catalog/schema';
-import { bestSets, stepStates } from '../progress/progress';
-import type { Progress } from '../progress/progress.service';
+import { bestSets, stepStates, type Progress } from '../progress/progress';
 import {
 	doseStep,
 	isOver,

@@ -1,0 +1,188 @@
+import { expect, test, type Page } from '@playwright/test';
+import { button, holdFor, open, reseed, signIn, waitForApp } from './helpers';
+
+// L'accueil sur le plus petit téléphone. La seed : 19 jours entraînés jusqu'à hier, le L-sit groupé
+// en cours et une session légère proposée.
+
+test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+
+test.beforeEach(async ({ page }) => {
+	reseed();
+	await signIn(page);
+});
+test.afterAll(reseed);
+
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name });
+
+/** Le serveur a-t-il le brouillon de ce téléphone ? */
+const isSaved = (page: Page) =>
+	page.evaluate(() => {
+		const key = Object.keys(localStorage).find((key) => key.startsWith('proga.session.'));
+		return JSON.parse((key && localStorage.getItem(key)) || '{}').synced === true;
+	});
+
+/** Une session normale au premier repos, une série de 12 s faite. */
+async function firstSet(page: Page) {
+	await page.clock.install();
+	await open(page, '/');
+	await link(page, 'Ouvrir la session').click();
+	await button(page, 'Session normale').click();
+	await button(page, 'Démarrer').click();
+	await holdFor(page, 12);
+	await expect(heading(page, 'Repos')).toBeVisible();
+}
+
+test('shows the day, the streak and the way to the goal', async ({ page }) => {
+	await expect(page.getByText('Session légère proposée')).toBeVisible();
+	await expect(page.getByText('1 × 12 s')).toBeVisible();
+	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
+	await expect(page.getByText('19 jours entraînés')).toBeInViewport({ ratio: 1 });
+	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
+	await expect(heading(page, /^Objectif : L‑sit \(30\ss\)$/)).toBeInViewport({ ratio: 1 });
+	await expect(page.getByText(/^36\s% du chemin, 2 étapes franchies sur 7$/)).toBeVisible();
+	await expect(page.getByText(/^11 sur 20\ss$/)).toBeVisible();
+	await expect(
+		page.getByRole('img', { name: /^Chemin parcouru .* 36 % aujourd’hui\.$/ })
+	).toBeVisible();
+
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBe(0);
+});
+
+test('resumes a session left in the middle, then says it is done', async ({ page }) => {
+	await firstSet(page);
+
+	await open(page, '/');
+	await expect(heading(page, 'Session commencée')).toBeVisible();
+	await expect(page.getByText('Sans les séries gardées sur ce téléphone.')).toBeVisible();
+	await link(page, 'Reprendre').click();
+	await expect(heading(page, 'Repos')).toBeVisible();
+	await expect(page.getByLabel('Série 1', { exact: true })).toHaveValue('12');
+
+	const other = await page.context().newPage();
+	await open(other, '/');
+	await expect(heading(other, 'Session commencée')).toBeVisible();
+
+	for (let set = 2; set <= 3; set += 1) {
+		await button(page, 'Série suivante').click();
+		await holdFor(page, 12);
+	}
+	await expect(page.getByText('La prochaine fois : 13 s.')).toBeVisible();
+	await expect.poll(() => isSaved(page)).toBe(true);
+
+	// Un accueil ouvert avant la fin se relit au retour.
+	await other.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+	await expect(heading(other, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await other.close();
+
+	// Fermée sur le retour : tout est déjà noté, rien à reprendre.
+	await open(page, '/');
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
+
+	// Même fermée sur un retour changé hors réseau : les séries, elles, sont au serveur.
+	await open(page, '/session');
+	await page.context().setOffline(true);
+	await page.getByRole('radio', { name: /^Facile/ }).check();
+	await page.goto('about:blank');
+	await page.context().setOffline(false);
+	await open(page, '/');
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(page.getByText('12 s · 12 s · 12 s')).toBeVisible();
+	await expect(page.getByText('20 jours entraînés')).toBeVisible();
+	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
+	await expect(link(page, 'Reprendre')).toBeHidden();
+});
+
+test('says it is done once the last save answers', async ({ page }) => {
+	await firstSet(page);
+	await button(page, 'Série suivante').click();
+	await holdFor(page, 12);
+
+	// La session quittée pendant que le dernier envoi attend.
+	let answer = () => {};
+	const waiting = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(/\/_app\/remote\/.*saveResult/, async (route) => {
+		await waiting;
+		await route.continue();
+	});
+	const sent = page.waitForRequest(/saveResult/);
+	await button(page, 'Série suivante').click();
+	await holdFor(page, 12);
+	await sent;
+	await page.goBack();
+	await expect(heading(page, 'Session commencée')).toBeVisible();
+
+	answer();
+	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
+	await expect(page.getByText('20 jours entraînés')).toBeVisible();
+});
+
+test('announces the sets of another day, then counts them once saved', async ({ page }) => {
+	await firstSet(page);
+	await open(page, '/');
+	// Le même brouillon, laissé il y a deux jours.
+	await page.evaluate(() => {
+		const [key = ''] = Object.keys(localStorage).filter((key) => key.startsWith('proga.session.'));
+		const draft = JSON.parse(localStorage.getItem(key) ?? '');
+		const at = Date.now() - 2 * 24 * 60 * 60 * 1000;
+		const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(at);
+		localStorage.setItem(key, JSON.stringify({ ...draft, date, touchedAt: at }));
+	});
+	await page.reload();
+	await expect(heading(page, 'Séries à enregistrer')).toBeVisible();
+	await link(page, 'Ouvrir la session').click();
+	await expect(page.getByText(/^Ta série du .* est notée\.$/)).toBeVisible();
+	await link(page, 'Accueil').click();
+	await expect(heading(page, 'Session du jour')).toBeVisible();
+	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
+});
+
+test('leads to the tree once the goal is passed', async ({ page }) => {
+	await link(page, 'Arbre').click();
+	await page.getByRole('button', { name: /^L-sit, 30\ss/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Je sais déjà le faire' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	await link(page, 'Accueil').click();
+	await expect(heading(page, 'Objectif atteint')).toBeVisible();
+	await expect(page.getByText(/^100\s% du chemin, 7 étapes franchies sur 7$/)).toBeVisible();
+	await link(page, 'Ouvrir l’arbre').click();
+	await expect(page).toHaveURL(/\/tree$/);
+});
+
+test('reads the new day on a page left open overnight', async ({ page, context }) => {
+	await page.clock.install();
+	await open(page, '/');
+	const wake = () =>
+		page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+
+	// Le même jour, un échec ne change rien.
+	await context.setOffline(true);
+	await wake();
+	await expect(link(page, 'Ouvrir la session')).toBeVisible();
+
+	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+	await wake();
+	await expect(page.getByText('Pas à jour, pas de réseau.')).toHaveCount(2);
+	await expect(link(page, 'Ouvrir la session')).toBeHidden();
+	await expect(page.getByText('19 jours entraînés')).toBeHidden();
+	await expect(heading(page, /^Objectif : /)).toBeVisible();
+	await expect(page.getByRole('img', { name: /^Chemin parcouru/ })).toBeVisible();
+
+	await button(page, 'Réessayer').click();
+	await expect(button(page, 'Réessayer')).toBeEnabled();
+	// Le retour du réseau suffit, sans toucher le bouton.
+	await context.setOffline(false);
+	await expect(link(page, 'Ouvrir la session')).toBeVisible();
+	await expect(page.getByText('19 jours entraînés')).toBeVisible();
+
+	// Connexion expirée : la relecture mène à la connexion.
+	await context.clearCookies();
+	await wake();
+	await waitForApp(page);
+	await expect(page).toHaveURL(/\/login$/);
+});

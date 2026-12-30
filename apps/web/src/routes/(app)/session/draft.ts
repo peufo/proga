@@ -26,6 +26,8 @@ export interface Draft {
 	feedback: Feedback;
 	/** Vrai si le serveur a la dernière version. */
 	synced: boolean;
+	/** Vrai si le serveur a ces séries, même si le retour a changé depuis ; absent sinon. */
+	sent?: boolean;
 }
 
 /** À monter dès que la forme du brouillon change : les anciens sont alors ignorés. */
@@ -53,9 +55,30 @@ export function isPast(today: string, now: number): boolean {
 	return today < calendarDay(new Date(now));
 }
 
-/** Laissé un autre jour. Une session qui passe minuit garde le sien. */
-export function isAbandoned(draft: Draft, today: string, now: number): boolean {
-	return draft.date < today && isIdle(draft, now);
+/**
+ * Laissé un autre jour, donc à noter sans attendre. Une session qui passe minuit garde le sien.
+ * Une série d'ouverture à confirmer peut franchir une étape : elle attend la réponse, même le
+ * lendemain.
+ */
+export function isToClose(draft: Draft, today: string, now: number): boolean {
+	const toConfirm = draft.phase === 'check' && draft.sets.length > 0;
+	return draft.date < today && isIdle(draft, now) && !toConfirm;
+}
+
+export interface PendingDraft {
+	draft: Draft;
+	/** À reprendre, ou d'un autre jour et à enregistrer. */
+	action: 'resume' | 'save';
+}
+
+/**
+ * Ce que l'accueil doit dire du brouillon. `null` si le serveur a déjà les séries, ou s'il n'y a
+ * rien à garder : son état suffit alors.
+ */
+export function pendingDraft(draft: Draft | null, today: string, now: number): PendingDraft | null {
+	if (!draft || draft.synced || draft.sent) return null;
+	if (!isToClose(draft, today, now)) return { draft, action: 'resume' };
+	return draft.sets.length > 0 ? { draft, action: 'save' } : null;
 }
 
 export function newDraft(
@@ -78,6 +101,33 @@ export function newDraft(
 	};
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null;
+
+/** Vrai si `value` a la forme d'un brouillon : ce qui est écrit sur le téléphone a pu s'abîmer. */
+function isDraft(value: unknown): value is Draft {
+	if (!isRecord(value) || value.version !== VERSION) return false;
+	const { exercise, sets, date, touchedAt } = value;
+	return (
+		isRecord(exercise) &&
+		typeof exercise.name === 'string' &&
+		isRecord(exercise.ids) &&
+		isRecord(exercise.normal) &&
+		isRecord(exercise.light) &&
+		Array.isArray(sets) &&
+		sets.every((set) => typeof set === 'number') &&
+		typeof date === 'string' &&
+		!Number.isNaN(Date.parse(date)) &&
+		typeof touchedAt === 'number'
+	);
+}
+
+/**
+ * `change` à chaque écriture dans cet onglet, où l'événement `storage` n'arrive pas : un envoi peut
+ * finir après que l'on a quitté la session.
+ */
+export const draftChanges = new EventTarget();
+
 /** Lecture et écriture du brouillon d'un compte ; en mémoire si le navigateur refuse. */
 export class DraftStore {
 	readonly key: string;
@@ -94,8 +144,8 @@ export class DraftStore {
 	read(): Draft | null {
 		try {
 			const text = this.#failed ? this.#memory : this.#storage().getItem(this.key);
-			const draft: Draft | null = text ? JSON.parse(text) : null;
-			return draft?.version === VERSION ? draft : null;
+			const draft: unknown = text ? JSON.parse(text) : null;
+			return isDraft(draft) ? draft : null;
 		} catch {
 			return null;
 		}
@@ -110,6 +160,7 @@ export class DraftStore {
 		} catch {
 			this.#failed = true;
 		}
+		draftChanges.dispatchEvent(new Event('change'));
 	}
 
 	/** Efface le brouillon de ce résultat, changé ailleurs : la session renverrait ses séries. */

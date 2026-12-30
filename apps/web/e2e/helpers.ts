@@ -56,3 +56,9 @@ export async function holdThenFail(page: Page) {
 	});
 	return release;
 }
+
+/** Un bouton par son nom exact. */
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** Dans une session : mise en place, tenue, puis le temps où l'écran suivant ignore les touchers. */
+export const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + seconds) * 1000);

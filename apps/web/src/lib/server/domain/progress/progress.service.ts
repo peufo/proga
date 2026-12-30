@@ -1,37 +1,10 @@
 import type { Catalog } from '../../catalog/catalog';
-import type { Step } from '../../catalog/schema';
 import type { Db } from '../db';
 import { NotFoundError } from '../errors';
 import { calendarDate, fromDateColumn, toDateColumn } from '../time';
-import {
-	bestSets,
-	pathTo,
-	progressCurve,
-	stepStates,
-	type CurvePoint,
-	type DeclaredSteps,
-	type StepState
-} from './progress';
-import { trainingStreak } from './streak';
+import { progressOf, type Progress } from './progress';
 
 export type ProgressService = ReturnType<typeof createProgressService>;
-
-export interface Progress {
-	/** `null` sans objectif choisi, ou si l'étape visée a disparu de l'arbre. */
-	goal: Step | null;
-	/** L'objectif et tout ce qui y mène, chaque étape après ses prérequis ; vide sans objectif. */
-	path: Step[];
-	/** Étapes en cours du chemin. */
-	current: Step[];
-	/** État de toutes les étapes de l'arbre, par identifiant. */
-	states: Map<string, StepState>;
-	/** Date de chaque acquis déclaré, par étape. */
-	declared: DeclaredSteps;
-	/** Avancement sur le chemin, au plus `path.length`. */
-	curve: CurvePoint[];
-	/** Suite de jours. */
-	streak: number;
-}
 
 /** Objectif et acquis déclarés, et tout ce qui se calcule à partir des résultats. */
 export function createProgressService(db: Db, { steps }: Pick<Catalog, 'steps'>) {
@@ -54,22 +27,7 @@ export function createProgressService(db: Db, { steps }: Pick<Catalog, 'steps'>)
 			const declared = new Map(
 				declaredRows.map((row) => [row.stepId, fromDateColumn(row.declaredOn)])
 			);
-
-			const goal = (goalRow && steps.get(goalRow.stepId)) ?? null;
-			const path = goal ? pathTo(steps, goal.id) : [];
-			const states = stepStates(steps, bestSets(results), declared);
-			return {
-				goal,
-				path,
-				current: path.filter((step) => states.get(step.id)?.status === 'current'),
-				states,
-				declared,
-				curve: progressCurve(steps, path, results, declared, today),
-				streak: trainingStreak(
-					results.map((result) => result.date),
-					today
-				)
-			};
+			return progressOf(steps, { goalId: goalRow?.stepId ?? null, results, declared }, today);
 		},
 
 		/** Choisit l'étape visée, à la place de la précédente. */

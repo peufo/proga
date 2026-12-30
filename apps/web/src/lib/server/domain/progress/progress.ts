@@ -4,6 +4,13 @@ import type { Catalog } from '../../catalog/catalog';
 import type { Step } from '../../catalog/schema';
 import type { Result } from '../results/types';
 import { addDays, mondayOf } from '../time';
+import {
+	lastTrained,
+	recentDays,
+	trainingStreak,
+	type LastTrained,
+	type TrainingDay
+} from './streak';
 
 type Steps = Catalog['steps'];
 
@@ -89,6 +96,11 @@ export function stepStates(
 	);
 }
 
+/** Avancement sur le chemin, au plus `path.length`. */
+export function pathProgress(path: readonly Step[], states: Map<string, StepState>): number {
+	return path.reduce((sum, step) => sum + (states.get(step.id)?.progress ?? 0), 0);
+}
+
 /**
  * Avancement sur le chemin, semaine par semaine jusqu'à celle de `today`, avec les résultats
  * connus à la fin de chacune. Un acquis déclaré compte dès le début : la courbe ne redescend pas.
@@ -115,11 +127,57 @@ export function progressCurve(
 			keepBest(best, next.value);
 		}
 		const states = stepStates(steps, best, declared);
-		const value = path.reduce((sum, step) => sum + (states.get(step.id)?.progress ?? 0), 0);
-		points.push({ week, value });
+		points.push({ week, value: pathProgress(path, states) });
 	}
 
 	const start = points[0]?.value ?? 0;
 	const firstGain = points.findIndex(({ value }) => value > start);
 	return firstGain === -1 ? [] : points.slice(firstGain - 1);
+}
+
+export interface Progress {
+	/** `null` sans objectif choisi, ou si l'étape visée a disparu de l'arbre. */
+	goal: Step | null;
+	/** L'objectif et tout ce qui y mène, chaque étape après ses prérequis ; vide sans objectif. */
+	path: Step[];
+	/** Étapes en cours du chemin. */
+	current: Step[];
+	/** État de toutes les étapes de l'arbre, par identifiant. */
+	states: Map<string, StepState>;
+	/** Date de chaque acquis déclaré, par étape. */
+	declared: DeclaredSteps;
+	/** Avancement sur le chemin, au plus `path.length`. */
+	curve: CurvePoint[];
+	/** Suite de jours. */
+	streak: number;
+	lastTrained: LastTrained;
+	/** Les sept derniers jours, jusqu'à aujourd'hui. */
+	week: TrainingDay[];
+}
+
+/** Ce que disent les résultats, l'étape visée et les acquis déclarés. */
+export function progressOf(
+	steps: Steps,
+	{
+		goalId,
+		results,
+		declared
+	}: { goalId: string | null; results: readonly DatedSets[]; declared: DeclaredSteps },
+	today: string
+): Progress {
+	const goal = (goalId !== null && steps.get(goalId)) || null;
+	const path = goal ? pathTo(steps, goal.id) : [];
+	const states = stepStates(steps, bestSets(results), declared);
+	const days = results.map((result) => result.date);
+	return {
+		goal,
+		path,
+		current: path.filter((step) => states.get(step.id)?.status === 'current'),
+		states,
+		declared,
+		curve: progressCurve(steps, path, results, declared, today),
+		streak: trainingStreak(days, today),
+		lastTrained: lastTrained(days, today),
+		week: recentDays(days, today, 7)
+	};
 }
