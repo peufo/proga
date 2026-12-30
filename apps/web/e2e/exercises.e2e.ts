@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { open, reseed, signIn } from './helpers';
+import { holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
 
 // La banque et les fiches au téléphone, sur la seed : sept résultats de pompes, notés hors session.
 
@@ -78,6 +78,11 @@ test('reads a sheet and loads its movement from the bank', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'FitCraft, L Sit' })).toHaveAttribute(
 		'href',
 		'https://getfitcraft.com/guides/l-sit'
+	);
+	// Lire une source ne quitte pas la fiche.
+	await expect(page.getByRole('link', { name: 'FitCraft, L Sit' })).toHaveAttribute(
+		'target',
+		'_blank'
 	);
 });
 
@@ -394,6 +399,145 @@ test('does not open a page read before the save', async ({ page }) => {
 	expect(readings).toBe(2);
 });
 
+const UNSAVED = 'Tes séries ne sont pas enregistrées. Quitter quand même ?';
+
+/** Questions posées par la page ; `accept` y répond. */
+function answerQuestions(page: Page, accept = () => false) {
+	const asked: string[] = [];
+	page.on('dialog', async (dialog) => {
+		asked.push(dialog.type() === 'confirm' ? dialog.message() : dialog.type());
+		await (accept() ? dialog.accept() : dialog.dismiss());
+	});
+	return asked;
+}
+
+const exercisesTab = (page: Page) =>
+	page.getByRole('navigation').getByRole('link', { name: 'Exercices' });
+
+test('asks before leaving with an entry that is not saved', async ({ page, context }) => {
+	let leave = false;
+	const asked = answerQuestions(page, () => leave);
+	await signIn(page);
+	await open(page, '/exercises');
+	await page.getByRole('link', { name: 'Pompe' }).click();
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').fill('8');
+
+	// Retour du téléphone, feuille ouverte.
+	await page.evaluate(() => history.back());
+	await expect.poll(() => asked).toEqual([UNSAVED]);
+	await expect(page).toHaveURL(/\/exercises\/push-up$/);
+	await expect(field(page, 'Série 1')).toHaveValue('8');
+
+	await tapOutside(page);
+	await exercisesTab(page).click();
+	await expect.poll(() => asked).toEqual([UNSAVED, UNSAVED]);
+	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
+
+	// La connexion a expiré : une seule question, puis la page de connexion.
+	leave = true;
+	await context.clearCookies();
+	await page.getByRole('navigation').getByRole('link', { name: 'Arbre' }).click();
+	await expect(page).toHaveURL(/\/login/);
+	expect(asked).toEqual([UNSAVED, UNSAVED, UNSAVED]);
+});
+
+test('asks before leaving while an entry is being sent, or was not confirmed', async ({ page }) => {
+	const asked = answerQuestions(page);
+	await openExercise(page, 'push-up');
+	const fail = await holdThenFail(page);
+	await correctFirst(page, '21');
+	await tapOutside(page);
+	await exercisesTab(page).click();
+	await expect.poll(() => asked).toEqual([UNSAVED]);
+
+	fail();
+	await expect(failure(page)).toContainText('Envoi non confirmé');
+	await exercisesTab(page).click();
+	await expect.poll(() => asked).toEqual([UNSAVED, UNSAVED]);
+	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
+
+	// Le navigateur pose sa propre question avant de recharger.
+	await page.evaluate(() => location.reload());
+	await expect.poll(() => asked).toEqual([UNSAVED, UNSAVED, 'beforeunload']);
+});
+
+test('reads the results again after a refused way back', async ({ page }) => {
+	const asked = answerQuestions(page);
+	// La page d'avant est la connexion, qui renvoie ailleurs une fois connecté.
+	await open(page, '/exercises/push-up');
+	await submitSignIn(page);
+	await rows(page).first().click();
+	await field(page, 'Série 1').fill('21');
+	await tapOutside(page);
+
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').fill('8');
+	await loseAnswers(page);
+	await save(page).click();
+	await expect(sheet(page).getByText('Envoi non confirmé')).toBeVisible();
+
+	// Le retour du téléphone arrive pendant la relecture, et l'interrompt.
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	const reading = page.waitForRequest(/\/exercises\/push-up\/__data\.json/);
+	await page.route('**/exercises/push-up/__data.json*', async (route) => {
+		await held;
+		await route.continue();
+	});
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+	await reading;
+	await page.evaluate(() => history.back());
+	await expect.poll(() => asked).toEqual([UNSAVED]);
+	release();
+	await expect(button(page, 'Tout afficher (8)')).toBeVisible();
+});
+
+test('asks about a deletion only while it is being sent', async ({ page }) => {
+	const asked = answerQuestions(page);
+	await openExercise(page, 'push-up');
+	const fail = await holdThenFail(page);
+	await rows(page).first().click();
+	await sheet(page).getByRole('button', { name: 'Supprimer' }).click();
+	await sheet(page).getByRole('button', { name: 'Supprimer' }).click();
+	await tapOutside(page);
+	await exercisesTab(page).click();
+	await expect
+		.poll(() => asked)
+		.toEqual(['La suppression n’est pas confirmée. Quitter quand même ?']);
+
+	// Ratée, elle n'a rien fait perdre.
+	fail();
+	await expect(failure(page)).toContainText('Suppression non confirmée');
+	await exercisesTab(page).click();
+	await expect(page.getByRole('heading', { name: 'Exercices' })).toBeVisible();
+	expect(asked).toHaveLength(1);
+});
+
+test('asks nothing when nothing is lost', async ({ page }) => {
+	const asked = answerQuestions(page);
+	await openExercise(page, 'push-up');
+	await exercisesTab(page).click();
+	await page.getByRole('link', { name: 'Pompe' }).click();
+
+	// Une feuille ouverte sans rien y changer, une saisie annulée, un résultat enregistré.
+	await button(page, 'Noter mes séries').click();
+	await tapOutside(page);
+	await button(page, 'Noter mes séries').click();
+	await field(page, 'Série 1').fill('8');
+	await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+	await correctFirst(page, '21');
+	await expect(page.getByText(/^Corrigé/)).toBeVisible();
+	await exercisesTab(page).click();
+	await expect(page.getByRole('heading', { name: 'Exercices' })).toBeVisible();
+
+	await page.getByRole('link', { name: 'Pompe' }).click();
+	await button(page, 'Noter mes séries').click();
+	await page.evaluate(() => location.reload());
+	await expect(sheet(page)).toBeHidden();
+	expect(asked).toEqual([]);
+});
+
 test('moves an empty entry to the new day, and leaves a filled one', async ({ page }) => {
 	const day = (time: number) =>
 		new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(time);
@@ -437,6 +581,7 @@ test('starts afresh from one exercise to the next', async ({ page }) => {
 	await button(page, 'Noter mes séries').click();
 	await field(page, 'Série 1').fill('8');
 	await tapOutside(page);
+	page.once('dialog', (dialog) => dialog.accept());
 	await page.evaluate(() => history.go(-2));
 	await expect(page.getByRole('heading', { name: 'Pompe' })).toBeVisible();
 	await button(page, 'Noter mes séries').click();

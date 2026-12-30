@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { holdThenFail, signIn } from './helpers';
 
 // L'arbre au format téléphone. La seed : les deux points de départ sont franchis, le L-sit groupé
 // est en cours et l'objectif est le L-sit de 30 s. Chaque test remet l'objectif et les acquis.
@@ -98,17 +98,6 @@ test('keeps the sheet open and says so when the network is down', async ({ page,
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	await act(page, lsit30, 'Viser cette étape');
 });
-
-/** Retient les envois jusqu'à l'appel de la fonction rendue, qui les fait échouer. */
-async function holdThenFail(page: Page) {
-	let release = () => {};
-	const released = new Promise<void>((done) => (release = done));
-	await page.route('**/remote/**', async (route) => {
-		await released;
-		await route.abort();
-	});
-	return release;
-}
 
 test('tells a failure while the sheet shows another step', async ({ page }) => {
 	const fail = await holdThenFail(page);

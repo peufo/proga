@@ -57,9 +57,8 @@ export class Entry {
 		return this.sets.some((value) => value !== null && value < target);
 	}
 
-	/** Vrai si fermer la feuille perdrait quelque chose. */
-	get isWorthKeeping(): boolean {
-		if (this.failure) return true;
+	/** Vrai si la saisie diffère de ce que montrait la feuille à son ouverture. */
+	get #isChanged(): boolean {
 		const { result, sets } = this;
 		if (!result) return this.date !== this.#openedOn || sets.some((value) => value !== null);
 		return (
@@ -68,6 +67,16 @@ export class Entry {
 			sets.length !== result.sets.length ||
 			sets.some((value, index) => value !== result.sets[index])
 		);
+	}
+
+	/** Vrai si fermer la feuille perdrait quelque chose. */
+	get isWorthKeeping(): boolean {
+		return this.failure !== null || this.#isChanged;
+	}
+
+	/** Vrai si quitter la fiche perdrait des séries : une suppression ratée n'en perd aucune. */
+	get isUnsaved(): boolean {
+		return this.#isChanged || (this.failure !== null && !this.removing);
 	}
 
 	/** Le jour a changé : une saisie encore vierge passe à `today`, une autre garde sa date. */

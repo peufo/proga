@@ -45,3 +45,14 @@ export async function submitSignIn(page: Page, password: string = SANDBOX_ACCOUN
 	await page.getByLabel('Mot de passe').fill(password);
 	await page.getByRole('button', { name: 'Se connecter' }).click();
 }
+
+/** Retient les envois jusqu'à l'appel de la fonction rendue, qui les fait échouer. */
+export async function holdThenFail(page: Page) {
+	let release = () => {};
+	const released = new Promise<void>((done) => (release = done));
+	await page.route('**/remote/**', async (route) => {
+		await released;
+		await route.abort();
+	});
+	return release;
+}

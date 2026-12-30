@@ -48,6 +48,18 @@ describe('Entry', () => {
 		expect(entry.isWorthKeeping).toBe(true);
 	});
 
+	it('is unsaved until its sets are, but not for a failed deletion', () => {
+		const failure = { title: 'Envoi non confirmé', message: '' };
+		const entry = new Entry(finished, TODAY);
+		expect(entry.isUnsaved).toBe(false);
+		entry.failure = failure;
+		expect(entry.isUnsaved).toBe(true);
+		entry.removing = true;
+		expect(entry).toMatchObject({ isUnsaved: false, isWorthKeeping: true });
+		entry.setValue(2, 11);
+		expect(entry.isUnsaved).toBe(true);
+	});
+
 	it('follows the day while nothing is entered', () => {
 		const tomorrow = '2026-12-31';
 		const empty = new Entry(null, TODAY);

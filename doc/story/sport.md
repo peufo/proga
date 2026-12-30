@@ -68,7 +68,7 @@ Conséquences, vérifiées dans la maquette :
 - **0 veut dire « tentée et ratée ».** La série ne franchit rien, mais le jour compte dans la suite. Une série sautée ne se note pas.
 - **Un exercice fait d'un côté à la fois :** une série couvre les deux côtés et vaut le plus faible des deux.
 - **Sur la fiche d'un exercice :** on note des séries à la date voulue, hors session, donc sans objectif ni retour. Un résultat déjà noté se corrige ou se supprime au même endroit. Venu d'une session, il garde son objectif ; son retour ne se corrige que s'il a été demandé, et une série sous l'objectif le fixe à « échec ». Un essai garde une seule série. Corrigé ou supprimé, il efface le brouillon que la session en gardait sur ce téléphone, qui réécrirait les anciennes séries. *Rejeté :* une case « session faite sans l'app », car oubliée ou mal remplie, elle fausserait l'objectif suivant.
-- **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double.
+- **Envoi sans réponse :** l'app garde la saisie et le dit. La renvoyer ne note rien en double. Quitter la fiche avant qu'une saisie soit enregistrée demande confirmation.
 - **Plusieurs résultats le même jour,** même pour le même exercice : tous sont gardés, et le jour compte une fois.
 - **Un exercice retiré ou disparu de la banque :** ses résultats restent, se corrigent et comptent dans la suite. On ne peut plus en noter de nouveaux. Retiré, l'exercice quitte la liste, mais sa fiche reste accessible par son adresse.
 - **Une étape disparue de l'arbre :** si elle était l'objectif, il n'y en a plus ; si elle était déclarée acquise, elle est ignorée. Rien n'est effacé : tout revient si l'étape revient.

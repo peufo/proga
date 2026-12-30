@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidate, refreshAll } from '$app/navigation';
+	import { beforeNavigate, invalidate, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ExerciseAnimation from '#lib/components/animation/ExerciseAnimation.svelte';
@@ -41,7 +41,7 @@
 	/** Relu à chaque ouverture et au retour sur la page : l'app peut rester ouverte la nuit. */
 	let today = $state('');
 	/** Un seul envoi à la fois sur la fiche. */
-	let sending = $state(false);
+	let sending = $state<'sets' | 'deletion' | null>(null);
 	let success = $state<string>();
 
 	function show(entry: Entry) {
@@ -101,7 +101,7 @@
 
 	async function send(entry: Entry, form: SentForm) {
 		const { removing } = entry;
-		sending = true;
+		sending = removing ? 'deletion' : 'sets';
 		entry.sent = true;
 		entry.failure = null;
 		try {
@@ -127,9 +127,22 @@
 				message: 'La réponse n’est pas arrivée. Réessaie : rien ne sera compté deux fois.'
 			};
 		} finally {
-			sending = false;
+			sending = null;
 		}
 	}
+
+	beforeNavigate(({ type, cancel }) => {
+		const unsaved = sending === 'sets' || entries.some((entry) => entry.isUnsaved);
+		if (!unsaved && !sending) return;
+		const loss = unsaved
+			? 'Tes séries ne sont pas enregistrées.'
+			: 'La suppression n’est pas confirmée.';
+		// Page rechargée ou fermée : le navigateur pose lui-même la question.
+		if (type !== 'leave' && confirm(`${loss} Quitter quand même ?`)) return;
+		cancel();
+		// Le retour du téléphone, même refusé, interrompt une relecture.
+		if (stale) void reread();
+	});
 </script>
 
 <svelte:window ononline={() => stale && reread()} />
@@ -225,7 +238,11 @@
 		{@render heading('sources', 'Sources')}
 		<ul class="flex flex-col gap-2">
 			{#each exercise.sources as { title, url } (url)}
-				<li><a href={url} rel="external" class="text-accent-text underline">{title}</a></li>
+				<li>
+					<a href={url} target="_blank" rel="external noopener" class="text-accent-text underline">
+						{title}
+					</a>
+				</li>
 			{/each}
 		</ul>
 		{#if exercise.estimated.length > 0}
@@ -244,7 +261,7 @@
 			{today}
 			limits={data.limits}
 			setsFirstObjective={current.setsFirstObjective}
-			busy={sending}
+			busy={sending !== null}
 			onsend={(form) => send(entry, form)}
 			oncancel={() => abandon(entry)}
 			onclose={() => {
