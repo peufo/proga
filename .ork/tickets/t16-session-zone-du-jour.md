@@ -4,7 +4,7 @@ title: "Session : zone du jour, renforcement et budget de temps"
 status: ready
 priority: normal
 story: doc/story/sport.md
-depends_on: [t14]
+depends_on: [t14, t20]
 plan_required: true
 lane:
 review:
@@ -34,29 +34,53 @@ Faits :
 - Le matériel disponible filtrera la session dans t19 : garder un seul endroit qui reçoit les choix du jour (durée, puis matériel).
 
 ## Done criteria
-- [ ] La zone du jour est, parmi celles que demandent les étapes en cours par « renforcé par », la moins récemment travaillée en renforcement ; jamais celle de la veille s'il y en a une autre.
+- [ ] La zone de la session est, parmi celles que demandent les étapes en cours par « renforcé par », la moins récemment travaillée en renforcement ; jamais celle de la session précédente s'il y en a une autre.
 - [ ] Le renforcement propose, pour chaque progression de la zone, son étape en cours, ou la dernière si tout est franchi ; la moins récemment travaillée d'abord, sans répéter un exercice de la figure.
-- [ ] Un curseur sur l'écran de départ choisit la durée, de 10 à 80 min par pas de 10. Il est à 40 par défaut chaque jour, s'utilise au clavier et annonce sa valeur aux lecteurs d'écran.
-- [ ] Bouger le curseur met à jour la liste des exercices et la durée estimée. Le choix vaut pour la journée, sur ce téléphone, et l'accueil montre la même liste.
+- [ ] Un curseur sur l'écran de départ choisit la durée, de 10 à 80 min par pas de 10. Il est à 40 par défaut à chaque nouvelle session, s'utilise au clavier et annonce sa valeur aux lecteurs d'écran.
+- [ ] Bouger le curseur met à jour la liste des exercices et la durée estimée. Le choix vaut pour la session, sur ce téléphone, et l'accueil montre la même liste.
 - [ ] La session vise la durée choisie, échauffement et souplesse compris, d'après une durée estimée par exercice (séries, côtés, mise en place, repos). Le renforcement prend le temps que la figure laisse.
 - [ ] Une figure d'équilibre (domaine principal `balance`) reçoit le temps prévu par son tableau dans la story, 15 min sur 40, et le renforcement en reçoit d'autant moins ; une figure de force garde le sien. Le type suit l'étape en cours.
-- [ ] Quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste.
+- [ ] Quand la zone de la session n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste.
 - [ ] À 10 min, la figure passe avant le renforcement ; à 80 min, la session ne répète aucun exercice.
-- [ ] Enregistrer un exercice ne change ni la zone, ni la liste de ce qui reste ce jour-là, sauf la figure suivante ouverte par une étape franchie.
-- [ ] Jour léger : seul un échec sur la figure le propose ; la règle des deux jours normaux ne change pas. Le curseur se place alors sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries, un exercice de renforcement garde toutes les siennes.
+- [ ] Enregistrer un exercice ne change ni la zone, ni la liste de ce qui reste dans la session, sauf la figure suivante ouverte par une étape franchie.
+- [ ] Pas de choix léger ou normal à l'écran, le curseur suffit. Après un échec sur la figure ou deux sessions normales d'affilée, il se place sur 20 au lieu de 40 et l'écran dit pourquoi. Laissé à 20 ou moins, la figure garde deux fois moins de séries ; au-dessus, la session est normale. Un exercice de renforcement garde toutes ses séries.
 - [ ] Sans lien « renforcé par », la session est la même qu'aujourd'hui.
-- [ ] Une simulation sur plusieurs semaines montre la rotation des zones et la part de jours légers.
+- [ ] Une simulation sur plusieurs semaines montre la rotation des zones et la part de sessions légères, avec une et avec trois sessions par jour.
 - [ ] L'accueil et l'écran de départ montrent la zone et la durée estimée.
 - [ ] La feuille d'une étape dit par quoi elle est renforcée, sans flèche dans la grille.
 - [ ] « Une session » dans la story décrit les nouvelles règles.
 - [ ] Les tests passent, e2e de la session compris
 
 ## Plan
+**Version 2, proposée le 2026-12-30, validée par Jonas.** La première liait la session au jour et gardait un choix léger ou normal.
+
+### A. La session, sans le jour
+Fait dans t20, à intégrer d'abord.
+
+### B. La session complète (ce ticket)
+1. **Calcul (`plan.ts`, nouveau `reinforcement.ts`).** Le serveur rend toute la file, calculée sur les résultats d'avant la session : la figure (trois exercices au plus), puis le renforcement, zone de la session d'abord et zones suivantes ensuite. Chaque exercice porte son bloc, sa zone, sa durée estimée et s'il est déjà fait. Zone : la plus ancienne ; à égalité, celle qui a eu le moins d'exercices la dernière fois. Deux progressions au même exercice n'en donnent qu'un.
+2. **Coupe selon la durée, sur le téléphone,** par une fonction pure : le curseur répond sans réseau, et l'accueil montre la même liste.
+3. **Durée estimée :** séries, côtés, 5 s de mise en place par tenue, 3 s par répétition, repos, 30 s pour changer d'exercice. Échauffement et souplesse sont réservés dans le total.
+4. **Session légère :** l'échec ne se lit que sur les exercices du chemin. Le renforcement y garde ses séries et compte pour la progression.
+5. **« Étape franchie » :** l'exercice dit s'il l'est déjà, sinon l'app l'annoncerait à chaque fois. `VERSION` du brouillon passe à 2.
+6. **Écran de départ et accueil :** curseur, zone, durée estimée, un seul bouton « Commencer ». Les choix de la session vivent dans un seul module, que t19 complétera avec le matériel.
+7. **Feuille d'une étape :** « Renforcée par … ».
+8. **Tests et story :** simulation, specs, e2e de la session, de l'accueil et de l'arbre, « Une session » réécrite.
+
+Choix proposés, sans remarque de Jonas sur la version 1 :
+- **Équilibre :** les séries dosées servent de mesure, puis des essais libres, non notés, jusqu'au temps prévu. Ici, seulement le temps réservé et une ligne de texte.
+- **Longues durées :** l'arbre actuel ne remplit pas plus de 50 min environ sans répéter un exercice. Le curseur va à 80, et l'écran dit la durée réelle.
+- **Avant t17 :** l'écran compte l'échauffement et la souplesse dans la durée et le dit, sans les guider.
+
+Simulation jetable (vrai arbre, athlète simulé, une session par jour) : à 40 min, 6 à 7 exercices et 1 à 2 min inutilisées ; à 60, 70 et 80 min, 9, 19 et 29 min vides ; zone principale jamais répétée deux fois de suite. À refaire avec plusieurs sessions par jour.
 
 ## Questions
 - 2026-12-30 — quand la zone du jour n'a plus d'exercice, la suivante de la rotation remplit-elle le reste d'une longue session ? Jonas : oui
 - 2026-12-30 — un jour léger place-t-il le curseur sur 20, avec deux fois moins de séries sur la figure et toutes celles du renforcement ? Jonas : oui
 - 2026-12-30 — comment remplir les 15 min d'une figure d'équilibre, alors que le dosage donne environ 3 séries : plus de séries courtes, ou des essais libres dans un temps donné ? (ouverte, à trancher dans le plan)
+- 2026-12-30 — léger ou normal, un choix à l'écran ? Jonas : non, le curseur suffit
+- 2026-12-30 — Jonas : retirer la notion de « jour ». Une session est une session, et il peut en faire trois dans la journée
+- 2026-12-30 — reprendre les anciens résultats ? Jonas : non, il n'a pas encore utilisé l'app
 
 ## Review
 
@@ -65,3 +89,6 @@ Faits :
 - 2026-12-30 — ajout de l'affichage de « renforcé par », oublié au découpage (validé par Jonas)
 - 2026-12-30 — Jonas : un curseur de 10 à 80 min par pas de 10, à 40 par défaut, remplace les durées de 45 et 22 min
 - 2026-12-30 — ajout du temps de figure selon son type, force ou équilibre (demandé par Jonas)
+- 2026-12-30 — pris en session, plan proposé
+- 2026-12-30 — plan repris après les remarques de Jonas : sessions indépendantes du jour, sans choix léger ou normal
+- 2026-12-30 — plan validé ; la partie A est devenue t20, à faire d'abord
