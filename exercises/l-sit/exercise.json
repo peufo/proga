@@ -2,6 +2,7 @@
 	"name": "L-sit",
 	"domain": "core",
 	"secondaryDomains": ["push"],
+	"zone": "abs",
 	"measure": "seconds",
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "quadriceps", "triceps", "bas des trapèzes"],
 	"cues": [

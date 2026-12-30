@@ -3,6 +3,7 @@
 	"domain": "mobility",
 	"secondaryDomains": [],
 	"measure": "seconds",
+	"hold": 30,
 	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche"],
 	"cues": [

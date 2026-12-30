@@ -6,7 +6,7 @@ import { pathTo, stepStates } from '#lib/server/domain/index.js';
 import { placeSteps, treeView } from './tree';
 
 /** Étapes d'un arbre fictif, chacune sur son propre exercice, à 10 s. */
-type Steps = Record<string, { domain?: Domain; requires?: string[] }>;
+type Steps = Record<string, { domain?: Domain; requires?: string[]; reinforcedBy?: string[] }>;
 
 function catalogOf(steps: Steps): Catalog {
 	const entries = Object.entries(steps);
@@ -17,6 +17,7 @@ function catalogOf(steps: Steps): Catalog {
 				{
 					name: id,
 					domain,
+					zone: 'abs',
 					secondaryDomains: [],
 					measure: 'seconds',
 					muscles: ['abdominaux'],
@@ -27,11 +28,12 @@ function catalogOf(steps: Steps): Catalog {
 			])
 		),
 		{
-			steps: entries.map(([id, { requires = [] }]) => ({
+			steps: entries.map(([id, { requires = [], reinforcedBy }]) => ({
 				id,
 				exercise: id,
 				criterion: 10,
 				requires,
+				reinforcedBy,
 				sets: 3,
 				rest: 60,
 				increment: 1,
@@ -119,6 +121,20 @@ describe('placeSteps', () => {
 		}
 		const cells = Object.values(cellsOf(catalogOf(steps)));
 		expect(new Set(cells).size).toBe(40);
+	});
+});
+
+describe('a reinforcing step', () => {
+	it('changes neither the grid, nor the path, nor what is passed', () => {
+		const steps = { a: {}, b: { requires: ['a'] }, extra: {} };
+		const plain = catalogOf(steps);
+		const reinforced = catalogOf({ ...steps, b: { requires: ['a'], reinforcedBy: ['extra'] } });
+		const statesOf = (tree: Catalog) => stepStates(tree.steps, new Map([['b', 10]]), new Map());
+
+		expect(placeSteps(reinforced)).toEqual(placeSteps(plain));
+		expect(pathTo(reinforced.steps, 'b').map(({ id }) => id)).toEqual(['a', 'b']);
+		expect(statesOf(reinforced)).toEqual(statesOf(plain));
+		expect(statesOf(reinforced).get('extra')?.status).toBe('current');
 	});
 });
 

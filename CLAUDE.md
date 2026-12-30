@@ -8,7 +8,7 @@ Monorepo contenant :
 - `packages/api-contract/openapi.json` : le contrat versionné de cette API, pour une future app Swift ;
 - `animation/` : avatars et mouvements des exercices (Blender et Python, hors de l'app), voir `animation/README.md`.
 
-Dans un `exercises/<id>/exercise.json`, `oneSided: true` veut dire que l'exercice se fait d'un côté puis de l'autre.
+Dans un `exercises/<id>/exercise.json`, `oneSided: true` veut dire que l'exercice se fait d'un côté puis de l'autre. Dans `tree.json`, `requires` cite les étapes obligatoires et `reinforcedBy` celles qui aident sans l'être.
 
 La base technique vient de Poj (`../poj`), une app de flashcards du même auteur. Le sujet et les décisions sont dans `doc/` : `vision.md`, `decisions.md`, `story/sport.md`.
 

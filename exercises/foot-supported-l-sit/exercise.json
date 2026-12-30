@@ -2,6 +2,7 @@
 	"name": "L-sit, talons au sol",
 	"domain": "core",
 	"secondaryDomains": ["push"],
+	"zone": "push",
 	"measure": "seconds",
 	"muscles": ["triceps", "bas des trapèzes", "abdominaux"],
 	"cues": [

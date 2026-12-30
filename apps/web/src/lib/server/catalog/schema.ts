@@ -1,10 +1,13 @@
 import * as z from 'zod';
 
-// Format des fichiers de la banque (`exercises/<id>/`) et de l'arbre (`tree.json`). Une clé
-// inconnue est refusée : elle signale une faute de frappe.
+// Format des fichiers de la banque (`exercises/<id>/`), de l'arbre (`tree.json`) et de
+// l'échauffement (`warm-up.json`). Une clé inconnue est refusée : elle signale une faute de frappe.
 
 /** Domaines, dans l'ordre des lignes de la grille. */
 export const DOMAINS = ['pull', 'core', 'push', 'balance', 'mobility', 'legs'] as const;
+
+/** Zones du corps : une session se concentre sur une seule. */
+export const ZONES = ['abs', 'hips', 'push', 'pull', 'legs'] as const;
 
 /** Unité des valeurs d'un exercice. */
 export const MEASURES = ['seconds', 'reps'] as const;
@@ -51,7 +54,11 @@ export const exerciseSchema = z
 		name: text,
 		domain: z.enum(DOMAINS),
 		secondaryDomains: unique(z.enum(DOMAINS)),
+		/** Obligatoire si une étape utilise l'exercice. */
+		zone: z.enum(ZONES).optional(),
 		measure: z.enum(MEASURES),
+		/** Durée conseillée d'une tenue, en secondes. Obligatoire pour un étirement cité par une étape. */
+		hold: count.optional(),
 		/** Fait d'un côté puis de l'autre : une série couvre les deux et vaut le plus faible. */
 		oneSided: z.literal(true).optional(),
 		muscles: z.array(text).min(1),
@@ -66,6 +73,10 @@ export const exerciseSchema = z
 		path: ['secondaryDomains'],
 		error: 'Le domaine principal ne se répète pas ici.'
 	})
+	.refine(({ hold, measure }) => hold === undefined || measure === 'seconds', {
+		path: ['hold'],
+		error: 'Une durée de tenue demande une mesure en secondes.'
+	})
 	.refine(...sourcedOrEstimated(EXERCISE_ESTIMABLE));
 
 const stepSchema = z
@@ -76,6 +87,13 @@ const stepSchema = z
 		criterion: count,
 		/** Étapes à franchir juste avant ; vide pour un point de départ. */
 		requires: unique(idSchema),
+		/**
+		 * Étapes qui renforcent celle-ci sans être obligatoires : la plus avancée de chaque
+		 * progression. Elles ne bloquent rien et ne sont pas acquises avec elle.
+		 */
+		reinforcedBy: unique(idSchema).optional(),
+		/** Exercices d'étirement liés à cette étape. */
+		stretches: unique(idSchema).optional(),
 		sets: count,
 		/** Repos entre deux séries, en secondes. */
 		rest: count,
@@ -89,6 +107,20 @@ const stepSchema = z
 
 /** `tree.json`. */
 export const treeSchema = z.strictObject({ steps: z.array(stepSchema).min(1) });
+
+const warmUpList = z
+	.array(z.strictObject({ exercise: idSchema, seconds: count }))
+	.refine(
+		(items) => new Set(items.map(({ exercise }) => exercise)).size === items.length,
+		'Exercice en double dans la liste.'
+	);
+
+/** `warm-up.json` : l'échauffement de toutes les sessions, dans l'ordre, sans critère. */
+export const warmUpSchema = z.strictObject({
+	normal: warmUpList,
+	/** Pour une session courte. */
+	short: warmUpList
+});
 
 const vector = z.tuple([z.number(), z.number(), z.number()]);
 const quaternion = z.tuple([z.number(), z.number(), z.number(), z.number()]);
@@ -149,5 +181,7 @@ export const thumbnailSchema = z.strictObject({
 
 export type Thumbnail = z.infer<typeof thumbnailSchema>;
 export type Domain = (typeof DOMAINS)[number];
+export type Zone = (typeof ZONES)[number];
+export type WarmUp = z.infer<typeof warmUpSchema>;
 export type Measure = (typeof MEASURES)[number];
 export type Step = z.infer<typeof stepSchema>;

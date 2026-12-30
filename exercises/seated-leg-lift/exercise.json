@@ -2,6 +2,7 @@
 	"name": "Levée de jambe assis",
 	"domain": "core",
 	"secondaryDomains": ["mobility"],
+	"zone": "hips",
 	"measure": "reps",
 	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche", "abdominaux"],

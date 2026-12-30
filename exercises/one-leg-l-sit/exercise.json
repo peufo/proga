@@ -2,6 +2,7 @@
 	"name": "L-sit, une jambe tendue",
 	"domain": "core",
 	"secondaryDomains": ["push"],
+	"zone": "hips",
 	"measure": "seconds",
 	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "quadriceps", "triceps"],

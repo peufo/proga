@@ -110,6 +110,7 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 
 ```
 tree.json             l'arbre, à part de la banque
+warm-up.json          l'échauffement, commun à toutes les sessions
 exercises/
   tuck-planche/
     exercise.json     métadonnées, validées par un schéma
@@ -119,7 +120,7 @@ exercises/
 avatars/              communs à tous les exercices, sur le même squelette
 ```
 
-- La banque et l'arbre sont à la racine du dépôt. Ils sont embarqués dans l'app au build ; `bun run catalog:check` les contrôle avant.
+- La banque, l'arbre et l'échauffement sont à la racine du dépôt. Ils sont embarqués dans l'app au build ; `bun run catalog:check` les contrôle avant.
 - Le nom du dossier est l'identifiant de l'exercice : il ne change plus une fois utilisé.
 - L'avatar et Blender restent hors du dossier : un mouvement sert à tous les avatars.
 - Un exercice sans mouvement reste utilisable : le rendu peut arriver après.
@@ -176,9 +177,9 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 
 - Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
 
-## La suite : une session complète (2026-12-30, pas encore en place)
+## La suite : une session complète (2026-12-30, en cours)
 
-**Le problème.** Une session dure 4 à 10 minutes (estimation : 3 séries, repos prévu, 3 s par répétition). Jonas en veut 45 à 50, et la moitié en version allégée. Ajouter des exercices ne suffit pas : la session ne prend que les étapes en cours du chemin, trois au plus, et une étape franchie n'y revient jamais.
+**Le problème.** Une session dure 4 à 10 minutes (estimation : 3 séries, repos prévu, 3 s par répétition). Jonas en veut 40 en général, plus ou moins selon la journée. Ajouter des exercices ne suffit pas : la session ne prend que les étapes en cours du chemin, trois au plus, et une étape franchie n'y revient jamais.
 
 ### Décisions de Jonas
 
@@ -186,6 +187,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Le renforcement sert les objectifs.** *Rejeté :* compléter avec les domaines que les objectifs ne demandent pas. Une zone qu'aucun objectif ne demande n'est donc jamais travaillée : pour l'ajouter, on ajoute un objectif.
 - **Une session se concentre sur une zone,** les abdos ou les hanches par exemple. *Rejeté :* tout le corps à chaque session, le temps ne suffit pas.
 - **La variété vient de la rotation** du renforcement d'une session à l'autre.
+- **La durée se choisit avec un curseur,** de 10 à 80 min par pas de 10, à 40 par défaut. *Remplacé :* deux durées fixes, 45 min et la moitié en allégée.
 
 ### Règles (validées le 2026-12-30)
 
@@ -193,18 +195,32 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Les fondamentaux entrent dans l'arbre** en courtes progressions (pompe inclinée, pompe, pompe déclinée). Le renforcement propose l'étape en cours de la progression ; une fois tout franchi, il garde la dernière.
 - **Une zone par exercice,** liste fermée : abdos, hanches, poussée, tirage, jambes. Les domaines ne suffisent pas : « gainage » mélange abdos et hanches.
 - **Choix de la zone :** parmi celles que demandent les étapes en cours des objectifs, la moins récemment travaillée en renforcement. Jamais la même deux jours de suite s'il y en a une autre. Choisie d'après les jours passés, elle ne change pas en cours de journée.
-- **Quatre blocs,** remplis selon un budget de temps, 45 min ou 22 en allégée :
+- **Quatre blocs,** remplis selon la durée choisie. Les parts sont indicatives :
 
-  | Bloc | Normale | Allégée | Contenu |
-  | --- | --- | --- | --- |
-  | Échauffement | 5 min | 3 min | liste fixe, sans objectif du jour ni critère |
-  | Figure | 10 min | 5 min | étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord |
-  | Renforcement | 25 min | 11 min | 4 ou 5 exercices de la zone du jour, 2 en allégée |
-  | Souplesse | 5 min | 3 min | étirements liés à la figure |
+  | Durée | Échauffement | Figure | Renforcement | Souplesse |
+  | --- | --- | --- | --- | --- |
+  | 10 min | 3 min | 5 min | ce qui reste | aucune |
+  | 20 min | 3 min | 5 min | 9 min | 3 min |
+  | 40 min | 5 min | 5 à 10 min | 20 à 25 min | 5 min |
+  | 80 min | 5 min | 5 à 10 min | 60 à 65 min | 5 min |
 
-  Le renforcement reçoit le temps que la figure n'utilise pas : un L-sit seul prend 4 à 6 minutes.
-- **Jour léger :** deux fois moins de séries sur la figure. En renforcement, deux fois moins d'exercices, avec toutes leurs séries. Seul un échec sur la figure le propose : avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
+  L'échauffement est une liste fixe, sans objectif du jour ni critère. La figure prend les étapes en cours d'un objectif que la zone du jour sert, le moins récemment travaillé d'abord. Les étirements sont liés à la figure. Le renforcement reçoit tout le temps que les autres n'utilisent pas : un L-sit seul prend 4 à 6 minutes.
+- **Jour léger :** seul un échec sur la figure le propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
 - **Contenu :** 15 à 20 exercices de plus pour commencer, utilisables sans animation.
+
+### À confirmer par Jonas
+
+- **Session longue :** quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
+- **Jour léger et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.
+
+### Le format (en place)
+
+La session ne s'en sert pas encore.
+
+- **`zone`,** sur l'exercice : obligatoire dès qu'une étape l'utilise. La zone d'une progression de renforcement est celle de l'étape citée.
+- **`reinforcedBy`,** sur l'étape : la plus avancée de chaque progression. Elle ne peut être ni sur le chemin de l'étape, ni une étape qui la demande : une figure ne se renforce pas par plus dur qu'elle.
+- **`stretches`,** sur l'étape : des exercices d'étirement, qui ont chacun une durée de tenue (`hold`, en secondes).
+- **`warm-up.json` :** une liste normale et une courte (`short`, pour 20 min ou moins), faites d'exercices de la banque avec une durée. Le nom, les points d'attention et l'animation y servent donc aussi. *Rejeté :* du texte libre.
 
 ## Sources
 

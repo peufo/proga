@@ -2,6 +2,7 @@
 	"name": "Pompe",
 	"domain": "push",
 	"secondaryDomains": ["core"],
+	"zone": "push",
 	"measure": "reps",
 	"muscles": ["pectoraux", "triceps", "deltoïde antérieur", "dentelé"],
 	"cues": [

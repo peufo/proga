@@ -1,5 +1,5 @@
-// Lecture de la banque et de l'arbre sur le disque, pour `scripts/check-catalog.ts`. L'app, elle,
-// les reçoit de Vite (`index.ts`).
+// Lecture de la banque, de l'arbre et de l'échauffement sur le disque, pour
+// `scripts/check-catalog.ts`. L'app, elle, les reçoit de Vite (`index.ts`).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildCatalog, CatalogError, parseFile, type Catalog } from './catalog';
@@ -9,8 +9,8 @@ import { movementSchema } from './schema';
 const EXERCISE_FILES = ['exercise.json', 'movement.json', 'movement.py', 'thumbnail.json'];
 
 /**
- * Lit et contrôle `exercises/` et `tree.json` dans `root`, mouvements et fichiers imprévus
- * compris. Lève une `CatalogError` qui liste tous les problèmes.
+ * Lit et contrôle `exercises/`, `tree.json` et `warm-up.json` dans `root`, mouvements et
+ * fichiers imprévus compris. Lève une `CatalogError` qui liste tous les problèmes.
  */
 export function readCatalog(root: string): Catalog {
 	const problems: string[] = [];
@@ -55,7 +55,10 @@ export function readCatalog(root: string): Catalog {
 	}
 
 	try {
-		const catalog = buildCatalog(exercises, readJson('tree.json'), {}, thumbnails);
+		const catalog = buildCatalog(exercises, readJson('tree.json'), {
+			thumbnailFiles: thumbnails,
+			warmUpFile: readJson('warm-up.json')
+		});
 		if (problems.length === 0) return catalog;
 	} catch (error) {
 		if (!(error instanceof CatalogError)) throw error;

@@ -3,6 +3,7 @@ import { buildCatalog } from '../catalog/catalog';
 const exercise = {
 	name: 'Exercice',
 	domain: 'core',
+	zone: 'abs',
 	secondaryDomains: [],
 	measure: 'seconds',
 	muscles: ['abdominaux'],

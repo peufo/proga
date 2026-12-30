@@ -3,6 +3,7 @@
 	"domain": "mobility",
 	"secondaryDomains": [],
 	"measure": "seconds",
+	"hold": 30,
 	"muscles": ["ischio-jambiers", "bas du dos"],
 	"cues": [
 		"Plier depuis les hanches, dos droit",

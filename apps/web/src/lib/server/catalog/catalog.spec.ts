@@ -7,6 +7,7 @@ const exercise = {
 	name: 'L-sit',
 	domain: 'core',
 	secondaryDomains: ['push'],
+	zone: 'abs',
 	measure: 'seconds',
 	muscles: ['abdominaux'],
 	cues: ['Bras tendus'],
@@ -50,7 +51,7 @@ describe('buildCatalog', () => {
 					step('d')
 				]
 			},
-			{ 'l-sit': '/movement.json' }
+			{ movementUrls: { 'l-sit': '/movement.json' } }
 		);
 
 		expect(catalog.exercises.get('l-sit')).toEqual({
@@ -72,6 +73,8 @@ describe('buildCatalog', () => {
 		['an unknown domain', { domain: 'arms' }, 'domain'],
 		['an unknown secondary domain', { secondaryDomains: ['strength'] }, 'secondaryDomains.0'],
 		['the main domain repeated', { secondaryDomains: ['core'] }, 'secondaryDomains'],
+		['an unknown zone', { zone: 'arms' }, 'zone'],
+		['a hold counted in repetitions', { measure: 'reps', hold: 30 }, 'hold'],
 		['an unknown measure', { measure: 'minutes' }, 'measure'],
 		['an empty name', { name: ' ' }, 'name'],
 		[
@@ -96,6 +99,8 @@ describe('buildCatalog', () => {
 		['no increment', { increment: undefined }, 'increment'],
 		['a malformed id', { id: 'L sit' }, 'id'],
 		['the same required step twice', { requires: ['b', 'b'] }, 'requires'],
+		['the same reinforcing step twice', { reinforcedBy: ['b', 'b'] }, 'reinforcedBy'],
+		['the same stretch twice', { stretches: ['b', 'b'] }, 'stretches'],
 		['neither source nor estimate', { estimated: undefined }, 'sources'],
 		[
 			'no source and an incomplete estimate',
@@ -146,6 +151,60 @@ describe('buildCatalog', () => {
 		]);
 	});
 
+	it('refuses a step whose exercise has no zone', () => {
+		expect(exerciseProblems({ zone: undefined })).toEqual([
+			'tree.json : a utilise un exercice sans `zone`, l-sit'
+		]);
+	});
+
+	it('accepts reinforcing steps and stretches', () => {
+		const stretch = { ...exercise, zone: undefined, hold: 30 };
+		const { steps } = buildCatalog(
+			{ 'l-sit': exercise, 'push-up': exercise, stretch },
+			{
+				steps: [
+					step('a', [], { reinforcedBy: ['push'], stretches: ['stretch'] }),
+					step('push', [], { exercise: 'push-up' })
+				]
+			}
+		);
+
+		expect(steps.get('a')).toMatchObject({ reinforcedBy: ['push'], stretches: ['stretch'] });
+	});
+
+	it('refuses a reinforcing step that is unknown or on the same progression', () => {
+		const middle = step('b', ['a'], { criterion: 11, reinforcedBy: ['b', 'ghost'] });
+
+		expect(
+			problemsOf({ 'l-sit': exercise }, [
+				step('a', [], { reinforcedBy: ['c'] }),
+				middle,
+				step('c', ['b'], { criterion: 12, reinforcedBy: ['a'] })
+			])
+		).toEqual([
+			'tree.json : a est renforcée par c, qui la demande',
+			'tree.json : b est renforcée par elle-même',
+			'tree.json : b est renforcée par une étape inconnue, ghost',
+			"tree.json : c est renforcée par a, qu'elle demande déjà"
+		]);
+	});
+
+	it('refuses a stretch that is unknown, retired or without a hold', () => {
+		const exercises = {
+			'l-sit': exercise,
+			old: { ...exercise, hold: 30, retired: true },
+			endless: exercise
+		};
+
+		expect(
+			problemsOf(exercises, [step('a', [], { stretches: ['ghost', 'old', 'endless'] })])
+		).toEqual([
+			'tree.json : a cite un étirement inconnu, ghost',
+			'tree.json : a cite un étirement retiré, old',
+			'tree.json : a cite un étirement sans `hold`, endless'
+		]);
+	});
+
 	it('refuses a criterion that does not rise along the same exercise', () => {
 		const exercises = { 'l-sit': exercise, tuck: exercise };
 		const middle = step('b', ['a'], { exercise: 'tuck', criterion: 5 });
@@ -172,6 +231,42 @@ describe('buildCatalog', () => {
 				step('c', ['a'])
 			])
 		).toEqual(['tree.json : boucle : a → b → c → a']);
+	});
+});
+
+describe('warm-up', () => {
+	const exercises = { 'l-sit': exercise, old: { ...exercise, retired: true } };
+	const build = (warmUpFile: unknown) =>
+		buildCatalog(exercises, { steps: [step('a')] }, { warmUpFile });
+	const item = (id: string) => ({ exercise: id, seconds: 60 });
+
+	it('keeps both lists in order', () => {
+		const warmUp = { normal: [item('l-sit')], short: [] };
+
+		expect(build(warmUp).warmUp).toEqual(warmUp);
+	});
+
+	it('refuses an unknown or retired exercise', () => {
+		expect(catalogProblems(() => build({ normal: [item('ghost')], short: [item('old')] }))).toEqual(
+			[
+				'warm-up.json : normal : exercice inconnu, ghost',
+				'warm-up.json : short : exercice retiré, old'
+			]
+		);
+	});
+
+	it.each([
+		['a missing list', { normal: [] }, 'short'],
+		['the same exercise twice', { normal: [item('l-sit'), item('l-sit')], short: [] }, 'normal'],
+		[
+			'an exercise without duration',
+			{ normal: [{ exercise: 'l-sit' }], short: [] },
+			'normal.0.seconds'
+		]
+	])('refuses %s', (_, warmUp, field) => {
+		expect(catalogProblems(() => build(warmUp))).toEqual([
+			expect.stringContaining(`warm-up.json : ${field} : `)
+		]);
 	});
 });
 

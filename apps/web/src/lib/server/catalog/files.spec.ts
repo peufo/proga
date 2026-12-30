@@ -9,6 +9,7 @@ const exercise = {
 	name: 'L-sit',
 	domain: 'core',
 	secondaryDomains: [],
+	zone: 'abs',
 	measure: 'seconds',
 	muscles: ['abdominaux'],
 	cues: ['Bras tendus'],
@@ -56,6 +57,7 @@ describe('readCatalog', () => {
 	beforeEach(() => {
 		root = mkdtempSync(join(tmpdir(), 'proga-catalog-'));
 		write('tree.json', tree);
+		write('warm-up.json', { normal: [{ exercise: 'l-sit', seconds: 60 }], short: [] });
 		write('exercises/l-sit/exercise.json', exercise);
 	});
 	afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -70,6 +72,7 @@ describe('readCatalog', () => {
 		expect([...catalog.exercises.keys()]).toEqual(['l-sit']);
 		expect(catalog.exercises.get('l-sit')?.thumbnail).toEqual(thumbnail);
 		expect([...catalog.steps.keys()]).toEqual(['l-sit-1']);
+		expect(catalog.warmUp.normal).toEqual([{ exercise: 'l-sit', seconds: 60 }]);
 	});
 
 	it('ignores hidden files', () => {
@@ -97,14 +100,16 @@ describe('readCatalog', () => {
 		);
 	});
 
-	it.each(['tree.json', 'exercises/l-sit/exercise.json', 'exercises/l-sit/movement.json'])(
-		'refuses broken JSON in %s',
-		(file) => {
-			write(file, '{');
+	it.each([
+		'tree.json',
+		'warm-up.json',
+		'exercises/l-sit/exercise.json',
+		'exercises/l-sit/movement.json'
+	])('refuses broken JSON in %s', (file) => {
+		write(file, '{');
 
-			expect(problems()[0]).toMatch(`${file} : `);
-		}
-	);
+		expect(problems()[0]).toMatch(`${file} : `);
+	});
 
 	it('refuses a malformed movement', () => {
 		write('exercises/l-sit/movement.json', { ...movement, rotations: [] });

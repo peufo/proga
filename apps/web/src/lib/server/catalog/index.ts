@@ -1,9 +1,11 @@
-// Le catalogue de l'app : la banque (`exercises/`) et l'arbre (`tree.json`), à la racine du
-// dépôt, embarqués par Vite dans le serveur. Rien n'est lu sur le disque en production.
+// Le catalogue de l'app : la banque (`exercises/`), l'arbre (`tree.json`) et l'échauffement
+// (`warm-up.json`), à la racine du dépôt, embarqués par Vite dans le serveur. Rien
+// n'est lu sur le disque en production.
 //
 // Réservé à la couche web (règle ESLint) : `import.meta.glob` n'existe pas hors de Vite. Le
 // domaine reçoit un `Catalog` en paramètre.
 import tree from '../../../../../../tree.json';
+import warmUpFile from '../../../../../../warm-up.json';
 import { buildCatalog } from './catalog';
 
 const exercises = import.meta.glob<unknown>('../../../../../../exercises/*/exercise.json', {
@@ -28,9 +30,8 @@ function byFolder<T>(files: Record<string, T>): Record<string, T> {
 	);
 }
 
-export const catalog = buildCatalog(
-	byFolder(exercises),
-	tree,
-	byFolder(movementUrls),
-	byFolder(thumbnails)
-);
+export const catalog = buildCatalog(byFolder(exercises), tree, {
+	movementUrls: byFolder(movementUrls),
+	thumbnailFiles: byFolder(thumbnails),
+	warmUpFile
+});

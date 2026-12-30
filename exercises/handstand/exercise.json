@@ -2,6 +2,7 @@
 	"name": "Handstand",
 	"domain": "balance",
 	"secondaryDomains": ["push"],
+	"zone": "push",
 	"measure": "seconds",
 	"muscles": ["fléchisseurs du poignet", "trapèze supérieur", "deltoïde antérieur", "triceps"],
 	"cues": [
