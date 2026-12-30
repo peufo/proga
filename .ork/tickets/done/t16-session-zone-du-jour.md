@@ -1,7 +1,7 @@
 ---
 id: t16
 title: "Session : zone du jour, renforcement et budget de temps"
-status: ready
+status: done
 priority: normal
 story: doc/story/sport.md
 depends_on: [t14, t20]
@@ -11,7 +11,7 @@ review:
 model: opus
 effort:
 zones: [apps/web/src/lib/server/domain/session, apps/web/src/lib/server/domain/progress, apps/web/src/lib/server/testing, apps/web/src/routes/(app)/session, apps/web/src/routes/(app)/SessionCard.svelte, apps/web/src/routes/(app)/tree/StepSheet.svelte, apps/web/src/lib/server/web/tree.ts, apps/web/e2e/session.e2e.ts, doc/story/sport.md]
-branch:
+branch: ticket/t16-session-zone-du-jour
 agent:
 paused:
 created: 2026-12-30
@@ -34,22 +34,22 @@ Faits :
 - Le matériel disponible filtrera la session dans t19 : garder un seul endroit qui reçoit les choix du jour (durée, puis matériel).
 
 ## Done criteria
-- [ ] La zone de la session est, parmi celles que demandent les étapes en cours par « renforcé par », la moins récemment travaillée en renforcement ; jamais celle de la session précédente s'il y en a une autre.
-- [ ] Le renforcement propose, pour chaque progression de la zone, son étape en cours, ou la dernière si tout est franchi ; la moins récemment travaillée d'abord, sans répéter un exercice de la figure.
-- [ ] Un curseur sur l'écran de départ choisit la durée, de 10 à 80 min par pas de 10. Il est à 40 par défaut à chaque nouvelle session, s'utilise au clavier et annonce sa valeur aux lecteurs d'écran.
-- [ ] Bouger le curseur met à jour la liste des exercices et la durée estimée. Le choix vaut pour la session, sur ce téléphone, et l'accueil montre la même liste.
-- [ ] La session vise la durée choisie, échauffement et souplesse compris, d'après une durée estimée par exercice (séries, côtés, mise en place, repos). Le renforcement prend le temps que la figure laisse.
-- [ ] Une figure d'équilibre (domaine principal `balance`) reçoit le temps prévu par son tableau dans la story, 15 min sur 40, et le renforcement en reçoit d'autant moins ; une figure de force garde le sien. Le type suit l'étape en cours.
-- [ ] Quand la zone de la session n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste.
-- [ ] À 10 min, la figure passe avant le renforcement ; à 80 min, la session ne répète aucun exercice.
-- [ ] Enregistrer un exercice ne change ni la zone, ni la liste de ce qui reste dans la session, sauf la figure suivante ouverte par une étape franchie.
-- [ ] Pas de choix léger ou normal à l'écran, le curseur suffit. Après un échec sur la figure ou deux sessions normales d'affilée, il se place sur 20 au lieu de 40 et l'écran dit pourquoi. Laissé à 20 ou moins, la figure garde deux fois moins de séries ; au-dessus, la session est normale. Un exercice de renforcement garde toutes ses séries.
-- [ ] Sans lien « renforcé par », la session est la même qu'aujourd'hui.
-- [ ] Une simulation sur plusieurs semaines montre la rotation des zones et la part de sessions légères, avec une et avec trois sessions par jour.
-- [ ] L'accueil et l'écran de départ montrent la zone et la durée estimée.
-- [ ] La feuille d'une étape dit par quoi elle est renforcée, sans flèche dans la grille.
-- [ ] « Une session » dans la story décrit les nouvelles règles.
-- [ ] Les tests passent, e2e de la session compris
+- [x] La zone de la session est, parmi celles que demandent les étapes en cours par « renforcé par », la moins récemment travaillée en renforcement ; jamais celle de la session précédente s'il y en a une autre.
+- [x] Le renforcement propose, pour chaque progression de la zone, son étape en cours, ou la dernière si tout est franchi ; la moins récemment travaillée d'abord, sans répéter un exercice de la figure.
+- [x] Un curseur sur l'écran de départ choisit la durée, de 10 à 80 min par pas de 10. Il est à 40 par défaut à chaque nouvelle session, s'utilise au clavier et annonce sa valeur aux lecteurs d'écran.
+- [x] Bouger le curseur met à jour la liste des exercices et la durée estimée. Le choix vaut pour la session, sur ce téléphone, et l'accueil montre la même liste.
+- [x] La session vise la durée choisie, échauffement et souplesse compris, d'après une durée estimée par exercice (séries, côtés, mise en place, repos). Le renforcement prend le temps que la figure laisse.
+- [x] Une figure d'équilibre (domaine principal `balance`) reçoit le temps prévu par son tableau dans la story, 15 min sur 40, et le renforcement en reçoit d'autant moins ; une figure de force garde le sien. Le type suit l'étape en cours.
+- [x] Quand la zone de la session n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste.
+- [x] À 10 min, la figure passe avant le renforcement ; à 80 min, la session ne répète aucun exercice.
+- [x] Enregistrer un exercice ne change ni la zone, ni la liste de ce qui reste dans la session, sauf la figure suivante ouverte par une étape franchie.
+- [x] Pas de choix léger ou normal à l'écran, le curseur suffit. Après un échec sur la figure ou deux sessions normales d'affilée, il se place sur 20 au lieu de 40 et l'écran dit pourquoi. Laissé à 20 ou moins, la figure garde deux fois moins de séries ; au-dessus, la session est normale. Un exercice de renforcement garde toutes ses séries.
+- [x] Sans lien « renforcé par », la session est la même qu'aujourd'hui.
+- [x] Une simulation sur plusieurs semaines montre la rotation des zones et la part de sessions légères, avec une et avec trois sessions par jour.
+- [x] L'accueil et l'écran de départ montrent la zone et la durée estimée.
+- [x] La feuille d'une étape dit par quoi elle est renforcée, sans flèche dans la grille.
+- [x] « Une session » dans la story décrit les nouvelles règles.
+- [x] Les tests passent, e2e de la session compris
 
 ## Plan
 **Version 2, proposée le 2026-12-30, validée par Jonas.** La première liait la session au jour et gardait un choix léger ou normal.
@@ -77,12 +77,16 @@ Simulation jetable (vrai arbre, athlète simulé, une session par jour) : à 40 
 ## Questions
 - 2026-12-30 — quand la zone du jour n'a plus d'exercice, la suivante de la rotation remplit-elle le reste d'une longue session ? Jonas : oui
 - 2026-12-30 — un jour léger place-t-il le curseur sur 20, avec deux fois moins de séries sur la figure et toutes celles du renforcement ? Jonas : oui
-- 2026-12-30 — comment remplir les 15 min d'une figure d'équilibre, alors que le dosage donne environ 3 séries : plus de séries courtes, ou des essais libres dans un temps donné ? (ouverte, à trancher dans le plan)
+- 2026-12-30 — comment remplir les 15 min d'une figure d'équilibre, alors que le dosage donne environ 3 séries : plus de séries courtes, ou des essais libres dans un temps donné ? Plan validé : les séries dosées, puis des essais libres non notés
 - 2026-12-30 — léger ou normal, un choix à l'écran ? Jonas : non, le curseur suffit
 - 2026-12-30 — Jonas : retirer la notion de « jour ». Une session est une session, et il peut en faire trois dans la journée
 - 2026-12-30 — reprendre les anciens résultats ? Jonas : non, il n'a pas encore utilisé l'app
 
 ## Review
+- `/simplify` pas lancé
+- [ ] apps/web/src/lib/server/domain/session/reinforcement.ts · 7/10 · rotation des zones : une zone qui complète une session compte comme travaillée, et devient donc moins souvent la principale (à 40 min, les abdos)
+- [ ] apps/web/src/routes/(app)/session/choices.ts · 7/10 · coupe à la durée, et choix gardé sur le téléphone
+- [ ] apps/web/src/routes/(app)/session/choices.ts · 6/10 · à 20 min ou moins, la session n'est légère que s'il y a une raison de récupérer
 
 ## Log
 - 2026-12-30 — créé depuis l'idéation avec Jonas sur la session complète
@@ -92,3 +96,7 @@ Simulation jetable (vrai arbre, athlète simulé, une session par jour) : à 40 
 - 2026-12-30 — pris en session, plan proposé
 - 2026-12-30 — plan repris après les remarques de Jonas : sessions indépendantes du jour, sans choix léger ou normal
 - 2026-12-30 — plan validé ; la partie A est devenue t20, à faire d'abord
+- 2026-12-30 — t20 intégré, pris en session
+- 2026-12-30 — codé (`1686d46`). check, lint, tests unitaires, api:check, catalog:check et 69 e2e verts. `VERSION` du brouillon passe à 3, t20 avait déjà pris 2
+- 2026-12-30 — simulation sur 6 semaines à la durée proposée : jamais la même zone principale deux fois de suite ; 43 % de sessions légères avec une session par jour, 41 % avec trois
+- 2026-12-30 — intégré sur `main` par avance rapide (`1686d46`), à la demande de Jonas
