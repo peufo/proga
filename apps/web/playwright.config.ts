@@ -26,6 +26,8 @@ export default defineConfig({
 	globalTeardown: './e2e/global-teardown.ts',
 	testDir: './e2e',
 	testMatch: '**/*.e2e.{ts,js}',
+	// Les specs partagent une base et un compte, et la seed rechargée vide les tables.
+	workers: 1,
 	reporter: 'list',
 	use: { baseURL: origin },
 	projects: [
