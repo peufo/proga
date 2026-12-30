@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, holdFor, open, reseed, signIn } from './helpers';
+import { button, holdFor, open, reseed, settle, signIn } from './helpers';
 
 // Une session au téléphone, sur la seed : le L-sit groupé, à 12 s, après deux jours normaux.
 
@@ -28,10 +28,12 @@ test('reads the session again before starting on a page left open overnight', as
 	await context.setOffline(false);
 	await start.click();
 	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
+	await settle(page);
 	await button(page, 'Terminer').click();
 	await expect(heading(page, 'Session du jour')).toBeVisible();
 
 	// Connexion expirée : relire la session mène à la connexion.
+	await settle(page);
 	await context.clearCookies();
 	await start.click();
 	await expect(page).toHaveURL(/\/login\?redirectTo=/);
@@ -46,6 +48,7 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await expect(page.getByText('une session légère aide à récupérer')).toBeVisible();
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
 	await button(page, 'Session normale').click();
+	await settle(page);
 	await expect(page.getByText('Série 1 sur 3')).toBeVisible();
 	await expect(page.getByText('Bien dosé la dernière fois : 1 s de plus.')).toBeVisible();
 
@@ -79,8 +82,10 @@ test('runs a session, through a reload and a network cut', async ({ page, contex
 	await expect(page.getByText('La prochaine fois : 13 s.')).toBeVisible();
 	await expect(page.getByText('Pas enregistré')).toBeVisible();
 	await context.setOffline(false);
+	await settle(page);
 	await button(page, 'Réessayer').click();
 	await expect(page.getByText('Pas enregistré')).toBeHidden();
+	await settle(page);
 
 	await page.getByRole('radio', { name: /Facile/ }).check();
 	await expect(page.getByText('La prochaine fois : 14 s.')).toBeVisible();
@@ -101,6 +106,7 @@ for (const answer of ['received', 'lost']) {
 		await page.clock.install();
 		await open(page, '/session');
 		await button(page, 'Session normale').click();
+		await settle(page);
 		await button(page, 'Démarrer').click();
 		await holdFor(page, 12);
 		await button(page, 'Série suivante').click();
@@ -145,6 +151,7 @@ test('skips nothing after a double tap on the start or the end of a set', async 
 	// Seul `runFor` avance l'heure : les deux touchers se suivent, quelle que soit la machine.
 	await page.clock.pauseAt(Date.now() + 60_000);
 	await button(page, 'Session normale').click();
+	await settle(page);
 
 	/** Tient 8 s sur 12, puis touche deux fois au même endroit, la seconde après `settled`. */
 	async function dropTwice(settled: () => Promise<void>) {
@@ -159,14 +166,15 @@ test('skips nothing after a double tap on the start or the end of a set', async 
 
 	await button(page, 'Démarrer').dblclick();
 	await expect(page.getByText('En place')).toBeVisible();
-	await page.clock.runFor(800);
+	await settle(page);
 	await button(page, 'Annuler').click();
+	await settle(page);
 	await button(page, 'Démarrer').click();
 	await dropTwice(() => expect(heading(page, 'Repos')).toBeVisible());
 	await expect(heading(page, 'Repos')).toBeVisible();
 	await expect(page.getByLabel('Série 1', { exact: true })).toHaveValue('8');
 
-	await page.clock.runFor(800);
+	await settle(page);
 	await button(page, 'Série suivante').click();
 	await holdFor(page, 12);
 	await button(page, 'Série suivante').click();
@@ -174,7 +182,7 @@ test('skips nothing after a double tap on the start or the end of a set', async 
 	await dropTwice(() => expect(button(page, 'Suivant')).toBeEnabled());
 	await expect(heading(page, 'Exercice terminé')).toBeVisible();
 
-	await page.clock.runFor(800);
+	await settle(page);
 	await button(page, 'Suivant').click();
 	await expect(heading(page, 'C’est fait pour aujourd’hui')).toBeVisible();
 });
@@ -184,8 +192,9 @@ test('says before stopping that the exercise is over for the day', async ({ page
 	await page.clock.install();
 	await open(page, '/session');
 	await button(page, 'Session normale').click();
+	await settle(page);
 	await button(page, 'Démarrer').click();
-	await page.clock.runFor(800);
+	await settle(page);
 	await button(page, 'Arrêter').click();
 	const question = page.getByRole('dialog');
 	await expect(question).toContainText('Aucune nouvelle série ne sera notée.');
@@ -221,15 +230,17 @@ test('does not say that nothing is noted once the first set is confirmed', async
 	await open(page, '/session');
 	await page.clock.pauseAt(Date.now() + 60_000);
 	await button(page, 'Session normale').click();
+	await settle(page);
 	for (const start of ['Démarrer', 'Démarrer l’autre côté']) {
 		await button(page, start).click();
 		await page.clock.runFor(10_000);
 		await button(page, 'J’ai fini').click();
-		await page.clock.runFor(800);
+		await settle(page);
 	}
 	await button(page, 'Continuer').click();
 	await expect(heading(page, 'Repos')).toBeVisible();
 
+	await settle(page);
 	await button(page, 'Arrêter').click();
 	const question = page.getByRole('dialog');
 	await expect(question).toContainText('Aucune nouvelle série ne sera notée.');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, holdFor, open, reseed, signIn, waitForApp } from './helpers';
+import { button, holdFor, open, reseed, settle, signIn, waitForApp } from './helpers';
 
 // L'accueil sur le plus petit téléphone. La seed : 19 jours entraînés jusqu'à hier, le L-sit groupé
 // en cours et une session légère proposée.
@@ -28,6 +28,7 @@ async function firstSet(page: Page) {
 	await open(page, '/');
 	await link(page, 'Ouvrir la session').click();
 	await button(page, 'Session normale').click();
+	await settle(page);
 	await button(page, 'Démarrer').click();
 	await holdFor(page, 12);
 	await expect(heading(page, 'Repos')).toBeVisible();
@@ -174,6 +175,7 @@ test('announces the sets of another day, then counts them once saved', async ({ 
 	await expect(heading(page, 'Séries à enregistrer')).toBeVisible();
 	await link(page, 'Ouvrir la session').click();
 	await expect(page.getByText(/^Ta série du .* est notée\.$/)).toBeVisible();
+	await settle(page);
 	await link(page, 'Accueil').click();
 	await expect(heading(page, 'Session du jour')).toBeVisible();
 	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();

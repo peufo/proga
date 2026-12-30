@@ -39,6 +39,18 @@
 	const inSession = $derived(draft !== null && !runner.closing);
 	let confirming = $state(false);
 
+	/** Après un changement d'écran, temps pendant lequel un toucher visait encore celui d'avant. */
+	const SETTLE_MS = 800;
+	const screen = $derived(runner.screen);
+	let shown: string | null = null;
+	let changedAt = -Infinity;
+
+	$effect(() => {
+		// À l'ouverture de la page, il n'y a pas d'écran d'avant.
+		if (shown !== null) changedAt = performance.now();
+		shown = screen;
+	});
+
 	onMount(() => void runner.open());
 
 	$effect(() => {
@@ -54,9 +66,8 @@
 
 	/** Avant tout bouton : autorise le son, et écarte un toucher destiné à l'écran d'avant. */
 	function onclickcapture(event: MouseEvent) {
-		if (!inSession) return;
-		unlockSound();
-		if (!runner.isSettling()) return;
+		if (inSession) unlockSound();
+		if (performance.now() - changedAt >= SETTLE_MS) return;
 		event.preventDefault();
 		event.stopPropagation();
 	}
@@ -113,7 +124,7 @@
 			</Screen>
 		</div>
 	{:else if runner.opened}
-		{#if runner.ended || runner.plan.exercises.length === 0}
+		{#if screen === 'end'}
 			<EndScreen {runner} />
 		{:else}
 			<StartScreen {runner} />

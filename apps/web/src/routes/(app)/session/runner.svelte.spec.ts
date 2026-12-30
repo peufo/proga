@@ -93,13 +93,6 @@ function hold(runner: SessionRunner, seconds: number) {
 	pass(runner, SETUP_MS + seconds * 1000);
 }
 
-/** Une tenue lâchée après `seconds`. */
-function drop(runner: SessionRunner, seconds: number) {
-	runner.go();
-	pass(runner, SETUP_MS + seconds * 1000);
-	runner.release();
-}
-
 /** Toutes les séries de l'exercice, puis l'envoi. */
 async function holdAll(runner: SessionRunner) {
 	for (let set = 0; set < 3; set++) hold(runner, 12);
@@ -146,37 +139,6 @@ describe('sets', () => {
 		runner.setValue(0, 8);
 		expect(runner.draft).toMatchObject({ phase: 'rest', sets: [8] });
 	});
-
-	it.each<[string, Partial<PlannedExercise>, (runner: SessionRunner) => void]>([
-		['a hold over by itself', {}, (runner) => hold(runner, 12)],
-		['a hold dropped', {}, (runner) => drop(runner, 7)],
-		['a first side dropped', { oneSided: true }, (runner) => drop(runner, 7)],
-		['repetitions', { measure: 'reps' }, (runner) => runner.finishReps()]
-	])('ignore for a moment a second touch after %s', async (_, changes, finish) => {
-		const { runner } = await openPage(planOf([planned(changes)]));
-		runner.start(false);
-		expect(runner.isSettling()).toBe(false);
-		finish(runner);
-		expect(runner.isSettling()).toBe(true);
-		pass(runner, 799);
-		expect(runner.isSettling()).toBe(true);
-		pass(runner, 1);
-		expect(runner.isSettling()).toBe(false);
-	});
-
-	it.each(['seconds', 'reps'] as const)(
-		'ignore for a moment a second touch on the button that starts them, in %s',
-		async (measure) => {
-			const { runner } = await openPage(planOf([planned({ measure })]));
-			runner.start(false);
-			runner.go();
-			expect(runner.isSettling()).toBe(true);
-			pass(runner, 799);
-			expect(runner.isSettling()).toBe(true);
-			pass(runner, 1);
-			expect(runner.isSettling()).toBe(false);
-		}
-	);
 
 	it('are cancelled during the setup', async () => {
 		const { runner } = await openPage(planOf([planned()]));
@@ -479,7 +441,9 @@ describe('stopping', () => {
 	])('leaves the exercise to do after %s, unless it passes the step', async (_, changes) => {
 		const { runner } = await openPage(planOf([planned(changes)]));
 		runner.start(false);
-		drop(runner, 19);
+		runner.go();
+		pass(runner, SETUP_MS + 19_000);
+		runner.release();
 		expect(runner.stopsForToday).toBe(false);
 		runner.setValue(0, 20);
 		expect(runner.stopsForToday).toBe(true);

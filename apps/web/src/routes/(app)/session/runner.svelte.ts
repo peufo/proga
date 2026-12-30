@@ -20,8 +20,6 @@ import { closedDraftText, passedText } from './text.js';
 export const SETUP_MS = 5000;
 /** Au-delà, un signal sonore arriverait trop tard pour être utile. */
 const SIGNAL_LATE_MS = 1500;
-/** Au début et à la fin d'une série, temps pendant lequel un toucher visait encore le bouton d'avant. */
-const SETTLE_MS = 800;
 
 /** Série en cours ; perdue si la page se recharge. */
 export type Work =
@@ -125,8 +123,6 @@ export class SessionRunner {
 	readonly #signal: () => void;
 	#sending: Promise<boolean> | null = null;
 	#reading: Promise<boolean> | null = null;
-	/** Heure à laquelle une série, ou l'un de ses côtés, a commencé ou fini. */
-	#switchedAt = 0;
 	/** Ce que « Réessayer » doit terminer. */
 	#afterSave: () => void = () => {};
 
@@ -218,9 +214,14 @@ export class SessionRunner {
 		return true;
 	}
 
-	/** Vrai si un toucher visait le bouton que l'écran suivant vient de remplacer. */
-	isSettling(): boolean {
-		return Date.now() - this.#switchedAt < SETTLE_MS;
+	/** Écran affiché, d'où viennent ses boutons ; `null` avant la lecture du brouillon. */
+	get screen(): string | null {
+		const { draft, work, problem } = this;
+		if (!this.opened) return null;
+		if (this.closing) return `closing ${problem}`;
+		if (!draft) return this.ended || this.plan.exercises.length === 0 ? 'end' : 'start';
+		// Un envoi raté remplace le bouton de l'écran.
+		return work?.stage ?? `${draft.phase} ${draft.kind} ${problem}`;
 	}
 
 	/** Avance l'heure, et termine une tenue ou signale la fin d'un repos. */
@@ -274,7 +275,6 @@ export class SessionRunner {
 		// Pendant l'envoi d'un arrêt, rien ne repart.
 		if (!draft || this.saving) return;
 		this.message = null;
-		this.#switchedAt = Date.now();
 		if (draft.exercise.measure === 'reps') {
 			this.work = { stage: 'reps' };
 			return;
@@ -301,9 +301,7 @@ export class SessionRunner {
 
 	/** Répétitions faites : l'objectif, à corriger pendant le repos. */
 	finishReps() {
-		if (!this.draft) return;
-		this.#switchedAt = Date.now();
-		this.#finishSet(targetOf(this.draft), this.#switchedAt);
+		if (this.draft) this.#finishSet(targetOf(this.draft), Date.now());
 	}
 
 	setValue(index: number, value: number) {
@@ -403,7 +401,6 @@ export class SessionRunner {
 	#finishHold(value: number, at: number) {
 		const { work, draft } = this;
 		if (work?.stage !== 'hold' || !draft) return;
-		this.#switchedAt = Date.now();
 		if (draft.exercise.oneSided && work.first === null) {
 			this.work = { stage: 'switch', first: value };
 		} else {

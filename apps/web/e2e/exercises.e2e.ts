@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { button, hold, holdThenFail, open, reseed, signIn, submitSignIn } from './helpers';
+import { button, hold, holdThenFail, open, reseed, settle, signIn, submitSignIn } from './helpers';
 
 // La banque et les fiches au téléphone, sur la seed : sept résultats de pompes, notés hors session.
 
@@ -554,6 +554,7 @@ for (const after of ['given up', 'saved']) {
 		page
 	}) => {
 		answerQuestions(page, () => true);
+		await page.clock.install();
 		await openExercise(page, 'tuck-l-sit');
 		const home = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
 		const answerTry = await hold(page, /localhost:\d+\/(exercises\/tuck-l-sit)?$/, 'HEAD');
@@ -590,6 +591,7 @@ for (const after of ['given up', 'saved']) {
 		await tried;
 		await button(page, 'Session normale').click();
 		await expect(page.getByText('Série 1 sur 3')).toBeVisible();
+		await settle(page);
 		await button(page, 'Terminer').click();
 		await expect(page.getByRole('heading', { name: 'Session arrêtée' })).toBeVisible();
 		expect(readings).toBe(0);
