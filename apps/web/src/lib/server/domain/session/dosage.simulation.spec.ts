@@ -109,10 +109,10 @@ describe('the rule, followed day after day', () => {
 	});
 
 	it.each([
-		['on a plateau', 0, 0.4],
-		['gaining 1 s per week', 1, 0.45],
-		['gaining 2 s per week', 2, 0.45]
-	])('fails fewer than one normal session in two, %s', (_, perWeek, limit) => {
+		['on a plateau', 0, 0.26],
+		['gaining 1 s per week', 1, 0.28],
+		['gaining 2 s per week', 2, 0.28]
+	])('fails about one normal session in four, %s', (_, perWeek, limit) => {
 		for (const start of [8, 10, 13, 15]) {
 			// Juste sous le critère : l'étape n'est jamais franchie, la règle tourne sans fin.
 			const best = (day: number) => Math.min(tuck.criterion - 0.5, start + (perWeek * day) / 7);

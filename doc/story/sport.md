@@ -75,7 +75,7 @@ Conséquences, vérifiées dans la maquette :
 
 ### Une session
 
-Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : encore 4 × 6 s.
+Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franchie à 10 s. 4 séries de 6 s, repos 90 s. Réussies : 6, 6, 6, puis 4 s. La dernière est ratée, donc le retour est « échec ». La prochaine fois : 4 × 5 s.
 
 - **Contenu :** les étapes en cours du chemin, une à trois par jour (le chemin du L-sit n'en a qu'une à partir du L-sit à une jambe), la moins récemment travaillée d'abord. Un exercice déjà fait en session aujourd'hui n'est pas reproposé, même si l'étape suivante l'utilise. Une étape franchie ouvre la suivante dans la même session si l'exercice change.
 - **Séries, repos et cran :** fixés pour chaque étape, dans le fichier de l'arbre, avec leurs sources.
@@ -83,8 +83,8 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 - **Retour, une fois par exercice, après la dernière série :**
   - *facile* (il en restait beaucoup) : l'objectif monte de deux crans la fois suivante ;
   - *bien dosé* (dur, mais il en restait un peu), présélectionné : il monte d'un cran ;
-  - *échec* (on ne pouvait plus, ou une série est ratée) : il ne bouge pas, et l'app propose un jour léger le lendemain, que l'on peut refuser.
-- **Deux échecs de suite au même objectif :** il baisse d'un cran, puis y reste jusqu'à trois sessions normales réussies, sauf « facile ». Sans cette attente, il remonterait aussitôt au niveau raté et plus d'une session sur deux échouerait.
+  - *échec* (on ne pouvait plus, ou une série est ratée) : il baisse d'un cran, sans descendre sous 1, et l'app propose un jour léger le lendemain, que l'on peut refuser.
+- **Après un échec,** l'objectif reste au cran baissé jusqu'à trois sessions normales réussies ; « facile » le fait remonter tout de suite, un nouvel échec le baisse encore et l'attente repart à trois. En simulation (L-sit groupé, 1 s gagnée par semaine), une session normale sur cinq échoue jusqu'à l'étape franchie. *Rejeté :* ne baisser qu'au deuxième échec de suite, une session sur trois échouait.
 - **L'objectif ne dépasse pas le critère.** Une série qui franchit l'étape termine l'exercice pour la journée si elle sert à se situer ou d'essai.
 - **Essai au critère :** quand l'objectif atteint les deux tiers du critère, l'app propose de tenter d'abord le critère, à la place de la première série. Au plus un essai par semaine, jamais un jour léger, et on peut refuser. Manqué, il ne compte pas comme un échec. Sans lui, quelqu'un qui tient tout juste le critère ne franchirait jamais l'étape. Il est noté avec le critère pour objectif et sans retour.
 - **Pourquoi ne pas viser l'échec :** pas de gain net trouvé ([méta-analyse sur la force et le muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC9068575), [sur le muscle](https://pubmed.ncbi.nlm.nih.gov/36334240/)) et une récupération plus lente entre 24 et 48 h ([étude](https://pubmed.ncbi.nlm.nih.gov/28965198/)), ce qui compte quand on s'entraîne chaque jour. Lu dans les résumés seulement. Rien trouvé sur les positions tenues : les y appliquer est une supposition.

@@ -63,14 +63,14 @@ const RESULTS: SeedResult[] = [
 	{
 		daysAgo: 15,
 		exerciseId: 'seated-leg-lift',
-		sets: [7],
-		target: 7,
+		sets: [6],
+		target: 6,
 		feedback: 'good',
 		light: true
 	},
 	{ daysAgo: 14, exerciseId: 'push-up', sets: [15, 12, 10] },
 	{ daysAgo: 13, exerciseId: 'foot-supported-l-sit', sets: [30], target: 30 },
-	{ daysAgo: 13, exerciseId: 'seated-leg-lift', sets: [7, 7, 7], target: 7, feedback: 'good' },
+	{ daysAgo: 13, exerciseId: 'seated-leg-lift', sets: [6, 6, 6], target: 6, feedback: 'easy' },
 	{ daysAgo: 11, exerciseId: 'tuck-l-sit', sets: [9] },
 	{ daysAgo: 11, exerciseId: 'seated-leg-lift', sets: [8, 8, 8], target: 8, feedback: 'good' },
 	{ daysAgo: 10, exerciseId: 'tuck-l-sit', sets: [6, 6, 6], target: 6, feedback: 'easy' },
@@ -80,10 +80,10 @@ const RESULTS: SeedResult[] = [
 	{ daysAgo: 8, exerciseId: 'tuck-l-sit', sets: [8, 8, 8], target: 8, feedback: 'easy' },
 	{ daysAgo: 7, exerciseId: 'push-up', sets: [16, 14, 12] },
 	{ daysAgo: 6, exerciseId: 'tuck-l-sit', sets: [10, 10, 8], target: 10, feedback: 'failure' },
-	{ daysAgo: 4, exerciseId: 'tuck-l-sit', sets: [10], target: 10, feedback: 'good', light: true },
+	{ daysAgo: 4, exerciseId: 'tuck-l-sit', sets: [9], target: 9, feedback: 'good', light: true },
 	{ daysAgo: 3, exerciseId: 'push-up', sets: [18, 15, 12] },
 	{ daysAgo: 3, exerciseId: 'push-up', sets: [10, 10] },
-	{ daysAgo: 2, exerciseId: 'tuck-l-sit', sets: [10, 10, 10], target: 10, feedback: 'good' },
+	{ daysAgo: 2, exerciseId: 'tuck-l-sit', sets: [9, 9, 9], target: 9, feedback: 'easy' },
 	{ daysAgo: 1, exerciseId: 'tuck-l-sit', sets: [11, 11, 11], target: 11, feedback: 'good' }
 ];
 

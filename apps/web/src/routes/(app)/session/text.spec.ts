@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
-import type { SessionPlan } from '#lib/server/domain/index.js';
+import type { Objective, SessionPlan } from '#lib/server/domain/index.js';
 import { newDraft } from './draft';
 import { exercise, plan } from './fixtures';
 import {
 	exerciseSummary,
 	isStarted,
 	lightDay,
+	nextText,
 	overText,
 	passedTodayText,
+	reasonText,
 	stopText,
 	unsentDraftText
 } from './text';
@@ -60,6 +62,35 @@ it('lists the steps passed today', () => {
 		})
 	).toBe('Franchi aujourd’hui : Tenue, 10\u00a0s\u00a0· Tenue, 20\u00a0s.');
 });
+
+it.each([
+	[
+		{ target: 11, reason: 'failure', change: -1, holdLeft: 3 },
+		'Échec la dernière fois : 1\u00a0s de moins.',
+		'La prochaine fois : 11\u00a0s, 1\u00a0s de moins.'
+	],
+	[
+		{ target: 1, reason: 'failure', change: 0, holdLeft: 3 },
+		'Échec la dernière fois : même objectif.',
+		'La prochaine fois : 1\u00a0s, comme aujourd’hui.'
+	],
+	[
+		{ target: 11, reason: 'hold', change: 0, holdLeft: 2 },
+		'Après un échec, encore 2 sessions à réussir avant de remonter.',
+		'La prochaine fois : 11\u00a0s, encore 2 sessions à réussir avant de remonter.'
+	],
+	[
+		{ target: 12, reason: 'good', change: 1, holdLeft: 0 },
+		'Bien dosé la dernière fois : 1\u00a0s de plus.',
+		'La prochaine fois : 12\u00a0s.'
+	]
+] satisfies [Objective, string, string][])(
+	'tells the objective computed: %o',
+	(objective, reason, next) => {
+		expect(reasonText(objective, 'seconds')).toBe(reason);
+		expect(nextText(objective, 'seconds')).toBe(next);
+	}
+);
 
 it('says what stopping notes, and when it takes the exercise out of the day', () => {
 	expect(stopText(0, false)).toBe('Aucune nouvelle série ne sera notée.');

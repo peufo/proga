@@ -11,20 +11,19 @@ export type SessionResult = Pick<Result, 'exerciseId' | 'date' | 'sets' | 'sessi
 const RESTART_DAYS = 14;
 /** Jours entre deux essais au critère. */
 const TRIAL_DAYS = 7;
-/** Sessions réussies à l'objectif baissé avant de remonter. */
+/** Sessions à réussir après un échec avant de remonter. */
 const HOLD_SESSIONS = 3;
+/** Crans gagnés ou perdus selon le retour. */
+const INCREMENTS: Record<Feedback, number> = { easy: 2, good: 1, failure: -1 };
 
 /** D'où vient l'objectif du jour. */
 export interface Objective {
 	target: number;
-	/**
-	 * Première série, retour de la dernière session, deux échecs de suite (`lowered`), ou
-	 * objectif gardé après cette baisse (`hold`).
-	 */
-	reason: 'first' | Feedback | 'lowered' | 'hold';
+	/** Première série, retour de la dernière session, ou objectif gardé après un échec (`hold`). */
+	reason: 'first' | Feedback | 'hold';
 	/** Écart avec l'objectif de la dernière session. */
 	change: number;
-	/** Sessions encore à réussir avant de remonter, après une baisse. */
+	/** Sessions encore à réussir avant de remonter, après un échec. */
 	holdLeft: number;
 }
 
@@ -131,33 +130,19 @@ function nextObjective(step: Step, done: readonly [...Attempt[], Attempt]): Obje
 function nextObjective(step: Step, done: readonly Attempt[]): Objective | null;
 function nextObjective(step: Step, done: readonly Attempt[]): Objective | null {
 	let next: Objective | null = null;
-	let failures = 0;
-	let holdLeft = 0;
-	for (const [index, { target, outcome }] of done.entries()) {
-		const from = (reason: Objective['reason'], increments: number): Objective => {
-			const raised = target + increments * step.increment;
-			const bounded = Math.min(step.criterion, Math.max(1, raised));
-			return { target: bounded, reason, change: bounded - target, holdLeft };
+	for (const { target, outcome } of done) {
+		// L'arbre ou un résultat a pu changer entre-temps : l'objectif à tenir n'est plus celui-là.
+		const waited: number = next?.target === target ? next.holdLeft : 0;
+		const held = outcome === 'good' && waited > 1;
+		const holdLeft = outcome === 'failure' ? HOLD_SESSIONS : held ? waited - 1 : 0;
+		const moved = target + (held ? 0 : INCREMENTS[outcome]) * step.increment;
+		const bounded = Math.min(step.criterion, Math.max(1, moved));
+		next = {
+			target: bounded,
+			reason: held ? 'hold' : outcome,
+			change: bounded - target,
+			holdLeft
 		};
-		// L'arbre a pu changer entre-temps : l'objectif à tenir n'est plus celui-là.
-		if (target !== next?.target) holdLeft = 0;
-
-		if (outcome === 'failure') {
-			failures = done[index - 1]?.target === target ? failures + 1 : 1;
-			// À 1, on ne descend plus : l'objectif reste, sans période à tenir.
-			if (failures === 2 && target > 1) {
-				failures = 0;
-				holdLeft = HOLD_SESSIONS;
-				next = from('lowered', -1);
-			} else {
-				next = from('failure', 0);
-			}
-			continue;
-		}
-		failures = 0;
-		holdLeft = outcome === 'easy' ? 0 : Math.max(0, holdLeft - 1);
-		if (holdLeft > 0) next = from('hold', 0);
-		else next = from(outcome, outcome === 'easy' ? 2 : 1);
 	}
 	return next;
 }

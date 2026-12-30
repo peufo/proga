@@ -81,7 +81,7 @@ describe('objective after a session', () => {
 	it.each([
 		['easy', 2],
 		['good', 1],
-		['failure', 0]
+		['failure', -1]
 	] as const)('changes after "%s" by %i', (feedback, change) => {
 		expect(dose(done(1, 6, feedback)).objective).toMatchObject({
 			target: 6 + change,
@@ -93,14 +93,17 @@ describe('objective after a session', () => {
 	it('takes a set below the target as a failure, whatever the feedback', () => {
 		const session = { target: 6, feedback: 'easy' as const, light: false };
 		expect(dose(result(1, [6, 6, 5], session)).objective).toMatchObject({
-			target: 6,
+			target: 5,
 			reason: 'failure'
 		});
 	});
 
 	it('uses the increment of the step', () => {
 		const wide = { ...step, increment: 2 };
-		expect(doseStep(wide, [done(1, 6, 'easy')], TODAY).objective?.target).toBe(10);
+		const after = (feedback: Feedback) =>
+			doseStep(wide, [done(1, 6, feedback)], TODAY).objective?.target;
+		expect(after('easy')).toBe(10);
+		expect(after('failure')).toBe(4);
 	});
 
 	it('never goes above the criterion', () => {
@@ -118,86 +121,96 @@ describe('objective after a session', () => {
 	});
 });
 
-describe('objective after two failures in a row', () => {
+describe('objective after a failure', () => {
 	const fail = (days: number, target: number) => done(days, target, 'failure');
+	const objectiveAfter = (...results: SessionResult[]) => dose(...results).objective;
 
 	it('goes down by one increment', () => {
-		expect(dose(fail(2, 8), fail(1, 8)).objective).toEqual({
+		expect(objectiveAfter(done(2, 7), fail(1, 8))).toEqual({
 			target: 7,
-			reason: 'lowered',
+			reason: 'failure',
 			change: -1,
 			holdLeft: 3
 		});
 	});
 
-	it('counts neither a light day nor a success in between', () => {
-		expect(dose(fail(3, 8), light(2, 8), fail(1, 8)).objective?.target).toBe(7);
-		expect(dose(fail(3, 8), done(2, 7), fail(1, 8)).objective?.target).toBe(8);
-	});
-
 	it('stays there for three successful sessions, then goes up', () => {
-		const lowered = [fail(9, 8), fail(8, 8)];
-		const held = { target: 7, reason: 'hold' };
-		expect(dose(...lowered, done(7, 7)).objective).toMatchObject({ ...held, holdLeft: 2 });
-		expect(dose(...lowered, done(7, 7), done(6, 7)).objective).toMatchObject({
-			...held,
-			holdLeft: 1
-		});
-		expect(dose(...lowered, done(7, 7), done(6, 7), done(5, 7)).objective).toMatchObject({
-			target: 8,
-			reason: 'good'
-		});
+		const held = { target: 7, reason: 'hold', change: 0 };
+		const results = [fail(9, 8), done(8, 7)];
+		expect(objectiveAfter(...results)).toEqual({ ...held, holdLeft: 2 });
+		results.push(done(7, 7));
+		expect(objectiveAfter(...results)).toEqual({ ...held, holdLeft: 1 });
+		results.push(done(6, 7));
+		expect(objectiveAfter(...results)).toMatchObject({ target: 8, reason: 'good', holdLeft: 0 });
 	});
 
 	it('goes up at once after "easy"', () => {
-		expect(dose(fail(3, 8), fail(2, 8), done(1, 7, 'easy')).objective).toMatchObject({
+		expect(objectiveAfter(fail(2, 8), done(1, 7, 'easy'))).toMatchObject({
 			target: 9,
 			reason: 'easy',
 			holdLeft: 0
 		});
 	});
 
-	it('goes down again only after two failures at the lower objective', () => {
-		const lowered = [fail(9, 8), fail(8, 8)];
-		expect(dose(...lowered, fail(7, 7)).objective?.target).toBe(7);
-		expect(dose(...lowered, fail(7, 7), fail(6, 7)).objective).toMatchObject({
+	it('goes down again after another failure, and waits for three sessions from there', () => {
+		const results = [fail(9, 8), done(8, 7), done(7, 7), fail(6, 7)];
+		expect(objectiveAfter(...results)).toMatchObject({ target: 6, holdLeft: 3 });
+		expect(objectiveAfter(...results, done(5, 6), done(4, 6))).toMatchObject({
 			target: 6,
+			reason: 'hold',
+			holdLeft: 1
+		});
+	});
+
+	it('stays at 1, and waits as well', () => {
+		expect(objectiveAfter(fail(1, 1))).toEqual({
+			target: 1,
+			reason: 'failure',
+			change: 0,
 			holdLeft: 3
 		});
+		const wide = { ...step, increment: 2 };
+		expect(doseStep(wide, [fail(1, 2)], TODAY).objective).toMatchObject({ target: 1, change: -1 });
 	});
 
-	it('keeps the count of successes through a single failure', () => {
-		const { objective } = dose(fail(9, 8), fail(8, 8), done(7, 7), fail(6, 7), done(5, 7));
-		expect(objective).toMatchObject({ target: 7, reason: 'hold', holdLeft: 1 });
+	it.each([
+		['a missed trial', trial(1, 15)],
+		['a light day', light(1, 15)],
+		['a failed light day', light(1, 15, 'failure')],
+		['an interrupted session', interrupted(1, 15, 15, 9)],
+		['a first set or an entry of the exercise sheet', result(1, [18])]
+	])('does not count %s among the three sessions', (_, other) => {
+		const waiting = [fail(4, 16), done(3, 15)];
+		expect(objectiveAfter(...waiting, other)).toEqual(objectiveAfter(...waiting));
 	});
 
-	it('never goes below 1', () => {
-		expect(dose(fail(3, 1), fail(2, 1), fail(1, 1)).objective).toMatchObject({
-			target: 1,
-			reason: 'failure'
+	it('is forgotten after 14 days without the exercise', () => {
+		expect(objectiveAfter(fail(13, 8))).toMatchObject({ target: 7, holdLeft: 3 });
+		expect(objectiveAfter(fail(15, 8), result(1, [11]), done(1, 7))).toMatchObject({
+			target: 8,
+			reason: 'good'
 		});
+	});
+
+	it('forgets the wait when the objective of the session is another one', () => {
+		expect(objectiveAfter(fail(2, 10), done(1, 12))).toMatchObject({ target: 13, reason: 'good' });
 	});
 });
 
 describe('next objective', () => {
-	it('forgets the wait after a drop when the tree has moved the objective', () => {
-		const dropped = [done(4, 10, 'failure'), done(3, 10, 'failure')];
-		expect(dose(...dropped, done(2, 9)).objective).toMatchObject({ target: 9, reason: 'hold' });
-		expect(dose(...dropped, done(2, 12)).objective).toMatchObject({ target: 13, reason: 'good' });
-	});
-
 	it('is the one the rule gives after each feedback', () => {
 		expect(dose(done(1, 7)).next).toMatchObject({
 			easy: { target: 10 },
 			good: { target: 9 },
-			failure: { target: 8, reason: 'failure' }
+			failure: { target: 7, reason: 'failure', change: -1 }
 		});
 	});
 
-	it('announces the drop after a second failure', () => {
-		expect(dose(done(1, 8, 'failure')).next?.failure).toMatchObject({
-			target: 7,
-			reason: 'lowered'
+	it('announces the wait after a failure', () => {
+		expect(dose(done(1, 8, 'failure')).next).toMatchObject({
+			easy: { target: 9 },
+			good: { target: 7, reason: 'hold', holdLeft: 2 },
+			failure: { target: 6, reason: 'failure', holdLeft: 3 }
 		});
 	});
 });

@@ -45,6 +45,17 @@ it('follows a first session, from the set to situate oneself to the end', async 
 	expect(tomorrow).toMatchObject({ objective: { target: 7, reason: 'good' } });
 });
 
+it('follows a feedback corrected on the exercise sheet', async () => {
+	const session = { target: 6, feedback: 'failure' as const, light: false };
+	const noted = { id: randomUUID(), exerciseId: 'hang', date: '2026-12-29', sets: [6, 6, 6] };
+	const objective = async () => (await sessions.plan(owner, now)).exercises[0]?.objective;
+
+	await results.save(owner, { ...noted, session });
+	expect(await objective()).toMatchObject({ target: 5, reason: 'failure' });
+	await results.save(owner, { ...noted, session: { ...session, feedback: 'good' } });
+	expect(await objective()).toMatchObject({ target: 7, reason: 'good' });
+});
+
 it('reads the results in the order they were noted', async () => {
 	for (const [target, feedback] of [
 		[4, 'good'],
@@ -59,7 +70,7 @@ it('reads the results in the order they were noted', async () => {
 		});
 	}
 	const [exercise] = (await sessions.plan(owner, now)).exercises;
-	expect(exercise?.objective).toMatchObject({ target: 5, reason: 'failure' });
+	expect(exercise?.objective).toMatchObject({ target: 4, reason: 'failure' });
 });
 
 it('ignores the goal and the results of another account', async () => {

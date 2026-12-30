@@ -100,19 +100,23 @@ export function reasonText({ reason, change, holdLeft }: Objective, measure: Mea
 		case 'good':
 			return `Bien dosé la dernière fois : ${raised}.`;
 		case 'failure':
-			return 'Échec la dernière fois : même objectif.';
-		case 'lowered':
-			return `Deux échecs de suite : ${by} de moins.`;
+			return `Échec la dernière fois : ${change < 0 ? `${by} de moins` : 'même objectif'}.`;
 		case 'hold':
-			return `Après la baisse, encore ${plural(holdLeft, 'session')} à réussir avant de remonter.`;
+			return `Après un échec, encore ${plural(holdLeft, 'session')} à réussir avant de remonter.`;
 	}
 }
 
 /** Objectif annoncé avec le retour. */
-export function nextText({ target, reason, holdLeft }: Objective, measure: Measure): string {
+export function nextText(
+	{ target, reason, change, holdLeft }: Objective,
+	measure: Measure
+): string {
 	const next = `La prochaine fois : ${formatValue(target, measure)}`;
-	if (reason === 'lowered') return `${next}. Deux échecs de suite, on baisse un peu.`;
-	if (reason === 'failure') return `${next}, comme aujourd’hui.`;
+	if (reason === 'failure') {
+		return change < 0
+			? `${next}, ${formatValue(-change, measure)} de moins.`
+			: `${next}, comme aujourd’hui.`;
+	}
 	if (reason === 'hold') {
 		return `${next}, encore ${plural(holdLeft, 'session')} à réussir avant de remonter.`;
 	}
