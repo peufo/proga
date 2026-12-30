@@ -104,16 +104,23 @@ test.describe('avatar choice', () => {
 		await expect(avatar(page, 'Bonhomme')).toBeChecked();
 
 		// Deux choix de suite : le dernier l'emporte, même pendant l'envoi du premier.
+		let saves = 0;
+		page.on('response', (response) => {
+			if (response.url().endsWith('/chooseAvatar')) saves++;
+		});
 		await page.getByText('Ninja', { exact: true }).click();
 		await page.getByText('Robot', { exact: true }).click();
-		await page.waitForLoadState('networkidle');
+		await expect.poll(() => saves).toBe(2);
 		await page.reload();
 		await expect(avatar(page, 'Robot')).toBeChecked();
 
-		const model = page.waitForRequest(/\.glb$/);
+		const models: string[] = [];
+		page.on('request', (request) => {
+			if (request.url().endsWith('.glb')) models.push(request.url());
+		});
 		await open(page, '/exercises/l-sit');
-		expect((await model).url()).toContain('robot');
 		await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+		expect(models).toEqual([expect.stringContaining('robot')]);
 	});
 
 	test('goes back to the saved avatar when the choice is not saved', async ({ page }) => {

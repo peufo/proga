@@ -12,16 +12,9 @@
 	import { chooseAvatar } from './settings.remote.js';
 
 	// Choix de l'avatar des animations, enregistré dès qu'on le touche.
-	let { saved }: { saved: Avatar } = $props();
+	let { avatars, saved }: { avatars: readonly Avatar[]; saved: Avatar } = $props();
 
-	const choices: { id: Avatar; image: string }[] = [
-		{ id: 'stickman', image: stickman },
-		{ id: 'classic', image: classic },
-		{ id: 'robot', image: robot },
-		{ id: 'ninja', image: ninja },
-		{ id: 'hero', image: hero },
-		{ id: 'anatomical', image: anatomical }
-	];
+	const IMAGES: Record<Avatar, string> = { stickman, classic, robot, ninja, hero, anatomical };
 
 	let form = $state<HTMLFormElement>();
 	/** Choix pas encore enregistré. */
@@ -50,7 +43,7 @@
 
 <form {...enhanced} bind:this={form} class="flex flex-col gap-3">
 	<fieldset class="grid grid-cols-3 gap-2" aria-labelledby="avatar-title">
-		{#each choices as { id, image } (id)}
+		{#each avatars as id (id)}
 			<label
 				class="relative flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-line-strong bg-raised px-1 pt-2 pb-2.5 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
 			>
@@ -60,7 +53,7 @@
 					checked={id === shown}
 					onchange={() => choose(id)}
 				/>
-				<img src={image} alt="" width="300" height="360" class="h-auto w-full max-w-28" />
+				<img src={IMAGES[id]} alt="" width="300" height="360" class="h-auto w-full max-w-28" />
 				<span class="text-sm font-medium">{AVATAR_LABELS[id]}</span>
 				{#if id === shown}
 					<Icon name="check" size={18} class="absolute top-2 right-2 text-accent-text" />

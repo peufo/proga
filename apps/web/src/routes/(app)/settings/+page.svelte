@@ -19,7 +19,7 @@
 			<h2 id="avatar-title" class="text-lg font-semibold text-ink">Avatar</h2>
 			<p class="text-sm text-ink-2">Il montre les mouvements sur la fiche des exercices.</p>
 		</div>
-		<AvatarChoice saved={data.avatar} />
+		<AvatarChoice avatars={data.avatars} saved={data.avatar} />
 	</section>
 
 	<section class="flex flex-col gap-4" aria-labelledby="account-title">
