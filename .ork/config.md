@@ -1,6 +1,6 @@
 ---
 docs_dir: doc/
-test_command: bun run check && bun run lint && bun run test && bun run api:check
+test_command: bun run check && bun run lint && bun run test && bun run api:check && bun run catalog:check
 integration_branch: main
 max_parallel: 2
 auto_review: [/simplify]

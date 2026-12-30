@@ -8,6 +8,8 @@ Monorepo contenant :
 - `packages/api-contract/openapi.json` : le contrat versionné de cette API, pour une future app Swift ;
 - `animation/` : avatars et mouvements des exercices (Blender et Python, hors de l'app), voir `animation/README.md`.
 
+Dans un `exercises/<id>/exercise.json`, `oneSided: true` veut dire que l'exercice se fait d'un côté puis de l'autre.
+
 La base technique vient de Poj (`../poj`), une app de flashcards du même auteur. Le sujet et les décisions sont dans `doc/` : `vision.md`, `decisions.md`, `story/sport.md`.
 
 La documentation, les commentaires et les textes affichés sont en français. Tout le reste est en anglais : dossiers, fichiers, identifiants, clés JSON, options de commande.
@@ -76,6 +78,8 @@ Il n'y a aucune form action : tous les formulaires, auth comprise, sont des remo
 - **Envoi :** par défaut, un envoi réussi vide le formulaire et recharge les données de la page. Pour garder la saisie, passer par `form.enhance(async ({ submit }) => { await submit(); })` ; `submit().updates()` évite le rechargement.
 - **Plusieurs formulaires du même remote form dans la page :** `form.for(clé)`, une instance par clé.
 - **Champs :** tout champ nommé d'un remote form vient de `form.fields.x.as(…)` (ou du `field` de `TextField`), sinon l'envoi échoue côté client (`form_field_unbound`). Un champ hors schéma (identifiant caché pour les gestionnaires de mots de passe) reste sans `name`. Une même instance ne s'attache qu'à un seul `<form>`.
+- **Envoi sans formulaire :** une remote `command` est admise quand l'envoi part sans formulaire (fin de série dans `session.remote.ts`). Elle ne peut pas rediriger : sans connexion, elle rend un statut `signed-out`.
+- **Lecture :** une remote `query` ne peut pas lire `event.url`. Pas d'`ownerOf` : lire `locals.user` et rediriger vers une adresse fixe.
 
 ### Validation (Zod 4)
 
