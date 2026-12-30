@@ -29,14 +29,7 @@ function unique<T extends z.ZodType>(item: T) {
 
 /** Champs qui peuvent être estimés, sans source. */
 const EXERCISE_ESTIMABLE = ['muscles', 'cues'] as const;
-const STEP_ESTIMABLE = [
-	'criterion',
-	'difficulty',
-	'requires',
-	'sets',
-	'rest',
-	'increment'
-] as const;
+const STEP_ESTIMABLE = ['criterion', 'requires', 'sets', 'rest', 'increment'] as const;
 
 /**
  * Arguments de `refine` : sans source, une fiche ou une étape est entièrement estimée, et cite
@@ -81,7 +74,6 @@ const stepSchema = z
 		exercise: idSchema,
 		/** Valeur d'une seule série qui franchit l'étape, dans la mesure de l'exercice. */
 		criterion: count,
-		difficulty: z.int().min(1).max(10),
 		/** Étapes à franchir juste avant ; vide pour un point de départ. */
 		requires: unique(idSchema),
 		sets: count,

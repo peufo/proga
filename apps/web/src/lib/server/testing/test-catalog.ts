@@ -48,11 +48,10 @@ function step(id: string, exercise: string, criterion: number, requires: string[
 		exercise,
 		criterion,
 		requires,
-		difficulty: 3,
 		sets: 4,
 		rest: 90,
 		increment: 1,
 		sources: [],
-		estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest', 'increment']
+		estimated: ['criterion', 'requires', 'sets', 'rest', 'increment']
 	};
 }

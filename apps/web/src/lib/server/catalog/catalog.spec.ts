@@ -18,13 +18,12 @@ function step(id: string, requires: string[] = [], changes: Record<string, unkno
 		id,
 		exercise: 'l-sit',
 		criterion: 10,
-		difficulty: 3,
 		requires,
 		sets: 4,
 		rest: 90,
 		increment: 1,
 		sources: [],
-		estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest', 'increment'],
+		estimated: ['criterion', 'requires', 'sets', 'rest', 'increment'],
 		...changes
 	};
 }
@@ -91,8 +90,6 @@ describe('buildCatalog', () => {
 	});
 
 	it.each([
-		['a difficulty above 10', { difficulty: 11 }, 'difficulty'],
-		['a difficulty below 1', { difficulty: 0 }, 'difficulty'],
 		['a decimal criterion', { criterion: 7.5 }, 'criterion'],
 		['no set', { sets: 0 }, 'sets'],
 		['no increment', { increment: undefined }, 'increment'],
@@ -101,7 +98,7 @@ describe('buildCatalog', () => {
 		['neither source nor estimate', { estimated: undefined }, 'sources'],
 		[
 			'no source and an incomplete estimate',
-			{ estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest'] },
+			{ estimated: ['criterion', 'requires', 'sets', 'rest'] },
 			'sources'
 		],
 		['an unknown estimated field', { estimated: ['reps'] }, 'estimated.0']

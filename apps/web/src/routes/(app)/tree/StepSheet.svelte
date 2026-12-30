@@ -84,11 +84,7 @@
 	</form>
 {/snippet}
 
-<Sheet
-	bind:open
-	title={step.name}
-	description="Une série de {value(step.criterion)}, niveau {step.difficulty} sur 10"
->
+<Sheet bind:open title={step.name} description="Une série de {value(step.criterion)}">
 	<div class="flex flex-col gap-1.5 text-[0.9375rem]">
 		<p class="flex items-center gap-1.5 font-medium">
 			{#if step.status === 'passed'}<Icon name="check" size={18} class="text-ink-2" />{/if}

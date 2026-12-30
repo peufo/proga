@@ -36,7 +36,7 @@
 	}
 </script>
 
-<svelte:head><title>Arbre · Proga</title></svelte:head>
+<svelte:head><title>Progression · Proga</title></svelte:head>
 
 {#snippet notice()}
 	{#each failures as { title, message } (title)}
@@ -57,7 +57,7 @@
 <!-- L'écran tient dans la hauteur visible : seule la grille défile. -->
 <div class="flex h-[calc(100dvh-var(--tab-bar-height))] flex-col">
 	<div class="flex flex-col gap-3 px-4 pb-3">
-		<PageHeader title="Arbre">
+		<PageHeader title="Progression">
 			<p class="text-sm text-ink-2">
 				{goal
 					? `Objectif\u00a0: ${stepLabel(goal)}`

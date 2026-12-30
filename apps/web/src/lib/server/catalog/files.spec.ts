@@ -20,7 +20,6 @@ const tree = {
 			id: 'l-sit-1',
 			exercise: 'l-sit',
 			criterion: 10,
-			difficulty: 5,
 			requires: [],
 			sets: 3,
 			rest: 90,

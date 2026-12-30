@@ -13,7 +13,6 @@ function step(id: string, column: number, row: number, more: Partial<TreeStep> =
 			name: id,
 			measure: 'seconds',
 			criterion: 20,
-			difficulty: column,
 			requires: []
 		},
 		...{ column, row, domain: 'core', status: 'later', best: 0, declaredOn: null },
@@ -26,8 +25,8 @@ const path: TreeView = {
 	categories: [{ domain: 'core', rows: 1 }],
 	steps: [
 		step('Appui', 1, 0, { status: 'passed', best: 30 }),
-		step('Groupé', 4, 0, { status: 'current', best: 11 }),
-		step('Figure', 7, 0, { measure: 'reps', criterion: 5 })
+		step('Groupé', 2, 0, { status: 'current', best: 11 }),
+		step('Figure', 3, 0, { measure: 'reps', criterion: 5 })
 	],
 	links: [
 		{ from: 'Appui', to: 'Groupé', ahead: true },
@@ -97,28 +96,5 @@ describe('TreeGrid', () => {
 		expect(card.bottom).toBeLessThan(grid.bottom);
 		// La grille défile, pas la page.
 		expect(document.scrollingElement?.scrollTop).toBe(0);
-	});
-
-	it('does not hide a focused step under the levels', async () => {
-		const steps = Array.from({ length: 12 }, (_, row) => step(`Étape ${row}.`, 1, row));
-		await show({
-			categories: [{ domain: 'core', rows: 12 }],
-			steps,
-			links: [],
-			goalId: null,
-			focusId: null
-		});
-
-		// L'étape 5 commence 10 px sous le haut de la grille : dans son cadre, mais sous les niveaux.
-		const card = page.getByRole('button', { name: /^Étape 5\./ }).element();
-		const scroller = card.closest('.overflow-auto');
-		assert.instanceOf(card, HTMLElement);
-		assert.exists(scroller);
-		const offset = () => card.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-		scroller.scrollTop += offset() - 10;
-		expect(offset()).toBeCloseTo(10, 0);
-
-		card.focus();
-		expect(offset()).toBeGreaterThan(28);
 	});
 });

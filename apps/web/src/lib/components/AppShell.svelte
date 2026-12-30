@@ -18,7 +18,7 @@
 
 	const tabs = [
 		{ label: 'Accueil', icon: 'home', root: '/', href: resolve('/(app)') },
-		{ label: 'Arbre', icon: 'tree', root: '/tree', href: resolve('tree') },
+		{ label: 'Progression', icon: 'tree', root: '/tree', href: resolve('tree') },
 		{ label: 'Exercices', icon: 'body', root: '/exercises', href: resolve('exercises') }
 	] as const;
 

@@ -36,15 +36,10 @@
 		<TooHard steps={tooHard} />
 
 		{#snippet actions()}
-			{#if goal !== 'open'}
-				<Button variant="primary" size="lg" block href={resolve('tree')}>Ouvrir l’arbre</Button>
+			{#if over.action}
+				<Button variant="primary" size="lg" block href={resolve('tree')}>{over.action}</Button>
 			{/if}
-			<Button
-				variant={goal === 'open' ? 'primary' : 'ghost'}
-				size="lg"
-				block
-				href={resolve('/(app)')}
-			>
+			<Button variant={over.action ? 'ghost' : 'primary'} size="lg" block href={resolve('/(app)')}>
 				Accueil
 			</Button>
 		{/snippet}

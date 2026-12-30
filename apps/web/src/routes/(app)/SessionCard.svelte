@@ -103,8 +103,8 @@
 		{/if}
 	{/snippet}
 	{#snippet action()}
-		{#if plan.goal !== 'open'}
-			<Button variant="primary" size="lg" block href={resolve('tree')}>Ouvrir l’arbre</Button>
+		{#if over.action}
+			<Button variant="primary" size="lg" block href={resolve('tree')}>{over.action}</Button>
 		{/if}
 	{/snippet}
 	{@render card(over.title, content, action)}

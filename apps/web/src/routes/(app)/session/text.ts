@@ -52,18 +52,24 @@ export function exerciseSummary(exercise: PlannedExercise, light: boolean): stri
 	return count > 1 ? `${text} · repos ${restText(rest)}` : text;
 }
 
-/** Pourquoi la session ne propose rien. */
-export function overText({ goal, done }: SessionPlan): { title: string; advice?: string } {
+/** Pourquoi la session ne propose rien, et le bouton vers la progression si elle attend un objectif. */
+export function overText({ goal, done }: SessionPlan): {
+	title: string;
+	advice?: string;
+	action?: string;
+} {
 	if (goal === 'missing') {
 		return {
 			title: 'Choisis d’abord une étape à viser',
-			advice: 'La session propose les étapes qui y mènent.'
+			advice: 'La session propose les étapes qui y mènent.',
+			action: 'Choisir un objectif'
 		};
 	}
 	if (goal === 'passed') {
 		return {
 			title: 'Objectif atteint',
-			advice: 'Choisis une nouvelle étape à viser pour continuer.'
+			advice: 'La session reprendra quand tu viseras une étape à franchir.',
+			action: 'Voir la progression'
 		};
 	}
 	return { title: done.length > 0 ? 'C’est fait pour aujourd’hui' : 'Rien à faire aujourd’hui' };

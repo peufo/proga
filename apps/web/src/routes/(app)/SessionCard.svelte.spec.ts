@@ -73,12 +73,12 @@ describe('SessionCard', () => {
 	});
 
 	it.each([
-		['missing', 'Choisis d’abord une étape à viser'],
-		['passed', 'Objectif atteint']
-	] as const)('leads to the tree with a goal %s', async (goal, name) => {
+		['missing', 'Choisis d’abord une étape à viser', 'Choisir un objectif'],
+		['passed', 'Objectif atteint', 'Voir la progression']
+	] as const)('leads to the tree with a goal %s', async (goal, name, action) => {
 		await show({ plan: { ...plan, goal, exercises: [] } });
 		await expect.element(title(name)).toBeVisible();
-		await expect.element(link('Ouvrir l’arbre')).toHaveAttribute('href', '/tree');
+		await expect.element(link(action)).toHaveAttribute('href', '/tree');
 	});
 
 	it('resumes a session, with its day when it is another one', async () => {

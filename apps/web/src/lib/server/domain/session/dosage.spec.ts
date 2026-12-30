@@ -10,7 +10,6 @@ const step: Step = {
 	id: 'hold-1',
 	exercise: 'hold',
 	criterion: 20,
-	difficulty: 3,
 	requires: [],
 	sets: 3,
 	rest: 60,

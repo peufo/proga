@@ -4,7 +4,6 @@
 			"id": "foot-supported-l-sit-1",
 			"exercise": "foot-supported-l-sit",
 			"criterion": 30,
-			"difficulty": 1,
 			"requires": [],
 			"sets": 3,
 			"rest": 60,
@@ -18,14 +17,12 @@
 					"title": "Experience Life, How to Do the L-Sit",
 					"url": "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		},
 		{
 			"id": "seated-leg-lift-1",
 			"exercise": "seated-leg-lift",
 			"criterion": 10,
-			"difficulty": 2,
 			"requires": [],
 			"sets": 3,
 			"rest": 60,
@@ -36,13 +33,12 @@
 					"url": "https://getfitcraft.com/guides/l-sit"
 				}
 			],
-			"estimated": ["difficulty", "rest", "increment"]
+			"estimated": ["rest", "increment"]
 		},
 		{
 			"id": "tuck-l-sit-1",
 			"exercise": "tuck-l-sit",
 			"criterion": 20,
-			"difficulty": 3,
 			"requires": ["foot-supported-l-sit-1"],
 			"sets": 3,
 			"rest": 60,
@@ -56,14 +52,12 @@
 					"title": "Experience Life, How to Do the L-Sit",
 					"url": "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		},
 		{
 			"id": "one-leg-l-sit-1",
 			"exercise": "one-leg-l-sit",
 			"criterion": 10,
-			"difficulty": 4,
 			"requires": ["tuck-l-sit-1", "seated-leg-lift-1"],
 			"sets": 3,
 			"rest": 90,
@@ -81,14 +75,12 @@
 					"title": "CrossFit, Gymnastics Course Seminar Guide (p. 35 du PDF)",
 					"url": "https://assets.crossfit.com/pdfs/seminars/SMERefs/Gymnastics/GymnasticsCourse_SeminarGuide.pdf"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		},
 		{
 			"id": "l-sit-1",
 			"exercise": "l-sit",
 			"criterion": 10,
-			"difficulty": 5,
 			"requires": ["one-leg-l-sit-1"],
 			"sets": 3,
 			"rest": 90,
@@ -110,14 +102,12 @@
 					"title": "CrossFit, Gymnastics Course Seminar Guide (p. 35 du PDF)",
 					"url": "https://assets.crossfit.com/pdfs/seminars/SMERefs/Gymnastics/GymnasticsCourse_SeminarGuide.pdf"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		},
 		{
 			"id": "l-sit-2",
 			"exercise": "l-sit",
 			"criterion": 20,
-			"difficulty": 6,
 			"requires": ["l-sit-1"],
 			"sets": 3,
 			"rest": 90,
@@ -131,14 +121,12 @@
 					"title": "Experience Life, How to Do the L-Sit",
 					"url": "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		},
 		{
 			"id": "l-sit-3",
 			"exercise": "l-sit",
 			"criterion": 30,
-			"difficulty": 7,
 			"requires": ["l-sit-2"],
 			"sets": 3,
 			"rest": 120,
@@ -156,8 +144,7 @@
 					"title": "Antranik, Floor L-sit Progression",
 					"url": "https://antranik.org/l-sit-tutorial/"
 				}
-			],
-			"estimated": ["difficulty"]
+			]
 		}
 	]
 }

@@ -12,7 +12,7 @@ describe('AppShell', () => {
 
 		const nav = page.getByRole('navigation', { name: 'Navigation principale' });
 		const home = nav.getByRole('link', { name: 'Accueil' });
-		const tree = nav.getByRole('link', { name: 'Arbre' });
+		const tree = nav.getByRole('link', { name: 'Progression' });
 		await expect.element(home).toHaveAttribute('href', '/');
 		await expect.element(home).not.toHaveAttribute('aria-current');
 		await expect.element(tree).toHaveAttribute('href', '/tree');

@@ -13,7 +13,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 - **Usage personnel, pour tester.** Comptes multiples, droits et contributions de tous sont écartés pour l'instant. L'architecture doit seulement permettre d'y passer plus tard.
 - **La banque d'exercices et l'arbre sont deux choses séparées.** On ajoute et on modifie des exercices d'un côté, on manipule l'arbre de l'autre.
 - **Un seul grand arbre, pas plusieurs, mais sans racine unique.** Il a plusieurs points de départ : les étapes qui n'en demandent aucune autre. Les feuilles sont les figures les plus techniques ; les branches se relient entre elles. *Rejeté :* « Marcher » comme racine commune, qui n'est un vrai prérequis de rien et n'apporte rien.
-- **L'arbre s'affiche en grille à deux axes.** De haut en bas, les exercices par catégorie, triés pour que les relations soient cohérentes. Vers la droite, plus difficile. Pas de zoom : les exercices restent visibles, quitte à tronquer et à faire défiler. Une carte libre à zoomer a été essayée et écartée (« c'est le bordel »).
+- **L'arbre s'affiche en grille à deux axes.** De haut en bas, les exercices par catégorie, triés pour que les relations soient cohérentes. Vers la droite, ce qui demande les étapes d'avant. Pas de zoom : les exercices restent visibles, quitte à tronquer et à faire défiler. Une carte libre à zoomer a été essayée et écartée (« c'est le bordel »).
 - **Un exercice est un dossier**, avec les fichiers qui produisent son rendu et toutes ses métadonnées.
 - **Le rendu est une animation jouée sur l'appareil**, avec un avatar au choix. Voir « Les animations » plus bas.
 - **Notre propre catalogue d'exercices**, au poids du corps et orienté calisthénie (handstand, L-sit, planche), fondé à terme sur une recherche approfondie de la littérature scientifique. [free-exercise-db](https://github.com/yuhonas/free-exercise-db) est trop léger et peu adapté.
@@ -30,7 +30,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 - **Une saisie se corrige.** On peut modifier ou supprimer un résultat, et retirer un acquis déclaré.
 - **On ne durcit pas un critère, on ajoute une étape après** (L-sit 10 s, puis 15 s). Sinon, des étapes déjà franchies se perdent.
 - **Les identifiants des étapes et des exercices ne changent plus, la mesure d'un exercice non plus.** Un exercice se retire sans supprimer son dossier, car des résultats peuvent s'y référer.
-- **La difficulté va de 1 à 10.** Claude propose le niveau de chaque étape avec ses sources, Jonas corrige à la relecture. Elle place les étapes dans la grille ; comparer deux catégories reste approximatif.
+- **Les dépendances seules placent une étape de gauche à droite** (décision du 2026-12-30). Une étape vient juste après ce qu'elle demande, sans niveau affiché. *Rejeté :* une difficulté de 1 à 10 notée à la main, qui décalait des points de départ, laissait des colonnes vides et ne servait à rien d'autre.
 - **L'app demande une connexion.** Un résultat se note après coup, à la bonne date, si le réseau manque pendant l'entraînement. *Rejeté pour la première version :* la saisie hors ligne.
 - **Ne pas construire une encyclopédie.** On prend du contenu à diverses sources, on l'ajuste, et on juge le résultat.
 
@@ -39,7 +39,7 @@ Les applications existantes y ajoutent des défis et des programmes qui relèven
 | Donnée | Contenu | Où |
 | --- | --- | --- |
 | **Exercice** | nom, domaine principal, domaines secondaires, mesure (secondes ou répétitions), s'il se fait d'un côté puis de l'autre (`oneSided`), muscles, points d'attention, sources, mouvement. Ne sait rien de l'arbre. | un dossier versionné |
-| **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, une difficulté, un nombre de séries, un repos, un cran de progression, les étapes d'avant. Les étapes facultatives viendront plus tard. | un fichier versionné |
+| **Arbre** | un seul, fait d'étapes. Une étape a son propre identifiant, un exercice, un critère, un nombre de séries, un repos, un cran de progression, les étapes d'avant. Les étapes facultatives viendront plus tard. | un fichier versionné |
 | **Résultat** | un exercice, une date, une liste de séries avec leur valeur. S'il vient d'une session : l'objectif du jour, le retour (facile, bien dosé, échec, ou aucun pour un exercice interrompu et un essai au critère) et si elle était légère. Jamais rattaché à une étape. | base |
 | **Acquis déclaré** | une étape que l'on sait déjà faire, et la date de la déclaration. | base |
 | **Objectif** | une étape. Un seul suivi à la fois. | base |
@@ -52,7 +52,7 @@ Le reste se calcule, sans être enregistré :
 - **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie), semaine par semaine. Chaque semaine retient la meilleure série depuis le début et ne tient compte que des résultats déjà datés : la courbe ne redescend pas. Un acquis déclaré vaut 1 dès le début de la courbe. Elle commence la semaine d'avant le premier gain sur le chemin, et reste vide sans aucun gain ;
 - **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
 - **catégorie :** le domaine principal de l'exercice ;
-- **colonne :** la difficulté de l'étape, repoussée au besoin pour rester à droite de ce qu'elle demande ;
+- **colonne :** la première pour un point de départ, sinon celle juste après l'étape demandée la plus à droite ;
 - **ligne :** calculée d'après la catégorie et les liens. Aucune coordonnée enregistrée.
 
 Conséquences, vérifiées dans la maquette :
@@ -101,9 +101,10 @@ Exemple, avec des chiffres fictifs : « L-sit, une jambe tendue », étape franc
 - Une progression tient sur une ligne : une étape se place à la suite de celle qu'elle demande, si elles sont de la même catégorie.
 - Une étape qui ne peut pas prolonger une ligne en ouvre une, juste sous celle qu'elle demande. *Reporté à la deuxième figure :* ordonner les lignes pour raccourcir les liens, et partager une ligne entre deux courtes progressions, inutile avec les deux lignes du L-sit.
 - L'ordre des catégories (tirage, gainage, poussée, équilibre, souplesse, jambes) est fixe. Parmi les 720 ordres possibles, c'est celui qui raccourcit le plus les liens de l'exemple.
-- L'onglet s'ouvre sur les étapes en cours. « Chemin seul » ne garde que ce qui mène à l'objectif.
-- Limite : au format téléphone, trois niveaux tiennent en largeur. Un lien entre deux catégories éloignées sort donc de l'écran ; « Chemin seul » en raccourcit une partie.
-- Un point de départ se place à la colonne de sa difficulté. La maquette montre encore « Marcher » comme départ commun : elle est antérieure à cette décision.
+- À colonne et longueur égales, l'ordre du fichier décide de la ligne.
+- L'onglet s'ouvre sur l'étape en cours la plus à droite du chemin, ou de tout l'arbre sans objectif ; à égalité, sur celle de la ligne du haut. « Chemin seul » ne garde que ce qui mène à l'objectif.
+- Limite : au format téléphone, trois colonnes tiennent en largeur. Un lien entre deux catégories éloignées sort donc de l'écran ; « Chemin seul » en raccourcit une partie.
+- La maquette montre encore « Marcher » comme départ commun et une difficulté par étape : elle est antérieure à ces décisions.
 
 ### Le dossier d'un exercice
 
@@ -149,7 +150,7 @@ Poj a déjà une courbe (`ProgressCurve.svelte`), reprise pour l'accueil, une gr
 **Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
 
 - **Accueil :** la session du jour, la suite de jours avec les sept derniers, l'objectif avec la part du chemin parcourue, les étapes en cours et la courbe, de 0 à 100 % du chemin.
-- **Arbre :** la grille.
+- **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
 **Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et deux étirements. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
@@ -167,7 +168,6 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
   - *L-sit, 10, 20 puis 30 s :* 30 s est le seuil d'un L-sit solide chez Fitness Volt. Antranik, malgré sa minute par étape, dit aussi le L-sit maîtrisé quand on tient souvent 30 s.
 - **3 séries partout**, contre 4 à 6 chez FitCraft (3 au-delà de 20 s), qui compte trois jours par semaine et déconseille le L-sit quotidien. Nous visons chaque jour, donc moins de séries à la fois.
 - **Repos de 60 à 120 s**, d'après FitCraft. [Steven Low](https://stevenlow.org/the-fundamentals-of-bodyweight-strength-training/) conseille 3 à 7 minutes pour la force : trop long pour une session quotidienne.
-- **Difficultés estimées**, toutes.
 - **Étapes écartées**, pour rester court : un pied levé à la fois, genoux mi-tendus, L-sit mains à plat au sol.
 
 ### À préciser dans les tickets

@@ -182,7 +182,7 @@ test('announces the sets of another day, then counts them once saved', async ({ 
 });
 
 test('leads to the tree once the goal is passed', async ({ page }) => {
-	await link(page, 'Arbre').click();
+	await link(page, 'Progression').click();
 	await page.getByRole('button', { name: /^L-sit, 30\ss/ }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Je sais déjà le faire' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
@@ -190,7 +190,7 @@ test('leads to the tree once the goal is passed', async ({ page }) => {
 	await link(page, 'Accueil').click();
 	await expect(heading(page, 'Objectif atteint')).toBeVisible();
 	await expect(page.getByText(/^100\s% du chemin, 7 étapes franchies sur 7$/)).toBeVisible();
-	await link(page, 'Ouvrir l’arbre').click();
+	await link(page, 'Voir la progression').click();
 	await expect(page).toHaveURL(/\/tree$/);
 });
 

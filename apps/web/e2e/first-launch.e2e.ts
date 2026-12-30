@@ -30,7 +30,7 @@ test('creates the first account', async ({ page }) => {
 
 	// Sans objectif, l'accueil mène à l'arbre ; ensuite, il propose de se situer.
 	await expect(page.getByText('Suite de jours')).toBeHidden();
-	await page.getByRole('link', { name: 'Ouvrir l’arbre' }).click();
+	await page.getByRole('link', { name: 'Choisir un objectif' }).click();
 	await page.getByRole('button', { name: /^L-sit groupé, / }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Viser cette étape' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();

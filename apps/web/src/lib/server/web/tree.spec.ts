@@ -6,7 +6,7 @@ import { pathTo, stepStates } from '#lib/server/domain/index.js';
 import { placeSteps, treeView } from './tree';
 
 /** Étapes d'un arbre fictif, chacune sur son propre exercice, à 10 s. */
-type Steps = Record<string, { domain?: Domain; difficulty: number; requires?: string[] }>;
+type Steps = Record<string, { domain?: Domain; requires?: string[] }>;
 
 function catalogOf(steps: Steps): Catalog {
 	const entries = Object.entries(steps);
@@ -27,17 +27,16 @@ function catalogOf(steps: Steps): Catalog {
 			])
 		),
 		{
-			steps: entries.map(([id, { difficulty, requires = [] }]) => ({
+			steps: entries.map(([id, { requires = [] }]) => ({
 				id,
 				exercise: id,
 				criterion: 10,
-				difficulty,
 				requires,
 				sets: 3,
 				rest: 60,
 				increment: 1,
 				sources: [],
-				estimated: ['criterion', 'difficulty', 'requires', 'sets', 'rest', 'increment']
+				estimated: ['criterion', 'requires', 'sets', 'rest', 'increment']
 			}))
 		}
 	);
@@ -53,35 +52,35 @@ describe('placeSteps', () => {
 	it('puts the l-sit path on one line, and its second start below', () => {
 		expect(cellsOf(catalog)).toEqual({
 			'foot-supported-l-sit-1': '1:0',
-			'tuck-l-sit-1': '3:0',
-			'one-leg-l-sit-1': '4:0',
-			'l-sit-1': '5:0',
-			'l-sit-2': '6:0',
-			'l-sit-3': '7:0',
-			'seated-leg-lift-1': '2:1'
+			'tuck-l-sit-1': '2:0',
+			'one-leg-l-sit-1': '3:0',
+			'l-sit-1': '4:0',
+			'l-sit-2': '5:0',
+			'l-sit-3': '6:0',
+			'seated-leg-lift-1': '1:1'
 		});
 		expect(placeSteps(catalog).categories).toEqual([{ domain: 'core', rows: 2 }]);
 	});
 
-	it('pushes a step to the right of what it requires, whatever the file order', () => {
+	it('puts a step right after the furthest one it requires, whatever the file order', () => {
 		const cells = cellsOf(
 			catalogOf({
-				last: { difficulty: 2, requires: ['middle'] },
-				middle: { difficulty: 1, requires: ['first'] },
-				first: { difficulty: 4 }
+				last: { requires: ['first', 'middle'] },
+				middle: { requires: ['first'] },
+				first: {}
 			})
 		);
-		expect(cells).toEqual({ first: '4:0', middle: '5:0', last: '6:0' });
+		expect(cells).toEqual({ first: '1:0', middle: '2:0', last: '3:0' });
 	});
 
 	it('keeps the longest progression on the line, and forks just below', () => {
 		const cells = cellsOf(
 			catalogOf({
-				start: { difficulty: 1 },
-				other: { difficulty: 1 },
-				short: { difficulty: 2, requires: ['start'] },
-				long: { difficulty: 2, requires: ['start'] },
-				longer: { difficulty: 3, requires: ['long'] }
+				start: {},
+				other: {},
+				short: { requires: ['start'] },
+				long: { requires: ['start'] },
+				longer: { requires: ['long'] }
 			})
 		);
 		expect(cells).toEqual({
@@ -95,12 +94,12 @@ describe('placeSteps', () => {
 
 	it('opens a line for a step that only requires another category', () => {
 		const tree = catalogOf({
-			push: { domain: 'push', difficulty: 2 },
-			pull: { domain: 'pull', difficulty: 1 },
-			hold: { domain: 'core', difficulty: 1 },
-			figure: { domain: 'push', difficulty: 3, requires: ['pull', 'hold'] }
+			push: { domain: 'push' },
+			pull: { domain: 'pull' },
+			hold: { domain: 'core' },
+			figure: { domain: 'push', requires: ['pull', 'hold'] }
 		});
-		expect(cellsOf(tree)).toEqual({ pull: '1:0', hold: '1:1', push: '2:2', figure: '3:3' });
+		expect(cellsOf(tree)).toEqual({ pull: '1:0', hold: '1:1', push: '1:2', figure: '2:3' });
 		expect(placeSteps(tree).categories).toEqual([
 			{ domain: 'pull', rows: 1 },
 			{ domain: 'core', rows: 1 },
@@ -115,7 +114,6 @@ describe('placeSteps', () => {
 			const requires = [index - 3, index - 7].filter((n) => n >= 0 && (index * 5 + n) % 3 > 0);
 			steps[`s${index}`] = {
 				domain: (['pull', 'core', 'push'] as const)[index % 3],
-				difficulty: 1 + (index % 10),
 				requires: requires.map((n) => `s${n}`)
 			};
 		}
@@ -125,13 +123,14 @@ describe('placeSteps', () => {
 });
 
 describe('treeView', () => {
-	/** a → b → c → d, et e à part. */
+	/** a → b → c → d, et e → f à part, plus bas dans la grille. */
 	const chain = catalogOf({
-		a: { difficulty: 1 },
-		b: { difficulty: 2, requires: ['a'] },
-		c: { difficulty: 3, requires: ['b'] },
-		d: { difficulty: 4, requires: ['c'] },
-		e: { difficulty: 6, domain: 'legs' }
+		e: { domain: 'legs' },
+		f: { domain: 'legs', requires: ['e'] },
+		a: {},
+		b: { requires: ['a'] },
+		c: { requires: ['b'] },
+		d: { requires: ['c'] }
 	});
 
 	function view(
@@ -153,19 +152,26 @@ describe('treeView', () => {
 
 	it('opens on the furthest current step of the path, then on the goal', () => {
 		expect(view({ goal: 'd', best: { a: 10 } }).focusId).toBe('b');
+		// `f`, en cours plus à droite, n'est pas sur le chemin.
+		expect(view({ goal: 'd', best: { e: 10 } }).focusId).toBe('a');
 		expect(view({ goal: 'b', best: { b: 10 } }).focusId).toBe('b');
 	});
 
 	it('opens on the furthest current step of the tree without a goal', () => {
-		expect(view().focusId).toBe('e');
-		expect(view({ declared: ['d', 'e'] }).focusId).toBe(null);
+		expect(view({ best: { e: 10 } }).focusId).toBe('f');
+		expect(view({ declared: ['d', 'f'] }).focusId).toBe(null);
+	});
+
+	it('opens on the top line when two current steps are as far', () => {
+		expect(view().focusId).toBe('a');
 	});
 
 	it('marks the links still ahead on the way to the goal', () => {
 		expect(view({ goal: 'c', best: { b: 10 } }).links).toEqual([
 			{ from: 'a', to: 'b', ahead: false },
 			{ from: 'b', to: 'c', ahead: true },
-			{ from: 'c', to: 'd', ahead: false }
+			{ from: 'c', to: 'd', ahead: false },
+			{ from: 'e', to: 'f', ahead: false }
 		]);
 	});
 

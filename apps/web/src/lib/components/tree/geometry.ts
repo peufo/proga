@@ -11,8 +11,6 @@ export const COLUMN_GAP = 24;
 /** Espace sous chaque ligne, où passent les liens. */
 export const ROW_GAP = 20;
 export const MARGIN = 16;
-/** Hauteur de la ligne des niveaux, en haut de la grille. */
-export const LEVELS_HEIGHT = 28;
 /** Hauteur du nom d'une catégorie, au-dessus de ses lignes. */
 export const HEADING_HEIGHT = 36;
 
@@ -24,7 +22,7 @@ export const categoryHeight = (rows: number) => HEADING_HEIGHT + rows * (CARD.he
 
 /** Haut de chaque ligne de la grille, catégories comprises. */
 export function rowTops(categories: TreeView['categories']): number[] {
-	let top = LEVELS_HEIGHT;
+	let top = 0;
 	return categories.flatMap(({ rows }) => {
 		const first = top + HEADING_HEIGHT;
 		top += categoryHeight(rows);

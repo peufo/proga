@@ -23,12 +23,15 @@ async function act(page: Page, name: RegExp, action: string) {
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
-	await page.getByRole('link', { name: 'Arbre' }).click();
-	await expect(page.getByRole('heading', { name: 'Arbre' })).toBeVisible();
+	await page.getByRole('link', { name: 'Progression' }).click();
+	await expect(page.getByRole('heading', { name: 'Progression' })).toBeVisible();
 });
 
 test('opens on the current step, without scrolling the page', async ({ page }) => {
-	await expect(page.getByRole('link', { name: 'Arbre' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('link', { name: 'Progression' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 	await expect(step(page, tuck)).toBeInViewport({ ratio: 1 });
 	await expect(step(page, tuck)).toHaveAccessibleName(/11 sur 20\ss, en cours$/);
 	await expect(step(page, lsit30)).not.toBeInViewport();
@@ -152,7 +155,7 @@ test('allows one action at a time, whichever comes first', async ({ page }) => {
 
 test('shows a step counted in repetitions', async ({ page }) => {
 	await step(page, /^Levée de jambe assis, /).click();
-	await expect(sheet(page).getByText(/^Une série de 10\srép\., niveau 2 sur 10$/)).toBeVisible();
+	await expect(sheet(page).getByText(/^Une série de 10\srép\.$/)).toBeVisible();
 	await expect(sheet(page).getByText(/^Meilleure série\s: 10\srép\.$/)).toBeVisible();
 });
 

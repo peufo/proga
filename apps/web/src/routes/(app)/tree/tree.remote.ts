@@ -11,7 +11,7 @@ async function changeStep(change: Promise<void>) {
 		await change;
 	} catch (error) {
 		if (error instanceof NotFoundError) {
-			invalid('Cette étape n’est plus dans l’arbre. Recharge la page.');
+			invalid('Cette étape n’existe plus. Recharge la page.');
 		}
 		throw error;
 	}

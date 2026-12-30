@@ -1,4 +1,4 @@
-// L'écran Arbre : la place de chaque étape dans la grille (doc/story/sport.md, « La grille »),
+// L'écran Progression : la place de chaque étape dans la grille (doc/story/sport.md, « La grille »),
 // calculée et jamais enregistrée, et ce que l'écran affiche. Sans accès à la base.
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
 import { DOMAINS, type Domain, type Step } from '#lib/server/catalog/schema.js';
@@ -18,7 +18,6 @@ export interface TreeStep
 	id: string;
 	exerciseId: string;
 	criterion: number;
-	difficulty: number;
 	requires: string[];
 	column: number;
 	row: number;
@@ -51,8 +50,8 @@ export interface TreeView {
 }
 
 /**
- * Place les étapes. Une étape va à la colonne de sa difficulté, repoussée au besoin à droite de ce
- * qu'elle demande. Elle prolonge la ligne d'une étape demandée de sa catégorie ; sinon elle en
+ * Place les étapes. Une étape va juste à droite de ce qu'elle demande, un point de départ en
+ * première colonne. Elle prolonge la ligne d'une étape demandée de sa catégorie ; sinon elle en
  * ouvre une, juste en dessous.
  */
 export function placeSteps({ steps, exercises }: Catalog): Placement {
@@ -67,7 +66,7 @@ export function placeSteps({ steps, exercises }: Catalog): Placement {
 		// `pathTo` rend chaque étape après ses prérequis : leur colonne est déjà connue.
 		for (const step of pathTo(steps, id)) {
 			const before = step.requires.map((required) => columns.get(required) ?? 0);
-			columns.set(step.id, Math.max(step.difficulty, 1 + Math.max(0, ...before)));
+			columns.set(step.id, 1 + Math.max(0, ...before));
 		}
 	}
 	const columnOf = ({ id }: Step) => columns.get(id) ?? 1;
@@ -147,7 +146,6 @@ export function treeView(
 			domain: exercise.domain,
 			measure: exercise.measure,
 			criterion: step.criterion,
-			difficulty: step.difficulty,
 			requires: step.requires,
 			...cell,
 			status: state.status,
@@ -165,7 +163,8 @@ export function treeView(
 		requires.map((from) => ({ from, to: id, ahead: onPath.has(id) && status !== 'passed' }))
 	);
 
-	// L'étape en cours la plus avancée du chemin ; de tout l'arbre sans objectif.
+	// L'étape en cours la plus à droite du chemin ; de tout l'arbre sans objectif. À égalité, celle
+	// de la ligne du haut.
 	const [furthest] = steps
 		.filter(({ id, status }) => status === 'current' && (!goal || onPath.has(id)))
 		.sort((a, b) => b.column - a.column);

@@ -9,7 +9,6 @@
 		categoryHeight,
 		columnLeft,
 		HEADING_HEIGHT,
-		LEVELS_HEIGHT,
 		MARGIN,
 		rem,
 		rowTops
@@ -17,8 +16,9 @@
 	import { STATUS_LABELS } from './labels';
 	import { linkPath, routeLinks } from './links';
 
-	// L'arbre en grille : les catégories de haut en bas, plus difficile vers la droite. Elle remplit
-	// son parent et défile seule, dans les deux sens. Elle s'ouvre sur l'étape `focusId`.
+	// L'arbre en grille : les catégories de haut en bas, et chaque étape à droite de ce qu'elle
+	// demande. Elle remplit son parent et défile seule, dans les deux sens. Elle s'ouvre sur l'étape
+	// `focusId`.
 	type Props = { tree: TreeView; onselect: (step: TreeStep) => void };
 
 	let { tree, onselect }: Props = $props();
@@ -29,17 +29,12 @@
 		later: 'bg-canvas text-ink-3'
 	};
 
-	// Une étape atteinte au clavier ne reste pas cachée sous les niveaux ni le nom de la catégorie.
-	const SCROLL_PADDING = `${rem(LEVELS_HEIGHT + HEADING_HEIGHT)} ${rem(MARGIN / 2)} ${rem(MARGIN / 2)}`;
-
 	let scroller: HTMLElement;
 
 	const tops = $derived(rowTops(tree.categories));
 	const columns = $derived(Math.max(0, ...tree.steps.map(({ column }) => column)));
 	const width = $derived(columnLeft(columns) + CARD.width + MARGIN);
-	const height = $derived(
-		tree.categories.reduce((sum, { rows }) => sum + categoryHeight(rows), LEVELS_HEIGHT)
-	);
+	const height = $derived(tree.categories.reduce((sum, { rows }) => sum + categoryHeight(rows), 0));
 
 	const links = $derived.by(() => {
 		const byId = new Map(tree.steps.map((step) => [step.id, step]));
@@ -71,7 +66,7 @@
 <div
 	bind:this={scroller}
 	class="relative min-h-0 flex-1 overflow-auto overscroll-contain border-t border-line"
-	style:scroll-padding={SCROLL_PADDING}
+	style:scroll-padding={rem(MARGIN / 2)}
 >
 	<div class="relative" style:width={rem(width)} style:height={rem(height)}>
 		<svg
@@ -88,22 +83,6 @@
 				/>
 			{/each}
 		</svg>
-
-		<div
-			class="sticky top-0 z-20 border-b border-line bg-canvas text-xs text-ink-3 tabular-nums"
-			style:height={rem(LEVELS_HEIGHT)}
-			aria-hidden="true"
-		>
-			{#each { length: columns }, index (index)}
-				<span
-					class="absolute inset-y-0 flex items-center justify-center"
-					style:left={rem(columnLeft(index + 1))}
-					style:width={rem(CARD.width)}
-				>
-					Niveau {index + 1}
-				</span>
-			{/each}
-		</div>
 
 		{#each tree.categories as { domain, rows } (domain)}
 			<section style:height={rem(categoryHeight(rows))} aria-labelledby="tree-{domain}">

@@ -416,7 +416,7 @@ test('does not open a page read before the save', async ({ page }) => {
 	page.on('request', (request) => {
 		if (/\/tree\/__data\.json/.test(request.url())) readings += 1;
 	});
-	const tree = page.getByRole('navigation').getByRole('link', { name: 'Arbre' });
+	const tree = page.getByRole('navigation').getByRole('link', { name: 'Progression' });
 	await tree.hover();
 	await expect.poll(() => readings).toBe(1);
 
@@ -465,7 +465,7 @@ test('asks before leaving with an entry that is not saved', async ({ page, conte
 	// La connexion a expiré : une seule question, puis la page de connexion.
 	leave = true;
 	await context.clearCookies();
-	await page.getByRole('navigation').getByRole('link', { name: 'Arbre' }).click();
+	await page.getByRole('navigation').getByRole('link', { name: 'Progression' }).click();
 	await expect(page).toHaveURL(/\/login/);
 	expect(asked).toEqual([UNSAVED, UNSAVED, UNSAVED]);
 });
