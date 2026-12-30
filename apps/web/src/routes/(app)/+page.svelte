@@ -99,7 +99,7 @@
 />
 
 <div class="flex flex-col gap-6 px-4 pb-10">
-	<div class="flex flex-col gap-4">
+	<div class="flex flex-col gap-3">
 		<PageHeader title="Aujourd’hui">
 			{#snippet actions()}
 				<IconLink href={resolve('settings')} icon="settings" label="Réglages et compte" />
@@ -122,5 +122,5 @@
 			{notice}
 		/>
 	{/if}
-	{#if home.goal}<GoalProgress goal={home.goal} outdated={stale !== null} />{/if}
+	{#if home.goal}<GoalProgress goal={home.goal} />{/if}
 </div>

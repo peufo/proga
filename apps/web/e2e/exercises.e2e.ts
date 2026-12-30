@@ -53,7 +53,7 @@ test('lists the bank by domain, without sideways scrolling', async ({ page }) =>
 	// Hors de l'arbre.
 	await page.getByRole('link', { name: 'Flexion avant assise' }).click();
 	await expect(page.getByRole('heading', { name: 'Flexion avant assise' })).toBeVisible();
-	await expect(page.getByText('Rien de noté pour l’instant.')).toBeVisible();
+	await expect(page.getByText('Le graphique commencera à ta première série.')).toBeVisible();
 
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -134,6 +134,24 @@ test('notes sets on another day, corrects them, then deletes them', async ({ pag
 	await sheet(page).getByRole('button', { name: 'Supprimer' }).click();
 	await expect(page.getByText('Résultat supprimé.')).toBeVisible();
 	await expect(rows(page)).toHaveCount(7);
+});
+
+test('draws the best set of each day, and follows a correction', async ({ page }) => {
+	await openExercise(page, 'tuck-l-sit');
+	const performance = page.getByRole('region', { name: 'Performances' });
+	const chart = performance.getByRole('slider', { name: 'Jour affiché' });
+	await expect(performance.getByText(/^11\/20\ss$/)).toBeVisible();
+	await expect(performance.getByText('jour léger', { exact: true })).toBeVisible();
+	await expect(performance.getByText(/^Objectif 11\ss · bien dosé$/)).toBeVisible();
+
+	await chart.press('Home');
+	await expect(chart).toHaveAttribute('aria-valuetext', / : 9\ss$/);
+
+	await rows(page).first().click();
+	await field(page, 'Série 1').fill('20');
+	await save(page).click();
+	await expect(performance.getByText(/^20\/20\ss$/)).toBeVisible();
+	await expect(performance.getByText('Franchie', { exact: true })).toBeVisible();
 });
 
 test('corrects the feedback of a session, and leaves a trial in one set', async ({ page }) => {
@@ -541,10 +559,10 @@ for (const place of ['its sheet', 'the home']) {
 			await expect(rows(page).first()).toContainText(/19\ss/);
 		} else {
 			await page.getByRole('navigation').getByRole('link', { name: 'Accueil' }).click();
-			await expect(page.getByText(/^11 sur 20\ss$/)).toBeVisible();
+			await expect(page.getByText(/^11\/20\ss$/)).toBeVisible();
 			await page.waitForLoadState('networkidle');
 			release();
-			await expect(page.getByText(/^19 sur 20\ss$/)).toBeVisible();
+			await expect(page.getByText(/^19\/20\ss$/)).toBeVisible();
 		}
 	});
 }

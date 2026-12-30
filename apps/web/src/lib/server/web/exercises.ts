@@ -7,7 +7,8 @@ import {
 	isTrial,
 	type Feedback,
 	type Progress,
-	type Result
+	type Result,
+	type StepState
 } from '#lib/server/domain/index.js';
 
 export interface ExerciseGroup {
@@ -24,6 +25,11 @@ export interface ExerciseView extends Pick<
 	oneSided: boolean;
 	estimated: NonNullable<Exercise['estimated']>;
 	retired: boolean;
+}
+
+/** Une étape de l'arbre, vue de son exercice. */
+export interface ExerciseStep extends Pick<StepState, 'status'> {
+	criterion: number;
 }
 
 export interface ResultView extends Pick<Result, 'id' | 'date' | 'sets'> {
@@ -72,6 +78,17 @@ export function exerciseView(exercise: Exercise): ExerciseView {
 
 function stepsOf({ steps }: Pick<Catalog, 'steps'>, exerciseId: string) {
 	return [...steps.values()].filter((step) => step.exercise === exerciseId);
+}
+
+/** Étapes qui portent sur l'exercice, de la plus facile à la plus dure ; vide hors de l'arbre. */
+export function exerciseSteps(
+	catalog: Pick<Catalog, 'steps'>,
+	exerciseId: string,
+	{ states }: Pick<Progress, 'states'>
+): ExerciseStep[] {
+	return stepsOf(catalog, exerciseId)
+		.map(({ id, criterion }) => ({ criterion, status: states.get(id)?.status ?? 'later' }))
+		.sort((a, b) => a.criterion - b.criterion);
 }
 
 export function resultView(catalog: Pick<Catalog, 'steps'>, result: Result): ResultView {

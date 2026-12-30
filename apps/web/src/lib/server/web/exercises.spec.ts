@@ -2,7 +2,13 @@ import { assert, describe, expect, it } from 'vitest';
 import { catalog } from '#lib/server/catalog/index.js';
 import { stepStates, type Result, type ResultSession } from '#lib/server/domain/index.js';
 import { testCatalog } from '#lib/server/testing/test-catalog.js';
-import { exerciseGroups, exerciseView, resultView, setsFirstObjective } from './exercises';
+import {
+	exerciseGroups,
+	exerciseSteps,
+	exerciseView,
+	resultView,
+	setsFirstObjective
+} from './exercises';
 
 const result = (sets: number[], session: ResultSession | null = null): Result => ({
 	id: 'r1',
@@ -40,6 +46,24 @@ describe('exerciseView', () => {
 
 		expect(exerciseView(lSit)).toMatchObject({ domains: ['core', 'push'], retired: false });
 		expect(exerciseView(old)).toMatchObject({ retired: true, estimated: ['muscles', 'cues'] });
+	});
+});
+
+describe('exerciseSteps', () => {
+	const ask = (exerciseId: string, best: Record<string, number> = {}) =>
+		exerciseSteps(testCatalog, exerciseId, {
+			states: stepStates(testCatalog.steps, new Map(Object.entries(best)), new Map())
+		});
+
+	it('gives the steps of the exercise, easiest first, with their status', () => {
+		expect(ask('hold', { hold: 12 })).toEqual([
+			{ criterion: 10, status: 'passed' },
+			{ criterion: 20, status: 'current' }
+		]);
+	});
+
+	it('is empty out of the tree', () => {
+		expect(ask('old')).toEqual([]);
 	});
 });
 

@@ -46,16 +46,20 @@ test('shows the day, the streak and the way to the goal', async ({ page }) => {
 	const bottom = await goal.evaluate((element) => element.getBoundingClientRect().bottom);
 	const tabs = page.getByRole('navigation', { name: 'Navigation principale' });
 	expect(bottom).toBeLessThanOrEqual((await tabs.boundingBox())?.y ?? 0);
-	await expect(page.getByText(/^36\s% du chemin, 2 étapes franchies sur 7$/)).toBeVisible();
-	await expect(page.getByText(/^11 sur 20\ss$/)).toBeVisible();
-	await expect(
-		page.getByRole('img', { name: /^Chemin parcouru .* 36 % aujourd’hui\.$/ })
-	).toBeVisible();
+	await expect(page.getByText('2/7 étapes franchies')).toBeVisible();
+	await expect(page.getByText(/^36\s%$/)).toBeVisible();
+	await expect(page.getByText(/^11\/20\ss$/)).toBeVisible();
 
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBe(0);
+
+	await page.getByRole('link', { name: /^L-sit groupé/ }).click();
+	await expect(page).toHaveURL(/\/exercises\/tuck-l-sit$/);
+	await page.goBack();
+	await page.getByRole('link', { name: /^Objectif/ }).click();
+	await expect(page).toHaveURL(/\/tree$/);
 });
 
 test('tells the sets of a day touched, up to a year back', async ({ page }) => {
@@ -210,7 +214,7 @@ test('leads to the tree once the goal is passed', async ({ page }) => {
 
 	await link(page, 'Accueil').click();
 	await expect(heading(page, 'Objectif atteint')).toBeVisible();
-	await expect(page.getByText(/^100\s% du chemin, 7 étapes franchies sur 7$/)).toBeVisible();
+	await expect(page.getByText('7/7 étapes franchies')).toBeVisible();
 	await link(page, 'Voir la progression').click();
 	await expect(page).toHaveURL(/\/tree$/);
 });
@@ -245,7 +249,6 @@ test('reads the new day on a page left open overnight', async ({ page, context }
 	await expect(link(page, 'Ouvrir la session')).toBeHidden();
 	await expect(page.getByText('19 jours entraînés')).toBeHidden();
 	await expect(heading(page, /^Objectif : /)).toBeVisible();
-	await expect(page.getByRole('img', { name: /^Chemin parcouru/ })).toBeVisible();
 
 	await button(page, 'Réessayer').click();
 	await expect(button(page, 'Réessayer')).toBeEnabled();

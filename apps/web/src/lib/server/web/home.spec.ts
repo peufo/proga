@@ -47,7 +47,7 @@ describe('goal', () => {
 		expect(home('ghost').goal).toBeNull();
 	});
 
-	it('starts at 0 %, without a curve', () => {
+	it('starts at 0 %', () => {
 		expect(goalOf('figure')).toMatchObject({
 			name: 'Exercice',
 			criterion: 5,
@@ -56,10 +56,10 @@ describe('goal', () => {
 			passed: 0,
 			total: 5,
 			current: [
-				{ id: 'hang', best: 0, criterion: 10 },
-				{ id: 'balance', best: 0, criterion: 30 }
+				{ id: 'hang', exerciseId: 'hang', best: 0, criterion: 10 },
+				{ id: 'balance', exerciseId: 'balance', best: 0, criterion: 30 }
 			],
-			curve: []
+			parts: [0, 0, 0, 0, 0]
 		});
 	});
 
@@ -70,24 +70,14 @@ describe('goal', () => {
 	});
 
 	it('is at 100 % once passed, by a set or declared', () => {
-		const done = { percent: 100, passed: 5, total: 5, current: [] };
-		const { curve, ...passed } = goalOf('figure', [result(0, 'figure', 5)]);
-		expect(passed).toMatchObject(done);
-		expect(curve.at(-1)).toEqual({ date: today, percent: 100 });
-		expect(goalOf('figure', [], ['figure'])).toMatchObject({ ...done, curve: [] });
+		const done = { percent: 100, passed: 5, total: 5, current: [], parts: [1, 1, 1, 1, 1] };
+		expect(goalOf('figure', [result(0, 'figure', 5)])).toMatchObject(done);
+		expect(goalOf('figure', [], ['figure'])).toMatchObject(done);
 	});
 
-	it('keeps its percentage when declared steps leave nothing to draw', () => {
-		const goal = goalOf('figure', [result(9, 'hang', 5)], ['hold-1']);
-		expect(goal).toMatchObject({ percent: 40, curve: [] });
-	});
-
-	it('dates each point of the curve at the end of its week, the last one today', () => {
-		expect(goalOf('hold-1', [result(9, 'hang', 5)], []).curve).toEqual([
-			{ date: '2026-12-20', percent: 0 },
-			{ date: '2026-12-27', percent: 25 },
-			{ date: today, percent: 25 }
-		]);
+	it('gives the part done of each step, the most advanced first', () => {
+		const results = [result(0, 'hold', 12), result(0, 'balance', 27)];
+		expect(goalOf('figure', results).parts).toEqual([1, 1, 0.9, 0.6, 0]);
 	});
 });
 

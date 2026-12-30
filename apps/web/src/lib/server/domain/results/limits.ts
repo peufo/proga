@@ -1,7 +1,7 @@
 // Bornes de la saisie d'un résultat, appliquées par les schémas (`web/schemas/results.ts`). Les
 // plafonds n'arrêtent que les fautes de frappe.
 
-/** Une année mal tapée (« 0202 ») ferait commencer la courbe au Moyen Âge. */
+/** Une année mal tapée (« 0202 ») ferait commencer le graphique au Moyen Âge. */
 export const RESULT_DATE_MIN = '2000-01-01';
 
 /** Nombre de séries d'un résultat. */

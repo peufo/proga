@@ -39,7 +39,7 @@ const home: HomeView = {
 		passed: 0,
 		total: 2,
 		current: [],
-		curve: []
+		parts: [0, 0]
 	}
 };
 

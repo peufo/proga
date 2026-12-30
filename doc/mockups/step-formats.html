@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquette : une étape en trois formats</title>
+<!--
+  Maquette jetable : une étape (ou l'objectif) en format ultra compact, pour l'arbre, compact, pour
+  l'accueil, et détaillé, sur la fiche d'un exercice. Données du bac à sable, sauf la fiche
+  « Cinq mois », inventée. Aucun lien avec le code de l'application.
+  Couleurs, tailles et rayons recopiés de apps/web/src/lib/styles/tokens.css.
+  Les illustrations sont des emplacements : le même bonhomme partout, en attendant les vraies.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(oklch(0.985 0.004 95), oklch(0.185 0.011 266));
+  --surface: light-dark(oklch(0.97 0.005 95), oklch(0.21 0.013 266));
+  --raised: light-dark(oklch(1 0 0), oklch(0.24 0.015 266));
+  --hover: light-dark(oklch(0.945 0.006 95), oklch(0.26 0.016 266));
+  --line: light-dark(oklch(0.91 0.007 95), oklch(0.29 0.015 266));
+  --line-strong: light-dark(oklch(0.845 0.009 95), oklch(0.365 0.016 266));
+  --ink: light-dark(oklch(0.252 0.018 266), oklch(0.97 0.005 95));
+  --ink-2: light-dark(oklch(0.44 0.016 266), oklch(0.8 0.008 95));
+  --ink-3: light-dark(oklch(0.52 0.016 266), oklch(0.67 0.01 95));
+  --accent: oklch(0.511 0.086 186.4);
+  --on-accent: oklch(0.995 0.002 95);
+  --accent-text: light-dark(oklch(0.47 0.078 186), oklch(0.8 0.1 182));
+  --accent-soft: light-dark(oklch(0.95 0.025 186), oklch(0.27 0.04 186));
+  --focus: light-dark(oklch(0.53 0.09 186), oklch(0.74 0.11 184));
+  --selection: light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186));
+  --level-0: light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266));
+  --level-3: light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--line-strong) transparent; }
+body {
+  background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased;
+  font: 1rem/1.5rem system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+::selection { background: var(--selection); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.375rem; }
+ul { list-style: none; }
+svg { display: block; flex: none; }
+h1, h2, h3 { text-wrap: balance; }
+select { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 0.625rem; height: 2.75rem; padding: 0 0.5rem; }
+
+/* ───── Hors de l'application ───── */
+.mock { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.mock label { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); }
+.mock select { color: var(--ink); }
+.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22.5rem), 24.375rem)); justify-content: center; gap: 2.5rem; padding: 2rem 0; }
+.phone { height: 47.5rem; display: flex; flex-direction: column; border: 1px solid var(--line); overflow: hidden; }
+.formats { max-width: 51.25rem; margin: 0 auto; padding: 1rem 1rem 4rem; display: flex; flex-direction: column; gap: 2.5rem; }
+.formats section { display: flex; flex-direction: column; gap: 1rem; }
+.formats .minis { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.formats .minis li { width: 6.5rem; height: 8.5rem; }
+.formats .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; align-items: start; }
+
+/* ───── Écrans, repris de l'application ───── */
+.head { padding: 1.75rem 1rem 0.75rem; }
+.head h1 { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.025em; }
+.head p, .muted { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-2); }
+h2 { font-size: 1.1875rem; line-height: 1.625rem; font-weight: 600; }
+.col { padding: 0 1rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; overflow-y: auto; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; }
+.session { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.session strong { font-weight: 500; display: block; }
+.btn { margin-top: 0.25rem; height: 3rem; border-radius: 0.875rem; background: var(--accent); color: var(--on-accent); font-weight: 500; display: grid; place-items: center; }
+.streak > div { display: flex; justify-content: space-between; align-items: baseline; }
+.days { display: flex; justify-content: space-around; margin-top: 0.75rem; font-size: 0.75rem; line-height: 1rem; color: var(--ink-3); text-align: center; }
+.days i { display: block; width: 1.5rem; height: 1.5rem; margin-top: 0.25rem; border-radius: 99px; background: var(--level-3); }
+.days .none i { background: none; border: 1px solid var(--line-strong); }
+.days .today { color: var(--ink); font-weight: 600; }
+.days .today i { background: none; border: 2px solid var(--accent); }
+
+/* ───── Emplacement d'illustration ───── */
+.art { display: grid; place-items: center; background: color-mix(in oklab, var(--level-0) 45%, transparent); color: var(--ink-3); }
+
+/* ───── Barres : pleine pour une étape, une case par étape pour le chemin ───── */
+.track { display: flex; gap: 3px; height: 0.375rem; }
+.track > span { flex: 1; border-radius: 99px; background: var(--level-0); overflow: hidden; }
+.track > span > i { display: block; height: 100%; border-radius: 99px; background: var(--level-3); }
+
+/* ───── Format compact ───── */
+.compact { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: 0.875rem; align-items: center; padding: 0.75rem; }
+.compact .art { width: 3.75rem; height: 3.75rem; border-radius: 0.875rem; }
+.compact .body { display: flex; flex-direction: column; gap: 0.375rem; }
+.compact .top, .compact .facts { display: flex; justify-content: space-between; gap: 0.75rem; }
+.compact .top { align-items: baseline; }
+.compact h2, .compact h3 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; min-width: 0; }
+.compact h3 { font-weight: 500; }
+.compact .facts { flex-wrap: wrap; column-gap: 0.75rem; row-gap: 0; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.compact b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+/* L'objectif et ses étapes en cours : un seul panneau, des filets entre les lignes. */
+.goal { overflow: hidden; }
+.goal > * + * { border-top: 1px solid var(--line); }
+a.compact { color: inherit; text-decoration: none; transition: background-color 150ms var(--ease); }
+a.compact:hover { background: var(--hover); }
+a.compact:focus-visible { outline-offset: -2px; border-radius: 1.25rem; }
+.compact .top svg { align-self: center; color: var(--ink-3); }
+.word { display: inline-flex; align-items: center; gap: 0.25rem; }
+.word.now { color: var(--accent-text); font-weight: 500; }
+
+/* ───── Format ultra compact ───── */
+.mini { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 0.875rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 0.75rem; line-height: 1rem; }
+.mini .art { height: 3.25rem; flex: none; }
+.mini .text { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0.375rem 0.5rem; }
+.mini h3 { font-size: 0.75rem; line-height: 1rem; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mini .num { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mini .word { font-weight: 500; }
+.mini .track { height: 0.25rem; margin-bottom: 0.25rem; }
+.mini.current { border: 2px solid var(--accent-text); background: var(--raised); color: var(--ink); }
+.mini.current .art { height: calc(3.25rem - 1px); }
+.mini.current .text { padding-inline: calc(0.5rem - 1px); padding-bottom: calc(0.375rem - 1px); }
+.mini.later { border: 1px dashed var(--ink-3); background: var(--canvas); color: var(--ink-3); }
+.mini.is-goal { background: var(--accent-soft); color: var(--ink); }
+.mini .flag { position: absolute; top: 0.375rem; right: 0.375rem; color: var(--accent-text); }
+.mini.is-goal .word { color: var(--accent-text); }
+
+/* ───── Arbre ───── */
+.tree { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+.grid { position: relative; }
+.grid h2 { position: sticky; left: 1rem; width: fit-content; font-size: 0.9375rem; line-height: 2.25rem; }
+.grid li { position: absolute; width: 6.5rem; height: 8.5rem; }
+.grid > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ───── Format détaillé : la fiche d'un exercice ───── */
+.sheet { overflow-y: auto; padding: 1rem 1rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.sheet .back { display: flex; align-items: center; gap: 0.125rem; margin-left: -0.375rem; font-size: 0.9375rem; font-weight: 500; color: var(--accent-text); }
+.sheet h1 { margin-top: 0.75rem; font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.025em; }
+.sheet .btn { margin-top: 1rem; }
+.sheet h2 { margin-bottom: 0.5rem; }
+.cues { padding-left: 1.125rem; list-style: disc; display: grid; gap: 0.375rem; }
+.cues ::marker { color: var(--ink-3); }
+.perf { padding: 1rem; font-variant-numeric: tabular-nums; }
+.perf .sum { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.perf .sum strong { font-size: 1.4375rem; line-height: 1.875rem; font-weight: 600; letter-spacing: -0.025em; }
+.perf .sum .word { font-size: 0.875rem; }
+.perf .legend { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ink-2); }
+.perf .legend span + span { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.perf .legend i { width: 0.5rem; height: 0.5rem; border-radius: 99px; border: 1.5px solid var(--level-3); }
+.periods { display: flex; margin: 0.75rem 0 0.25rem; padding: 0.125rem; border-radius: 0.625rem; background: color-mix(in oklab, var(--level-0) 45%, transparent); }
+.periods button { flex: 1; height: 2.5rem; border: 0; border-radius: 0.5rem; background: none; color: var(--ink-2); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms var(--ease); }
+.periods button:hover { color: var(--ink); }
+.periods button[aria-pressed='true'] { background: var(--raised); color: var(--ink); }
+.plot { position: relative; height: 11rem; margin: 0.75rem 0.5rem 0 1.75rem; touch-action: pan-y; cursor: crosshair; }
+.plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 0.5rem); translate: 0 -50%; font-size: 0.75rem; line-height: 1rem; color: var(--ink-3); }
+.plot .aim { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--accent-text); }
+.plot .aim span { position: absolute; left: 0; bottom: 0.125rem; font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: var(--accent-text); display: flex; align-items: center; gap: 0.25rem; }
+.plot .aim.met { border-color: var(--ink-3); }
+.plot .aim.met span { color: var(--ink-2); }
+.plot .cursor { position: absolute; inset-block: 0; border-left: 1px solid var(--ink-3); }
+.plot .dot { position: absolute; width: 0.5rem; height: 0.5rem; translate: -50% -50%; border-radius: 99px; background: var(--level-3); }
+.plot .dot.light { background: var(--surface); border: 1.5px solid var(--level-3); }
+.plot .dot.on { width: 0.875rem; height: 0.875rem; box-shadow: 0 0 0 2px var(--surface); }
+.xs { position: relative; height: 1rem; margin: 0.375rem 0.5rem 0 1.75rem; font-size: 0.75rem; line-height: 1rem; color: var(--ink-3); }
+.xs span { position: absolute; white-space: nowrap; translate: -50%; }
+.xs span.start { translate: 0; } .xs span.end { translate: -100%; }
+.read { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); min-height: 4rem; }
+.read p:first-child { display: flex; justify-content: space-between; gap: 0.75rem; }
+.read b { font-weight: 500; }
+.results li { padding: 0.75rem 1rem; }
+.results li + li { border-top: 1px solid var(--line); }
+.results b { display: block; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 26rem) { .phone { border-inline: 0; } .stage { padding-block: 0 2rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<div class="mock">
+  <label>Thème <select id="theme"><option value="">Système</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
+  <label>Accueil <select id="case"><option value="one">Une étape en cours</option><option value="two">Deux étapes en cours</option><option value="new">Aucun progrès</option><option value="done">Objectif atteint</option></select></label>
+  <label>Fiche <select id="record"><option value="tuck">L‑sit groupé</option><option value="long">Cinq mois (inventé)</option><option value="push">Pompes, hors de l’arbre</option><option value="first">Premier résultat</option><option value="none">Aucun résultat</option></select></label>
+</div>
+
+<main>
+  <div class="stage">
+    <div class="phone" aria-label="Accueil" role="region">
+      <div class="head"><h1>Aujourd’hui</h1><p>Mercredi 30 décembre</p></div>
+      <div class="col">
+        <section class="panel session"><h2>Session du jour</h2><div><strong>L‑sit groupé</strong><span class="muted">1 × 12 s</span></div><div class="btn">Ouvrir la session</div></section>
+        <section class="streak"><div><h2>Suite de jours</h2><span>19 jours entraînés</span></div>
+          <div class="days"><span>J<i></i></span><span class="none">V<i></i></span><span>S<i></i></span><span>D<i></i></span><span>L<i></i></span><span>M<i></i></span><span class="today">M<i></i></span></div></section>
+        <div id="goal"></div>
+      </div>
+    </div>
+    <div class="phone" id="progression" aria-label="Progression" role="region">
+      <div class="head"><h1>Progression</h1><p>Objectif : L‑sit (30 s)</p></div>
+      <div class="tree" id="tree" tabindex="0" aria-label="Arbre"></div>
+    </div>
+    <div class="phone" id="exercise" aria-label="Fiche d’un exercice" role="region"><div class="sheet" id="sheet"></div></div>
+  </div>
+
+  <div class="formats">
+    <section><h2>Compact, dans chaque état</h2><div class="panels" id="compacts"></div></section>
+    <section><h2>Ultra compact, dans chaque état</h2><ul class="minis" id="minis"></ul></section>
+  </div>
+</main>
+
+<script>
+const nb = '\u00a0';
+const icon = (d, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const FLAG = '<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>';
+const NEXT = '<path d="m9 18 6-6-6-6"/>';
+const BACK = '<path d="m15 18-6-6 6-6"/>';
+const BODY = '<circle cx="12" cy="4.5" r="2"/><path d="M4.5 9.5h15M12 9.5V15M12 15l-3.5 6M12 15l3.5 6"/>';
+const art = (size) => `<div class="art">${icon(BODY, size)}</div>`;
+
+const value = (n, step) => `${n}${nb}${step.unit}`;
+const bar = (...parts) => `<div class="track" aria-hidden="true">${parts.map((p) => `<span>${p ? `<i style="width:${p * 100}%"></i>` : ''}</span>`).join('')}</div>`;
+
+/* « 11/20 s » partout : résultat, cible, unité. Sans série ni étape, un seul des deux. */
+const score = (step) => (step.target && !step.declared ? `${step.best}/${value(step.target, step)}` : value(step.declared ? step.target : step.best, step));
+const WORDS = { passed: `${icon(CHECK, 13)}Franchie`, current: 'En cours', later: 'À venir' };
+
+/* Une étape : illustration, nom, barre, état, résultat/cible. */
+function compact(step, href) {
+  const tag = href ? 'a' : 'div';
+  return `<${tag} class="compact" ${href ? `href="${href}"` : ''}>${art(32)}<div class="body">
+    <div class="top"><h3>${step.name}</h3>${href ? icon(NEXT, 18) : ''}</div>
+    ${bar(step.status === 'passed' ? 1 : step.best / step.target)}
+    <div class="facts"><span class="word ${step.status === 'current' ? 'now' : ''}">${step.declared ? `${icon(CHECK, 13)}Déclarée acquise` : WORDS[step.status]}</span><b>${score(step)}</b></div>
+  </div></${tag}>`;
+}
+
+function mini(step) {
+  const now = step.status === 'current';
+  const word = step.goal && step.status !== 'passed' ? 'Objectif' : WORDS[step.status];
+  return `<div class="mini ${step.status} ${step.goal ? 'is-goal' : ''}">${art(28)}${step.goal ? `<span class="flag">${icon(FLAG, 16)}</span>` : ''}<div class="text">
+    <h3>${step.name}</h3>
+    <div>${now ? bar(step.best / step.target) : `<p class="word">${word}</p>`}<p class="num">${score(step)}</p></div>
+  </div></div>`;
+}
+
+/* L'objectif : même ligne compacte, mais sa barre a une case par étape du chemin. */
+function goalPanel({ parts, percent, passed, current }) {
+  return `<section class="panel goal"><a class="compact" href="#progression">${art(32)}<div class="body">
+    <div class="top"><h2>Objectif : L‑sit (30${nb}s)</h2>${icon(NEXT, 18)}</div>
+    ${bar(...parts)}
+    <div class="facts"><span>${passed}/${parts.length} étapes franchies</span><b>${percent}${nb}%</b></div>
+  </div></a>${current.map((step) => compact(step, '#exercise')).join('')}</section>`;
+}
+
+const s = 's', r = 'rép.';
+const STEPS = [
+  { name: 'L‑sit, talons au sol', unit: s, best: 30, target: 30, status: 'passed', col: 0, row: 0 },
+  { name: 'L‑sit groupé', unit: s, best: 11, target: 20, status: 'current', col: 1, row: 0 },
+  { name: 'L‑sit, une jambe tendue', unit: s, best: 0, target: 10, status: 'later', col: 2, row: 0 },
+  { name: 'L‑sit', unit: s, best: 0, target: 10, status: 'later', col: 3, row: 0 },
+  { name: 'L‑sit', unit: s, best: 0, target: 20, status: 'later', col: 4, row: 0 },
+  { name: 'L‑sit', unit: s, best: 0, target: 30, status: 'later', goal: true, col: 5, row: 0 },
+  { name: 'Levée de jambe assis', unit: r, best: 10, target: 10, status: 'passed', col: 0, row: 1 }
+];
+const tuck = STEPS[1];
+const lift = { ...STEPS[6], best: 8, status: 'current' };
+const heels = { ...STEPS[0], best: 0, status: 'current' };
+const CASES = {
+  one: { parts: [1, 1, 0.55, 0, 0, 0, 0], percent: 36, passed: 2, current: [tuck] },
+  two: { parts: [1, 0.8, 0.55, 0, 0, 0, 0], percent: 33, passed: 1, current: [tuck, lift] },
+  new: { parts: [0, 0, 0, 0, 0, 0, 0], percent: 0, passed: 0, current: [heels, { ...lift, best: 0 }] },
+  done: { parts: [1, 1, 1, 1, 1, 1, 1], percent: 100, passed: 7, current: [] }
+};
+
+/* Grille : cartes de 104 × 136, 20 entre colonnes et lignes. Trois colonnes tiennent sur 375 px. */
+const W = 104, H = 136, GAP = 20, M = 16, TOP = 36;
+const x = (col) => M + col * (W + GAP), y = (row) => TOP + row * (H + GAP);
+const width = x(5) + W + M, height = y(1) + H + M, rem = (n) => `${n / 16}rem`;
+const mid = y(0) + H / 2, low = y(1) + H / 2, turn = x(2) - GAP / 2;
+const links = [0, 1, 2, 3, 4].map((c) => `M${x(c) + W} ${mid}H${x(c + 1)}`).concat(`M${x(0) + W} ${low}H${turn - 8}Q${turn} ${low} ${turn} ${low - 8}V${mid + 24}Q${turn} ${mid + 16} ${turn + 8} ${mid + 16}H${x(2)}`);
+const tree = document.getElementById('tree');
+tree.innerHTML = `<div class="grid" style="width:${rem(width)};height:${rem(height)}">
+  <svg viewBox="0 0 ${width} ${height}" fill="none" stroke="var(--accent-text)" stroke-width="2.5" aria-hidden="true">${links.map((d) => `<path d="${d}"/>`).join('')}</svg>
+  <h2>Gainage</h2><ul>${STEPS.map((step) => `<li style="left:${rem(x(step.col))};top:${rem(y(step.row))}">${mini(step)}</li>`).join('')}</ul></div>`;
+
+const declared = { ...STEPS[0], best: 0, declared: true };
+document.getElementById('compacts').innerHTML = [tuck, lift, STEPS[0], declared, STEPS[2]].map((step) => `<div class="panel">${compact(step)}</div>`).join('');
+document.getElementById('minis').innerHTML = [tuck, lift, STEPS[0], STEPS[2], STEPS[5], { ...tuck, name: 'L‑sit', target: 30, best: 22, goal: true }].map((step) => `<li>${mini(step)}</li>`).join('');
+
+/* ───── Fiche ───── */
+const DAY = 864e5, TODAY = Date.UTC(2026, 11, 30) / DAY;
+const date = (options) => { const f = new Intl.DateTimeFormat('fr-CH', { ...options, timeZone: 'UTC' }); return (day) => f.format(new Date(day * DAY)); };
+const shortDay = date({ day: 'numeric', month: 'short' }), longDay = date({ dateStyle: 'long' }), month = date({ month: 'short' });
+const sets = (list, unit) => list.map((n) => `${n}${nb}${unit}`).join(' · ');
+const at = (ago, list, note = '', light = false) => ({ day: TODAY - ago, sets: list, best: Math.max(...list), note, light });
+
+/* Cinq mois inventés, trois séances par semaine. */
+const months = Array.from({ length: 64 }, (_, i) => {
+  const light = i % 9 === 8, aim = Math.round(3 + 14 * (i / 63) ** 0.8 - (i % 7 === 5 ? 2 : 0));
+  const n = light ? Math.max(2, aim - 3) : aim;
+  return at(Math.round((63 - i) * 2.33) + 1, light ? [n] : [n, n, i % 7 === 5 ? n - 1 : n], `Objectif ${n}${nb}s · ${light ? 'jour léger' : 'bien dosé'}`, light);
+});
+const HOLD = ['Mains sur des cales ou des barres basses stables', 'Coudes verrouillés', 'Épaules basses, loin des oreilles', 'Pieds décollés, genoux remontés vers la poitrine'];
+const TUCK = [at(11, [9]), at(10, [6, 6, 6], 'Objectif 6 s · facile'), at(8, [8, 8, 8], 'Objectif 8 s · facile'), at(6, [10, 10, 8], 'Objectif 10 s · échec'), at(4, [9], 'Objectif 9 s · jour léger', true), at(2, [9, 9, 9], 'Objectif 9 s · facile'), at(1, [11, 11, 11], 'Objectif 11 s · bien dosé')];
+const RECORDS = {
+  tuck: { name: 'L‑sit groupé', about: 'Gainage · Poussée', unit: s, targets: [20], cues: HOLD, results: TUCK },
+  long: { name: 'L‑sit', about: 'Gainage · Poussée', unit: s, targets: [10, 20, 30], cues: [...HOLD.slice(0, 3), 'Jambes tendues, à l’horizontale'], results: months },
+  push: { name: 'Pompes', about: 'Poussée · Gainage', unit: r, targets: [], cues: ['Corps gainé, des épaules aux talons', 'Coudes à 45° du buste'], results: [[19, 12, 10, 8], [17, 12, 12, 10], [14, 15, 12, 10], [9, 15, 15, 12], [7, 16, 14, 12], [3, 18, 15, 12]].map(([ago, ...list]) => at(ago, list)) },
+  first: { name: 'L‑sit groupé', about: 'Gainage · Poussée', unit: s, targets: [20], cues: HOLD, results: [at(0, [9])] },
+  none: { name: 'L‑sit groupé', about: 'Gainage · Poussée', unit: s, targets: [20], cues: HOLD, results: [] }
+};
+
+function record({ name, about, unit, targets, cues, results }) {
+  const best = Math.max(0, ...results.map((result) => result.best));
+  const target = targets.find((n) => n > best) ?? targets.at(-1);
+  const status = !target ? null : best >= target ? 'passed' : 'current';
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div><div class="back">${icon(BACK, 20)}Exercices</div><h1>${name}</h1><p class="muted">${about}</p><div class="btn">Noter mes séries</div></div>
+    <section><h2>Performances</h2><div class="panel perf">
+      ${results.length ? `<div class="sum"><strong>${score({ best, target, unit })}</strong>${status ? `<span class="word ${status === 'current' ? 'now' : ''}">${WORDS[status]}</span>` : ''}</div><div id="chart"></div>`
+        : `<p class="muted">Le graphique commencera à ta première série.${target ? ` Cible : ${value(target, { unit })}.` : ''}</p>`}
+    </div></section>
+    <section><h2>Points d’attention</h2><ul class="cues">${cues.map((cue) => `<li>${cue}</li>`).join('')}</ul></section>
+    ${results.length ? `<section><h2>Résultats</h2><ul class="panel results">${results.toReversed().slice(0, 5).map((result) => `<li><span class="muted">${longDay(result.day)}</span><b>${sets(result.sets, unit)}</b>${result.note ? `<span class="muted">${result.note}</span>` : ''}</li>`).join('')}</ul></section>` : ''}`;
+  if (results.length) chart(document.getElementById('chart'), { unit, results, lines: targets.filter((n) => n <= target), best });
+}
+
+/* La meilleure série de chaque jour, à sa date, face aux cibles. L'échelle part toujours de 0. Un
+   jour léger est un point creux, hors de la ligne : il baisse exprès. */
+function chart(box, { unit, results, lines, best }) {
+  const long = TODAY - results[0].day > 31;
+  let period = Infinity, selected = results.at(-1);
+  const draw = () => {
+    const shown = results.filter(({ day }) => TODAY - day <= period);
+    if (!shown.includes(selected)) selected = shown.at(-1);
+    const from = Math.min(shown[0].day, TODAY - 6), span = TODAY - from;
+    const top = Math.max(best, ...lines) * 1.14;
+    const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((n) => top / n < 5);
+    const x = (day) => (100 * (day - from)) / span, y = (n) => 100 - (100 * n) / top;
+    const ticks = Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step);
+    const path = shown.filter(({ light }) => !light).map((p) => `${x(p.day).toFixed(2)} ${y(p.best).toFixed(2)}`).join('L');
+    const dense = shown.length > 20;
+    let days;
+    if (span > 62) {
+      days = [];
+      for (let d = new Date(from * DAY), m = d.getUTCMonth() + 1; ; m++) {
+        const day = Date.UTC(d.getUTCFullYear(), m, 1) / DAY;
+        if (day > TODAY) break;
+        days.push([x(day), month(day), '']);
+      }
+    } else days = [[0, shortDay(from), 'start'], [x(from + Math.round(span / 2)), shortDay(from + Math.round(span / 2)), ''], [100, 'aujourd’hui', 'end']];
+    const text = `${longDay(selected.day)} : ${sets(selected.sets, unit)}`;
+    box.innerHTML = `<p class="legend"><span>Meilleure série par jour, en ${unit === s ? 'secondes' : 'répétitions'}</span>${!dense && shown.some(({ light }) => light) ? '<span><i></i>jour léger</span>' : ''}</p>
+      ${long ? `<div class="periods" role="group" aria-label="Période">${[[31, '1 mois'], [92, '3 mois'], [Infinity, 'Tout']].map(([n, label]) => `<button type="button" data-period="${n}" aria-pressed="${n === period}">${label}</button>`).join('')}</div>` : ''}
+      <div class="plot" tabindex="0" role="slider" aria-label="Résultat affiché" aria-valuemin="1" aria-valuemax="${shown.length}" aria-valuenow="${shown.indexOf(selected) + 1}" aria-valuetext="${text}">
+        ${ticks.map((n) => `<div class="y" style="top:${y(n)}%"><span>${n}</span></div>`).join('')}
+        ${lines.map((n) => `<div class="aim ${best >= n ? 'met' : ''}" style="top:${y(n)}%"><span>${best >= n ? icon(CHECK, 12) : ''}Cible ${value(n, { unit })}</span></div>`).join('')}
+        <div class="cursor" style="left:${x(selected.day)}%"></div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M${path}" stroke="var(--level-3)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+        ${shown.filter((p) => !dense || p === selected).map((p) => `<span class="dot ${p.light ? 'light' : ''} ${p === selected ? 'on' : ''}" style="left:${x(p.day)}%;top:${y(p.best)}%"></span>`).join('')}
+      </div>
+      <div class="xs" aria-hidden="true">${days.map(([left, label, side]) => `<span class="${side}" style="left:${left}%">${label}</span>`).join('')}</div>
+      <div class="read"><p><span class="muted">${longDay(selected.day)}</span></p><p><b>${sets(selected.sets, unit)}</b></p><p class="muted">${selected.note}</p></div>`;
+    const plot = box.querySelector('.plot');
+    const pick = (next, focus) => { if (!next || next === selected) return; selected = next; draw(); if (focus) box.querySelector('.plot').focus(); };
+    const near = ({ clientX }) => {
+      const { left, width } = plot.getBoundingClientRect(), day = from + ((clientX - left) / width) * span;
+      pick(shown.reduce((a, b) => (Math.abs(b.day - day) < Math.abs(a.day - day) ? b : a)));
+    };
+    plot.onpointermove = near;
+    plot.onpointerdown = near;
+    plot.onkeydown = (event) => {
+      const move = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+      if (!move) return;
+      event.preventDefault();
+      pick(shown[shown.indexOf(selected) + move], true);
+    };
+    for (const button of box.querySelectorAll('[data-period]')) button.onclick = () => {
+      period = Number(button.dataset.period);
+      draw();
+      box.querySelector('[aria-pressed="true"]').focus();
+    };
+  };
+  draw();
+}
+
+const select = (id, apply) => { const el = document.getElementById(id); el.onchange = () => apply(el.value); apply(el.value); };
+select('theme', (theme) => { document.documentElement.dataset.theme = theme; });
+select('case', (name) => { document.getElementById('goal').innerHTML = goalPanel(CASES[name]); });
+select('record', (name) => record(RECORDS[name]));
+</script>
+</body>
+</html>

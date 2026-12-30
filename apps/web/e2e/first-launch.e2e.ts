@@ -37,8 +37,7 @@ test('creates the first account', async ({ page }) => {
 	await page.getByRole('link', { name: 'Accueil' }).click();
 	await expect(page.getByText('Une série pour te situer, puis 2 à l’objectif')).toBeVisible();
 	await expect(page.getByText('Elle commence à ta première série notée.')).toBeVisible();
-	await expect(page.getByText(/^0\s% du chemin, 0 étape franchie sur 2$/)).toBeVisible();
-	await expect(page.getByText(/^La courbe commencera/)).toBeVisible();
+	await expect(page.getByText('0/2 étape franchie')).toBeVisible();
 
 	// Le compte existe : l'inscription est fermée.
 	await page.getByRole('link', { name: 'Réglages et compte' }).click();

@@ -3,8 +3,6 @@
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
 import type { Step } from '#lib/server/catalog/schema.js';
 import {
-	addDays,
-	calendarDate,
 	pathProgress,
 	type LastTrained,
 	type Progress,
@@ -25,9 +23,9 @@ export interface HomeGoal extends HomeStep {
 	passed: number;
 	total: number;
 	/** Étapes en cours, avec leur meilleure série. */
-	current: (HomeStep & { best: number })[];
-	/** Un point par semaine, à son dernier jour connu ; vide sans aucun gain. */
-	curve: { date: string; percent: number }[];
+	current: (HomeStep & { exerciseId: string; best: number })[];
+	/** Avancement de chaque étape du chemin, de 0 à 1, les plus avancées d'abord. */
+	parts: number[];
 }
 
 export interface HomeStreak {
@@ -48,8 +46,7 @@ export function homeView(
 	{ progress, plan }: { progress: Progress; plan: SessionPlan },
 	now: Date
 ): HomeView {
-	const { goal, path, current, states, curve, streak, lastTrained, calendar } = progress;
-	const today = calendarDate(now);
+	const { goal, path, current, states, streak, lastTrained, calendar } = progress;
 
 	const view = ({ id, exercise, criterion }: Step): HomeStep => {
 		const found = exercises.get(exercise);
@@ -68,11 +65,12 @@ export function homeView(
 			percent: percentOf(pathProgress(path, states)),
 			passed: path.filter(({ id }) => states.get(id)?.status === 'passed').length,
 			total: path.length,
-			current: current.map((step) => ({ ...view(step), best: states.get(step.id)?.best ?? 0 })),
-			curve: curve.map(({ week, value }) => {
-				const sunday = addDays(week, 6);
-				return { date: sunday < today ? sunday : today, percent: percentOf(value) };
-			})
+			current: current.map((step) => ({
+				...view(step),
+				exerciseId: step.exercise,
+				best: states.get(step.id)?.best ?? 0
+			})),
+			parts: path.map(({ id }) => states.get(id)?.progress ?? 0).sort((a, b) => b - a)
 		}
 	};
 }

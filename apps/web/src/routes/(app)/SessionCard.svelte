@@ -35,7 +35,10 @@
 </script>
 
 {#snippet card(title: string, content: Snippet, action?: Snippet)}
-	<section aria-labelledby="session" class="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+	<section
+		aria-labelledby="session"
+		class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3"
+	>
 		<div class="flex flex-col gap-2">
 			<h2 id="session" class="text-lg font-semibold">{title}</h2>
 			{@render content()}

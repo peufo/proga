@@ -51,7 +51,7 @@
 	--color-selection: light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186));
 	--color-scrim: light-dark(oklch(0.2 0.01 265 / 0.32), oklch(0 0 0 / 0.6));
 
-	/* Progression (courbes, grilles d'activité) : une rampe neutre, de rien à beaucoup. Pas de
+	/* Progression (barres, graphiques, grilles d'activité) : une rampe neutre, de rien à beaucoup. Pas de
 	   teal : l'accent reste réservé à l'action, à la sélection et à ce qui est à faire. */
 	--color-level-0: light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266));
 	--color-level-1: light-dark(oklch(0.72 0.012 266), oklch(0.52 0.012 266));

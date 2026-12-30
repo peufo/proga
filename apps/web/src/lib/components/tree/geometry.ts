@@ -5,9 +5,9 @@ import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 /** Case d'une étape dans la grille. */
 export type Cell = Pick<TreeStep, 'column' | 'row'>;
 
-export const CARD = { width: 100, height: 84 };
+export const CARD = { width: 104, height: 136 };
 /** Espace entre deux colonnes, où passent les liens. */
-export const COLUMN_GAP = 24;
+export const COLUMN_GAP = 20;
 /** Espace sous chaque ligne, où passent les liens. */
 export const ROW_GAP = 20;
 export const MARGIN = 16;

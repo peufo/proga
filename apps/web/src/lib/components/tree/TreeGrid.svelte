@@ -3,6 +3,8 @@
 	import { DOMAIN_LABELS } from '#lib/format/domains.js';
 	import { formatValue } from '#lib/format/measures.js';
 	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
+	import StepArt from '#lib/components/step/StepArt.svelte';
+	import StepTrack from '#lib/components/step/StepTrack.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import {
 		CARD,
@@ -13,7 +15,7 @@
 		rem,
 		rowTops
 	} from './geometry';
-	import { STATUS_LABELS } from './labels';
+	import { STATUS_LABELS, stepScore } from './labels';
 	import { linkPath, routeLinks } from './links';
 
 	// L'arbre en grille : les catégories de haut en bas, et chaque étape à droite de ce qu'elle
@@ -126,20 +128,35 @@
 		].join(', ')}
 		onclick={() => onselect(step)}
 		class={[
-			'flex size-full flex-col justify-between rounded-xl px-2 py-1.5 text-left text-xs transition-colors duration-150 hover:bg-hover',
+			'relative flex size-full flex-col overflow-hidden rounded-xl text-left text-xs transition-colors duration-150 hover:bg-hover',
 			step.status === 'passed' && 'border border-line',
 			step.status === 'current' && 'border-2 border-accent-text',
 			step.status === 'later' && 'border border-dashed border-ink-3',
 			isGoal ? 'bg-accent-soft text-ink' : COLORS[step.status]
 		]}
 	>
-		<span class="flex justify-between gap-1">
-			<span class="line-clamp-3 min-w-0 font-medium text-balance">{step.name}</span>
-			{#if isGoal}<Icon name="flag" size={16} class="text-accent-text" />{/if}
-		</span>
-		<span class="flex items-center gap-1 whitespace-nowrap tabular-nums">
-			{#if step.status === 'passed'}<Icon name="check" size={14} />{/if}
-			{value}
+		<StepArt size={28} class="h-13" />
+		{#if isGoal}
+			<Icon name="flag" size={16} class="absolute top-1.5 right-1.5 text-accent-text" />
+		{/if}
+		<span class="flex flex-1 flex-col justify-between px-2 py-1.5">
+			<span class="line-clamp-2 font-semibold text-balance">{step.name}</span>
+			<span class="flex flex-col">
+				{#if step.status === 'current'}
+					<StepTrack parts={[step.best / step.criterion]} class="mb-1 h-1" />
+				{:else}
+					<span
+						class={[
+							'flex items-center gap-1 font-medium',
+							isGoal && step.status === 'later' && 'text-accent-text'
+						]}
+					>
+						{#if step.status === 'passed'}<Icon name="check" size={14} />{/if}
+						{isGoal && step.status === 'later' ? 'Objectif' : STATUS_LABELS[step.status]}
+					</span>
+				{/if}
+				<span class="font-semibold whitespace-nowrap tabular-nums">{stepScore(step)}</span>
+			</span>
 		</span>
 	</button>
 {/snippet}

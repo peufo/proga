@@ -70,6 +70,20 @@ describe('TreeGrid', () => {
 		expect(onselect).toHaveBeenCalledExactlyOnceWith(path.steps[1]);
 	});
 
+	it('shows the best set over the target, and names the goal', async () => {
+		await show(path);
+		const card = (name: RegExp) => page.getByRole('button', { name });
+		await expect.element(card(/^Appui/)).toHaveTextContent('Appui Franchie 30/20 s');
+		await expect.element(card(/^Groupé/)).toHaveTextContent('Groupé 11/20 s');
+		await expect.element(card(/^Figure/)).toHaveTextContent('Figure Objectif 0/5 rép.');
+	});
+
+	it('fits three columns in the width of a phone', async () => {
+		await show({ ...path, focusId: null });
+		const { card, grid } = boxes(/^Figure/);
+		expect(card.right).toBeLessThanOrEqual(grid.right);
+	});
+
 	it('groups the steps by category', async () => {
 		await show(path);
 		const section = page.getByRole('region', { name: 'Gainage' });

@@ -114,7 +114,7 @@ export function placeSteps({ steps, exercises }: Catalog): Placement {
 	return { categories, cells };
 }
 
-/** Ce que l'écran affiche, sans la courbe ni la suite de jours. */
+/** Ce que l'écran affiche, sans la suite de jours. */
 export function treeView(
 	{ steps: tree, exercises }: Catalog,
 	{ categories, cells }: Placement,

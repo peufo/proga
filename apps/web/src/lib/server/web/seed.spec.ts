@@ -17,6 +17,5 @@ it('seeds something to show on every screen, on the versioned bank and tree', as
 	expect(overview.path.some(({ id }) => overview.states.get(id)?.status === 'passed')).toBe(true);
 	const trained = results.filter(({ session }) => session).map(({ exerciseId }) => exerciseId);
 	expect(overview.current.some(({ exercise }) => trained.includes(exercise))).toBe(true);
-	expect(overview.curve.length).toBeGreaterThan(1);
 	expect(overview.streak).toBe(19);
 });

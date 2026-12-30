@@ -16,6 +16,7 @@
 	import { DraftStore } from '../../session/draft.js';
 	import type { PageProps } from './$types';
 	import { Entry } from './entry.svelte.js';
+	import Performance from './Performance.svelte';
 	import ResultSheet, { type SentForm } from './ResultSheet.svelte';
 	import { entryText, estimatedText, sessionText } from './text.js';
 
@@ -202,6 +203,14 @@
 		{/if}
 	</div>
 
+	<!-- `today` n'est relu qu'au retour sur la page : la lecture peut être plus récente. -->
+	<Performance
+		{measure}
+		{results}
+		steps={current.steps}
+		today={today > current.today ? today : current.today}
+	/>
+
 	<section class="flex flex-col gap-3" aria-labelledby="cues">
 		{@render heading('cues', 'Points d’attention')}
 		<ul class="flex list-disc flex-col gap-1.5 pl-5 marker:text-ink-3">
@@ -209,10 +218,10 @@
 		</ul>
 	</section>
 
-	<section class="flex flex-col gap-3" aria-labelledby="results">
-		{@render heading('results', 'Résultats')}
-		{#if shown.length > 0}
-			<ul class="divide-y divide-line overflow-hidden rounded-2xl bg-surface">
+	{#if shown.length > 0}
+		<section class="flex flex-col gap-3" aria-labelledby="results">
+			{@render heading('results', 'Résultats')}
+			<ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
 				{#each shown as result (result.id)}
 					<li>
 						<button
@@ -237,10 +246,8 @@
 					Tout afficher ({results.length})
 				</Button>
 			{/if}
-		{:else}
-			<p class="text-ink-2">Rien de noté pour l’instant.</p>
-		{/if}
-	</section>
+		</section>
+	{/if}
 
 	<section class="flex flex-col gap-3" aria-labelledby="muscles">
 		{@render heading('muscles', 'Muscles')}

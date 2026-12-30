@@ -3,7 +3,6 @@
 import type { Catalog } from '../../catalog/catalog';
 import type { Step } from '../../catalog/schema';
 import type { Result } from '../results/types';
-import { addDays, mondayOf } from '../time';
 import {
 	lastTrained,
 	trainingCalendar,
@@ -37,13 +36,6 @@ export interface StepState {
 	declaredOn: string | null;
 }
 
-export interface CurvePoint {
-	/** Lundi de la semaine, `AAAA-MM-JJ`. */
-	week: string;
-	/** Somme de l'avancement des étapes du chemin. */
-	value: number;
-}
-
 /** Ajoute à `found` l'étape `id` et tout ce qu'elle demande, chaque étape après ses prérequis. */
 function collect(steps: Steps, id: string, found: Map<string, Step>) {
 	const step = steps.get(id);
@@ -61,12 +53,10 @@ export function pathTo(steps: Steps, goalId: string): Step[] {
 
 export function bestSets(results: readonly DatedSets[]): BestSets {
 	const best = new Map<string, number>();
-	for (const result of results) keepBest(best, result);
+	for (const { exerciseId, sets } of results) {
+		best.set(exerciseId, Math.max(best.get(exerciseId) ?? 0, ...sets));
+	}
 	return best;
-}
-
-function keepBest(best: Map<string, number>, { exerciseId, sets }: DatedSets) {
-	best.set(exerciseId, Math.max(best.get(exerciseId) ?? 0, ...sets));
 }
 
 /** État de chaque étape de l'arbre. */
@@ -104,40 +94,6 @@ export function pathProgress(path: readonly Step[], states: Map<string, StepStat
 	return path.reduce((sum, step) => sum + (states.get(step.id)?.progress ?? 0), 0);
 }
 
-/**
- * Avancement sur le chemin, semaine par semaine jusqu'à celle de `today`, avec les résultats
- * connus à la fin de chacune. Un acquis déclaré compte dès le début : la courbe ne redescend pas.
- * Elle commence la semaine d'avant le premier gain, et reste vide sans aucun gain.
- */
-export function progressCurve(
-	steps: Steps,
-	path: readonly Step[],
-	results: readonly DatedSets[],
-	declared: DeclaredSteps,
-	today: string
-): CurvePoint[] {
-	const sorted = results.toSorted((a, b) => a.date.localeCompare(b.date));
-	const [first] = sorted;
-	if (path.length === 0 || !first) return [];
-
-	const best = new Map<string, number>();
-	const remaining = sorted.values();
-	let next = remaining.next();
-	const points: CurvePoint[] = [];
-	for (let week = addDays(mondayOf(first.date), -7); week <= today; week = addDays(week, 7)) {
-		const nextWeek = addDays(week, 7);
-		for (; !next.done && next.value.date < nextWeek; next = remaining.next()) {
-			keepBest(best, next.value);
-		}
-		const states = stepStates(steps, best, declared);
-		points.push({ week, value: pathProgress(path, states) });
-	}
-
-	const start = points[0]?.value ?? 0;
-	const firstGain = points.findIndex(({ value }) => value > start);
-	return firstGain === -1 ? [] : points.slice(firstGain - 1);
-}
-
 export interface Progress {
 	/** `null` sans objectif choisi, ou si l'étape visée a disparu de l'arbre. */
 	goal: Step | null;
@@ -149,8 +105,6 @@ export interface Progress {
 	states: Map<string, StepState>;
 	/** Date de chaque acquis déclaré, par étape. */
 	declared: DeclaredSteps;
-	/** Avancement sur le chemin, au plus `path.length`. */
-	curve: CurvePoint[];
 	/** Suite de jours. */
 	streak: number;
 	lastTrained: LastTrained;
@@ -178,7 +132,6 @@ export function progressOf(
 		current: path.filter((step) => states.get(step.id)?.status === 'current'),
 		states,
 		declared,
-		curve: progressCurve(steps, path, results, declared, today),
 		streak: trainingStreak(days, today),
 		lastTrained: lastTrained(days, today),
 		calendar: trainingCalendar(results, today, CALENDAR_WEEKS)

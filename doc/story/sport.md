@@ -1,6 +1,6 @@
 # Story : une banque d'exercices et un grand arbre
 
-Statut : décisions prises du 2026-12-28 au 2026-12-29, première version en place. Maquettes : [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
+Statut : décisions prises du 2026-12-28 au 2026-12-29, première version en place. Maquettes : [step-formats.html](../mockups/step-formats.html) (une étape en trois formats, en place), [sport-tree.html](../mockups/sport-tree.html) (l'arbre, à relire) et [sport-navigation.html](../mockups/sport-navigation.html) (première version, quand le sport devait vivre dans Poj à côté des cartes ; ses données et son programme sont fictifs).
 
 ## Le besoin
 
@@ -49,7 +49,7 @@ Le reste se calcule, sans être enregistré :
 - **franchie :** une série atteint le critère, l'étape est déclarée acquise, ou une étape franchie la demande (directement ou non) comme étape obligatoire ;
 - **en cours :** l'étape n'est pas franchie, et toutes les étapes obligatoires juste avant le sont. Un point de départ est donc en cours tant qu'il n'est pas franchi ;
 - **chemin :** l'étape visée et toutes les étapes obligatoires qui y mènent. « L'arbre de la planche » n'est donc rien d'autre que son chemin ;
-- **courbe :** la somme, sur le chemin, de l'avancement de chaque étape (meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie), semaine par semaine. Chaque semaine retient la meilleure série depuis le début et ne tient compte que des résultats déjà datés : la courbe ne redescend pas. Un acquis déclaré vaut 1 dès le début de la courbe. Elle commence la semaine d'avant le premier gain sur le chemin, et reste vide sans aucun gain ;
+- **avancement :** la somme, sur le chemin, de l'avancement de chaque étape : meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie, même par un acquis déclaré. L'accueil l'affiche en part du chemin ;
 - **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
 - **catégorie :** le domaine principal de l'exercice ;
 - **colonne :** la première pour un point de départ, sinon celle juste après l'étape demandée la plus à droite ;
@@ -57,7 +57,7 @@ Le reste se calcule, sans être enregistré :
 
 Conséquences, vérifiées dans la maquette :
 
-- Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, la courbe passée se recalcule avec le nouvel arbre, et retirer une étape peut faire perdre celles qui n'étaient franchies que grâce à elle.
+- Retirer, insérer ou remplacer une étape ne touche à aucun résultat. En revanche, l'avancement se recalcule avec le nouvel arbre, et retirer une étape peut faire perdre celles qui n'étaient franchies que grâce à elle.
 - Un même exercice peut servir deux fois, avec deux critères (équilibre libre 10 s, puis 30 s). C'est pour cela que l'étape a son propre identifiant.
 - C'est en réalité un graphe : une étape peut en demander plusieurs, y compris d'autres catégories (la planche groupée demande le L-sit et la grenouille). Le script de contrôle refuse les boucles et les références inconnues. Il liste aussi les points de départ, pour repérer un lien oublié.
 
@@ -140,19 +140,19 @@ Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec
 
 ## La première version
 
-La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des résultats, les acquis déclarés, la session dosée avec son minuteur de repos, la courbe et la suite de jours. Aucun jour n'est imposé.
+La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des résultats, les acquis déclarés, la session dosée avec son minuteur de repos, le graphique des performances et la suite de jours. Aucun jour n'est imposé.
 
 **Les animations y sont jouées**, avec l'avatar choisi et les mouvements déjà faits. Un exercice sans mouvement s'affiche sans.
 
 **Premier contenu : le L-sit** et le chemin qui y mène. Il est court, son animation existe déjà, et la planche groupée le demande. Le niveau actuel de Jonas n'est pas décidé ici : il déclarera ses acquis dans l'app.
 
-Poj a déjà une courbe (`ProgressCurve.svelte`), reprise pour l'accueil, une grille d'activité par jour (`ActivityGrid.svelte`), reprise pour la suite de jours, et la barre d'onglets de son `AppShell`.
+Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise pour la suite de jours, et la barre d'onglets de son `AppShell`.
 
 **Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
 
-- **Accueil :** la session du jour, la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite, l'objectif avec la part du chemin parcourue, les étapes en cours et la courbe, de 0 à 100 % du chemin.
+- **Accueil :** la session du jour, la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite, l'objectif avec la part du chemin parcourue, et les étapes en cours. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
 - **Progression :** l'arbre, en grille.
-- **Exercices :** la banque par domaine, avec une fiche par exercice : animation, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
+- **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
 **Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et deux étirements. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
 

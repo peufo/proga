@@ -26,14 +26,13 @@ describe('overview', () => {
 			goal: null,
 			path: [],
 			current: [],
-			curve: [],
 			streak: 0,
 			lastTrained: 'never'
 		});
 		expect((await stateOf('hang'))?.status).toBe('current');
 	});
 
-	it('gathers the goal, its path, the steps in progress, the curve and the streak', async () => {
+	it('gathers the goal, its path, the steps in progress and the streak', async () => {
 		await progress.chooseGoal(owner, 'hold-1');
 		await results.create(owner, { exerciseId: 'hang', date: '2026-12-30', sets: [10] });
 		await results.create(owner, { exerciseId: 'stretch', date: '2026-12-28', sets: [0] });
@@ -43,10 +42,6 @@ describe('overview', () => {
 		expect(overview.goal?.id).toBe('hold-1');
 		expect(overview.path.map(({ id }) => id)).toEqual(['hang', 'hold-1']);
 		expect(overview.current.map(({ id }) => id)).toEqual(['hold-1']);
-		expect(overview.curve).toEqual([
-			{ week: '2026-12-21', value: 0 },
-			{ week: '2026-12-28', value: 1 }
-		]);
 		expect(overview.streak).toBe(2);
 		expect(overview.lastTrained).toBe('today');
 		expect(overview.calendar).toHaveLength(52 * 7 + 3);
@@ -91,7 +86,7 @@ describe('overview', () => {
 			}))
 		});
 
-		expect(await progress.overview(owner, now)).toMatchObject({ goal: null, curve: [], streak: 1 });
+		expect(await progress.overview(owner, now)).toMatchObject({ goal: null, streak: 1 });
 		expect(await db.goal.count()).toBe(1);
 		expect(await db.declaredStep.count({ where: { deletedAt: null } })).toBe(1);
 		expect(await results.list(owner)).toHaveLength(2);

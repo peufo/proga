@@ -18,3 +18,14 @@ export function stepLabel({
 }: Pick<TreeStep, 'name' | 'criterion' | 'measure'>): string {
 	return `${name.replaceAll('-', '\u2011')} (${formatValue(criterion, measure)})`;
 }
+
+export type ScoredStep = Pick<TreeStep, 'best' | 'criterion' | 'measure' | 'status'>;
+
+/**
+ * Meilleure série sur le critère : « 11/20 s ». Le critère seul pour une étape franchie sans
+ * l'atteindre, par déclaration ou grâce à une autre : « 5/20 s » dirait le contraire.
+ */
+export function stepScore({ best, criterion, measure, status }: ScoredStep, over = '/'): string {
+	const target = formatValue(criterion, measure);
+	return status === 'passed' && best < criterion ? target : `${best}${over}${target}`;
+}
