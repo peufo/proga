@@ -37,9 +37,10 @@ function home(goalIds: string[], results: DatedSets[] = [], acquired: string[] =
 	return homeView(testCatalog, { progress, plan, others }, now);
 }
 
-/** Le seul objectif de l'accueil, qui doit exister. */
+/** Le seul objectif de l'accueil, atteint ou non, qui doit exister. */
 function goalOf(goalId: string, results?: DatedSets[], acquired?: string[]) {
-	const [goal] = home([goalId], results, acquired).goals;
+	const { goals, reached } = home([goalId], results, acquired);
+	const [goal] = [...goals, ...reached];
 	assert.exists(goal);
 	return goal;
 }
@@ -78,6 +79,12 @@ describe('goal', () => {
 		expect(goalOf('figure', [], ['figure'])).toMatchObject(done);
 	});
 
+	it('leaves the goals to reach once passed', () => {
+		const { goals, reached } = home(['hold-1', 'balance'], [], ['balance']);
+		expect(goals.map(({ id }) => id)).toEqual(['hold-1']);
+		expect(reached.map(({ id }) => id)).toEqual(['balance']);
+	});
+
 	it('gives the part done of each step, the most advanced first', () => {
 		const results = [result(0, 'hold', 12), result(0, 'balance', 27)];
 		expect(goalOf('figure', results).parts).toEqual([1, 1, 0.9, 0.6, 0]);
@@ -108,19 +115,9 @@ describe('sessions to choose', () => {
 	});
 });
 
-describe('streak', () => {
-	it.each([
-		['never', [], 0],
-		['today', [0, 1], 2],
-		['yesterday', [1, 2], 2],
-		['two-days-ago', [2, 3], 2],
-		['earlier', [3, 4], 0]
-	] as const)('was last trained %s', (last, daysAgo, days) => {
-		const { streak } = home(
-			[],
-			daysAgo.map((ago) => result(ago, 'stretch', 0))
-		);
-		expect(streak).toMatchObject({ last, days });
-		expect(streak.calendar.at(-1)).toMatchObject({ date: today, sets: last === 'today' ? 1 : 0 });
-	});
+it('counts the days trained, and tells them on the calendar', () => {
+	const { streak } = home([], [result(0, 'stretch', 0), result(1, 'stretch', 0)]);
+	expect(streak.days).toBe(2);
+	expect(streak.calendar.at(-1)).toMatchObject({ date: today, sets: 1 });
+	expect(home([]).streak.days).toBe(0);
 });

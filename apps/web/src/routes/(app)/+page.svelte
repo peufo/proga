@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import GoalProgress from '#lib/components/home/GoalProgress.svelte';
+	import ReachedGoals from '#lib/components/home/ReachedGoals.svelte';
 	import StreakDays from '#lib/components/home/StreakDays.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { formatToday } from '#lib/format/dates.js';
@@ -26,6 +27,7 @@
 
 	/** Relu au retour sur la page. */
 	let home = $derived<HomeView>(data.home);
+	const trained = $derived(home.streak.calendar.some(({ sets }) => sets > 0));
 
 	/** Le brouillon de la session, lu seulement : la page Session l'écrit et l'envoie. */
 	let pending = $state.raw<PendingDraft | null>(null);
@@ -123,12 +125,13 @@
 		/>
 	</div>
 
-	{#if home.goals.length > 0 || home.streak.last !== 'never'}
+	{#each home.goals as goal (goal.id)}<GoalProgress {goal} />{/each}
+	{#if trained}
 		<StreakDays
 			streak={home.streak}
 			unsent={pending?.draft.sets.length ? pending.draft.date : null}
 			{notice}
 		/>
 	{/if}
-	{#each home.goals as goal (goal.id)}<GoalProgress {goal} />{/each}
+	{#if home.reached.length > 0}<ReachedGoals goals={home.reached} />{/if}
 </div>

@@ -29,14 +29,14 @@ test('creates the first account', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
 
 	// Sans objectif, l'accueil mène à l'arbre ; ensuite, il propose de se situer.
-	await expect(page.getByText('Suite de jours')).toBeHidden();
-	await page.getByRole('link', { name: 'Choisir un objectif' }).click();
+	await expect(page.getByText('Entraînements')).toBeHidden();
+	await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
 	await page.getByRole('button', { name: /^L-sit groupé, / }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Viser cette étape' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await page.getByRole('link', { name: 'Accueil' }).click();
 	await expect(page.getByText('Une série pour te situer, puis 2 à l’objectif')).toBeVisible();
-	await expect(page.getByText('Elle commence à ta première série notée.')).toBeVisible();
+	await expect(page.getByText('Entraînements')).toBeHidden();
 	await expect(page.getByText('0/2 étape franchie')).toBeVisible();
 
 	// Le compte existe : l'inscription est fermée.

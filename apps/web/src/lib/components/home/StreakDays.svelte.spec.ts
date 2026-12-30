@@ -28,8 +28,8 @@ const range = (from: number, to: number) =>
 const trained = range(20, 1).filter((daysAgo) => daysAgo !== 5);
 const calendar = calendarOf(trained);
 
-const streak = (days: number, last: HomeStreak['last']): HomeStreak => ({ days, last, calendar });
-const current = streak(19, 'yesterday');
+const streak = (days: number): HomeStreak => ({ days, calendar });
+const current = streak(19);
 
 function cell(daysAgo: number) {
 	const found = document.querySelector<HTMLElement>(`[data-date="${addDays(TODAY, -daysAgo)}"]`);
@@ -67,34 +67,18 @@ const HIER = 'mardi 29 décembre 2026 : 3 séries, suite de 19 jours';
 
 describe('StreakDays', () => {
 	it.each([
-		[20, 'today', '20 jours entraînés', 'Aujourd’hui compris.'],
-		[1, 'today', '1 jour entraîné', 'Aujourd’hui compris.'],
-		[19, 'yesterday', '19 jours entraînés', 'Pas encore aujourd’hui.'],
-		[
-			19,
-			'two-days-ago',
-			'19 jours entraînés',
-			'Rien hier. Un jour raté est toléré, pas deux : une série aujourd’hui garde ta suite.'
-		],
-		[0, 'earlier', 'Pas de suite en cours', 'Une série notée en commence une nouvelle.']
-	] as const)('tells %i days, last trained %s', async (days, last, count, text) => {
-		await render(StreakDays, { streak: streak(days, last) });
-		await expect.element(page.getByRole('heading', { name: 'Suite de jours' })).toBeVisible();
+		[20, 'Série de 20 jours'],
+		[1, 'Série de 1 jour'],
+		[0, 'Pas de suite en cours']
+	] as const)('counts %i days, without a comment', async (days, count) => {
+		await render(StreakDays, { streak: streak(days) });
+		await expect.element(page.getByRole('heading', { name: 'Entraînements' })).toBeVisible();
 		await expect.element(page.getByText(count, { exact: true })).toBeVisible();
-		await expect.element(page.getByText(text, { exact: true })).toBeVisible();
+		expect(document.querySelectorAll('section p')).toHaveLength(1);
 	});
 
-	it('counts nothing before the first set', async () => {
-		await render(StreakDays, { streak: streak(0, 'never') });
-		await expect.element(page.getByText('Elle commence à ta première série notée.')).toBeVisible();
-		expect(page.getByText('Pas de suite en cours').query()).toBeNull();
-	});
-
-	it('does not say a day was missed while its sets wait on the phone', async () => {
-		await render(StreakDays, { streak: streak(19, 'two-days-ago'), unsent: TODAY });
-		await expect.element(page.getByText('Sans les séries gardées sur ce téléphone.')).toBeVisible();
-		expect(page.getByText(/^Rien hier/).query()).toBeNull();
-
+	it('tells the sets of a day waiting on the phone', async () => {
+		await render(StreakDays, { streak: current, unsent: TODAY });
 		cell(0).click();
 		await expect
 			.element(detail('mercredi 30 décembre 2026 : séries pas encore envoyées'))
@@ -110,7 +94,7 @@ describe('StreakDays', () => {
 
 		await rerender({ notice: 'Pas à jour.' });
 		await expect.element(page.getByText('Pas à jour.')).toBeVisible();
-		expect(page.getByText('19 jours entraînés').query()).toBeNull();
+		expect(page.getByText('Série de 19 jours').query()).toBeNull();
 		await expect.element(slider()).not.toBeInTheDocument();
 		expect(document.querySelector('[data-date]')).toBeNull();
 
@@ -197,7 +181,6 @@ describe('calendar', () => {
 		// Dans l'écart, sous la case.
 		await page.elementLocator(cell(1)).click({ position: { x: 5, y: 12 } });
 		await expect.element(detail(HIER)).toBeVisible();
-		await expect.element(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
 		expect(height()).toBe(before);
 
 		await page.elementLocator(cell(5)).click();
@@ -212,7 +195,7 @@ describe('calendar', () => {
 		await render(StreakDays, { streak: current });
 		await page.elementLocator(cell(1)).click();
 		await expect.element(detail(HIER)).toBeVisible();
-		await page.getByRole('heading', { name: 'Suite de jours' }).click();
+		await page.getByRole('heading', { name: 'Entraînements' }).click();
 		await expect.element(detail(HIER)).not.toBeInTheDocument();
 	});
 
@@ -235,7 +218,7 @@ describe('calendar', () => {
 	it('is a single stop at the keyboard, moved by day and by week', async () => {
 		await render(StreakDays, { streak: current });
 		// Le focus part de la page, pas du cadre de Vitest.
-		await page.getByRole('heading', { name: 'Suite de jours' }).click();
+		await page.getByRole('heading', { name: 'Entraînements' }).click();
 		await userEvent.tab();
 		await expect.element(slider()).toHaveFocus();
 		await expect.element(slider()).toHaveAttribute('step', '1');

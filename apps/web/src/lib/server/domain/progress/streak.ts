@@ -38,21 +38,6 @@ export function trainingStreak(dates: Iterable<string>, today: string): number {
 	return last && holds(last.end, today) ? last.days : 0;
 }
 
-/**
- * Dernier jour entraîné : aujourd'hui, hier, avant-hier (la suite se casse demain sans série
- * aujourd'hui), plus tôt (elle est cassée) ou jamais.
- */
-export type LastTrained = 'today' | 'yesterday' | 'two-days-ago' | 'earlier' | 'never';
-
-/** Dernier jour entraîné jusqu'à `today`. */
-export function lastTrained(dates: readonly string[], today: string): LastTrained {
-	const past = dates.filter((date) => date <= today);
-	if (past.length === 0) return 'never';
-	if (past.includes(today)) return 'today';
-	if (past.includes(addDays(today, -1))) return 'yesterday';
-	return past.some((date) => holds(date, today)) ? 'two-days-ago' : 'earlier';
-}
-
 export interface TrainingDay {
 	date: string;
 	/** Nombre de séries notées. */

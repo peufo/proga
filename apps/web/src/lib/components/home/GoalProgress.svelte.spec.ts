@@ -1,33 +1,11 @@
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { HomeGoal } from '#lib/server/web/home.js';
 import '../../../routes/layout.css';
+import { goal, tuck } from './fixtures.js';
 import GoalProgress from './GoalProgress.svelte';
 
 beforeEach(() => page.viewport(375, 667));
-
-const tuck: HomeGoal['current'][number] = {
-	id: 'tuck-1',
-	exerciseId: 'tuck',
-	name: 'L-sit groupé',
-	measure: 'seconds',
-	thumbnail: null,
-	criterion: 20,
-	best: 11
-};
-const goal: HomeGoal = {
-	id: 'l-sit-3',
-	name: 'L-sit',
-	measure: 'seconds',
-	thumbnail: null,
-	criterion: 30,
-	percent: 36,
-	passed: 2,
-	total: 7,
-	current: [tuck],
-	parts: [1, 1, 0.55, 0, 0, 0, 0]
-};
 
 describe('GoalProgress', () => {
 	it('shows the way done, and leads to the tree', async () => {
@@ -53,14 +31,6 @@ describe('GoalProgress', () => {
 		await expect
 			.element(page.getByRole('link', { name: /^L-sit groupé En cours 11 sur 20\ss$/ }))
 			.toHaveAttribute('href', '/exercises/tuck');
-	});
-
-	it('leaves only the goal once it is passed', async () => {
-		await render(GoalProgress, {
-			goal: { ...goal, current: [], percent: 100, passed: 7, parts: [1, 1, 1, 1, 1, 1, 1] }
-		});
-		await expect.element(page.getByText('7/7 étapes franchies')).toBeVisible();
-		expect(page.getByRole('list').query()).toBeNull();
 	});
 
 	it('keeps a long path and a long name within the width of a phone', async () => {

@@ -21,9 +21,10 @@
 		zonesText
 	} from './session/text.js';
 
-	// La session en cours ou la prochaine, avec les règles et les mots de l'écran Session : le brouillon
-	// du téléphone passe d'abord, comme à son ouverture. Dessous, les sessions qu'on peut lui préférer,
-	// sauf avec un brouillon à envoyer : le téléphone n'en garde qu'un.
+	// La session en cours ou la prochaine, ou l'ajout d'un objectif s'il n'en reste aucun à atteindre,
+	// avec les règles et les mots de l'écran Session : le brouillon du téléphone passe d'abord, comme à
+	// son ouverture. Dessous, les sessions qu'on peut lui préférer, sauf avec un brouillon à envoyer : le
+	// téléphone n'en garde qu'un.
 	type Props = {
 		plan: SessionPlan;
 		/** Nouvelles sessions à choisir ; la suggérée n'y est que si une autre est en cours. */
@@ -43,20 +44,19 @@
 	const selection = $derived(selectionOf(plan, minutesOf(plan)));
 	const { figure, reinforcement } = $derived(selection);
 	const names = new Intl.ListFormat('fr', { type: 'unit' });
-	const over = $derived(overText(plan));
 	const passed = $derived(passedStepsText(plan));
 	const goal = $derived(goalText(plan));
 	const started = $derived(isStarted(plan));
 </script>
 
-{#snippet card(title: string, content: Snippet, action?: Snippet)}
+{#snippet card(title: string, content?: Snippet, action?: Snippet)}
 	<section
 		aria-labelledby="session"
 		class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3"
 	>
 		<div class="flex flex-col gap-2">
 			<h2 id="session" class="text-lg font-semibold">{title}</h2>
-			{@render content()}
+			{@render content?.()}
 		</div>
 		{@render action?.()}
 	</section>
@@ -128,6 +128,11 @@
 		{@render newSession()}
 	{/snippet}
 	{@render card(!started && others.length > 0 ? 'Session suggérée' : 'Session', content, action)}
+{:else if plan.goals.open === 0}
+	{#snippet action()}
+		<Button variant="primary" size="lg" block href={resolve('tree')}>Ajouter un objectif</Button>
+	{/snippet}
+	{@render card('Prochain objectif', undefined, action)}
 {:else}
 	{#snippet content()}
 		{#if passed}<p>{passed}</p>{/if}
@@ -139,14 +144,7 @@
 			</ul>
 		{/if}
 	{/snippet}
-	{#snippet action()}
-		{#if over.action}
-			<Button variant="primary" size="lg" block href={resolve('tree')}>{over.action}</Button>
-		{:else}
-			{@render newSession()}
-		{/if}
-	{/snippet}
-	{@render card(over.title, content, action)}
+	{@render card(overText(plan).title, content, newSession)}
 {/if}
 
 {#if !notice && !pending && others.length > 0}

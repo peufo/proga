@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../time';
-import { lastTrained, trainingCalendar, trainingStreak } from './streak';
+import { trainingCalendar, trainingStreak } from './streak';
 
 const today = '2026-03-30';
 /** Suite pour des jours entraînés, comptés à rebours depuis aujourd'hui (0). */
@@ -43,21 +43,6 @@ describe('trainingStreak', () => {
 
 	it('ignores future days', () => {
 		expect(streak(-1, 0)).toBe(1);
-	});
-});
-
-describe('lastTrained', () => {
-	it.each([
-		['today', [0, 1]],
-		['yesterday', [2, 1]],
-		['two-days-ago', [3, 2]],
-		['earlier', [4, 3]],
-		['never', []],
-		// Un jour à venir ne compte pas.
-		['never', [-1]]
-	] as const)('is %s for days trained %j days ago', (last, daysAgo) => {
-		const dates = daysAgo.map((days) => addDays(today, -days));
-		expect(lastTrained(dates, today)).toBe(last);
 	});
 });
 

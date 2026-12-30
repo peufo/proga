@@ -1,11 +1,11 @@
-// L'accueil : la session, celles qu'on peut choisir à la place, la suite de jours et l'avancement
-// vers chaque objectif. Sans accès à la base.
+// L'accueil : la session, celles qu'on peut choisir à la place, l'avancement vers chaque objectif et
+// la suite de jours. Sans accès à la base.
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
 import type { Step } from '#lib/server/catalog/schema.js';
 import {
+	isOpen,
 	pathProgress,
 	type GoalPath,
-	type LastTrained,
 	type Progress,
 	type SessionPlan,
 	type TrainingDay
@@ -31,7 +31,6 @@ export interface HomeGoal extends HomeStep {
 
 export interface HomeStreak {
 	days: number;
-	last: LastTrained;
 	calendar: TrainingDay[];
 }
 
@@ -41,14 +40,16 @@ export interface HomeView {
 	/** Les nouvelles sessions qu'on peut lui préférer, voir `otherSessions`. */
 	others: SessionPlan[];
 	streak: HomeStreak;
-	/** Dans l'ordre où ils ont été ajoutés. */
+	/** Objectifs à atteindre, dans l'ordre où ils ont été ajoutés. */
 	goals: HomeGoal[];
+	/** Objectifs atteints, dans le même ordre. */
+	reached: HomeGoal[];
 }
 
 export function homeView(
 	{ exercises }: Pick<Catalog, 'exercises'>,
 	{
-		progress: { goals, states, streak, lastTrained, calendar },
+		progress: { goals, states, streak, calendar },
 		plan,
 		others
 	}: { progress: Progress; plan: SessionPlan; others: SessionPlan[] },
@@ -78,7 +79,8 @@ export function homeView(
 		now,
 		plan,
 		others,
-		streak: { days: streak, last: lastTrained, calendar },
-		goals: goals.map(goalView)
+		streak: { days: streak, calendar },
+		goals: goals.filter(isOpen).map(goalView),
+		reached: goals.filter((goal) => !isOpen(goal)).map(goalView)
 	};
 }

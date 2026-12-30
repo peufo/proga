@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { assert, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import AppShell from '#lib/components/AppShell.svelte';
+import { goal, reachedGoal } from '#lib/components/home/fixtures.js';
 import { calendarDay } from '#lib/format/dates.js';
 import { trainingCalendar } from '#lib/server/domain/progress/streak.js';
 import { addDays } from '#lib/server/domain/time.js';
@@ -14,7 +15,7 @@ import { exercise, plan } from './session/fixtures.js';
 
 // La relecture à l'ouverture, sans serveur.
 vi.mock('./home.remote.js', () => ({
-	refreshedHome: () => Object.assign(Promise.resolve(home), { refresh: async () => {} })
+	refreshedHome: () => Object.assign(Promise.resolve(shown), { refresh: async () => {} })
 }));
 
 const home: HomeView = {
@@ -27,32 +28,30 @@ const home: HomeView = {
 	},
 	streak: {
 		days: 19,
-		last: 'yesterday',
-		calendar: trainingCalendar([], calendarDay(), 53)
+		calendar: trainingCalendar(
+			[{ date: addDays(calendarDay(), -1), sets: [12] }],
+			calendarDay(),
+			53
+		)
 	},
 	others: [],
-	goals: [
-		{
-			id: 'goal',
-			name: 'Tenue',
-			measure: 'seconds',
-			thumbnail: null,
-			criterion: 30,
-			percent: 0,
-			passed: 0,
-			total: 2,
-			current: [],
-			parts: [0, 0]
-		}
-	]
+	goals: [goal],
+	reached: []
 };
 
 const user = { id: 'user', name: 'Compte', email: 'compte@proga.local' };
-const props = { data: { home, user }, params: {}, form: null };
+
+/** Ce que rend la relecture. */
+let shown = home;
+
+function show(view = home) {
+	shown = view;
+	return render(Page, { data: { home: view, user }, params: {}, form: null });
+}
 
 it('shows the goal above the tabs of a small phone, with two exercises on a light session', async () => {
 	await page.viewport(375, 667);
-	await render(Page, props);
+	await show();
 	await render(AppShell, {
 		pathname: '/',
 		children: createRawSnippet(() => ({ render: () => '<div></div>' }))
@@ -68,6 +67,34 @@ it('shows the goal above the tabs of a small phone, with two exercises on a ligh
 	);
 });
 
+const headings = () =>
+	page
+		.getByRole('heading', { level: 2 })
+		.elements()
+		.map(({ textContent }) => textContent);
+
+it('shows the goals to reach, then the history, then the goals reached', async () => {
+	await show({ ...home, reached: [reachedGoal] });
+	await expect.element(page.getByRole('slider')).toBeInTheDocument();
+	expect(headings()).toEqual([
+		'Session',
+		'Objectif : L\u2011sit (30\u00a0s)',
+		'Entraînements',
+		'Objectifs atteints'
+	]);
+});
+
+it('leaves out the sections with nothing to show', async () => {
+	await show({
+		...home,
+		plan: { ...plan, today: calendarDay(), goal: null, goals: { total: 0, open: 0 }, queue: [] },
+		streak: { days: 0, calendar: trainingCalendar([], calendarDay(), 53) },
+		goals: []
+	});
+	await expect.element(page.getByRole('link', { name: 'Ajouter un objectif' })).toBeVisible();
+	expect(headings()).toEqual(['Prochain objectif']);
+});
+
 it('tells the sets of a draft on their own day, not today', async () => {
 	const today = calendarDay();
 	const date = addDays(today, -2);
@@ -81,7 +108,7 @@ it('tells the sets of a draft on their own day, not today', async () => {
 	});
 	localStorage.setItem(key, JSON.stringify({ ...draft, sets: [12], touchedAt: Date.now() }));
 	try {
-		await render(Page, props);
+		await show();
 		await expect.element(page.getByText('Session commencée')).toBeVisible();
 		const touch = (day: string) => page.elementLocator(cellOf(day)).click();
 

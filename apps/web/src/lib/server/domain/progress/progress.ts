@@ -3,13 +3,7 @@
 import type { Catalog } from '../../catalog/catalog';
 import type { Step } from '../../catalog/schema';
 import type { Result } from '../results/types';
-import {
-	lastTrained,
-	trainingCalendar,
-	trainingStreak,
-	type LastTrained,
-	type TrainingDay
-} from './streak';
+import { trainingCalendar, trainingStreak, type TrainingDay } from './streak';
 
 type Steps = Catalog['steps'];
 
@@ -103,6 +97,9 @@ export interface GoalPath {
 	current: Step[];
 }
 
+/** Vrai tant que l'objectif n'est pas atteint : il a alors une étape en cours. */
+export const isOpen = ({ current }: GoalPath) => current.length > 0;
+
 /** Le chemin de l'étape `goalId`, ou `null` si elle a disparu de l'arbre. */
 export function goalPath(
 	steps: Steps,
@@ -124,7 +121,6 @@ export interface Progress {
 	declared: DeclaredSteps;
 	/** Suite de jours. */
 	streak: number;
-	lastTrained: LastTrained;
 	/** L'année écoulée, jour par jour, d'un lundi à aujourd'hui. */
 	calendar: TrainingDay[];
 }
@@ -146,7 +142,6 @@ export function progressOf(
 		states,
 		declared,
 		streak: trainingStreak(days, today),
-		lastTrained: lastTrained(days, today),
 		calendar: trainingCalendar(results, today, CALENDAR_WEEKS)
 	};
 }

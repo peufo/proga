@@ -24,8 +24,7 @@ describe('overview', () => {
 	it('is empty but complete for a new account', async () => {
 		expect(await progress.overview(owner, now)).toMatchObject({
 			goals: [],
-			streak: 0,
-			lastTrained: 'never'
+			streak: 0
 		});
 		expect((await stateOf('hang'))?.status).toBe('current');
 	});
@@ -45,7 +44,6 @@ describe('overview', () => {
 			}
 		]);
 		expect(overview.streak).toBe(2);
-		expect(overview.lastTrained).toBe('today');
 		expect(overview.calendar).toHaveLength(52 * 7 + 3);
 		const streak = { start: '2026-12-28', end: '2026-12-30', days: 2 };
 		expect(overview.calendar.slice(-4)).toEqual([

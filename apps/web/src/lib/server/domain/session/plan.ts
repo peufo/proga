@@ -6,6 +6,7 @@ import type { Measure, Step, Zone } from '../../catalog/schema';
 import {
 	bestSets,
 	goalPath,
+	isOpen,
 	pathTo,
 	stepStates,
 	type GoalPath,
@@ -153,9 +154,6 @@ function oneByExercise(steps: readonly Step[]): Step[] {
 }
 
 type PlanFrom = Pick<Progress, 'goals' | 'states' | 'declared'>;
-
-/** Vrai tant que l'objectif n'est pas atteint : il a alors une étape en cours. */
-const isOpen = ({ current }: GoalPath) => current.length > 0;
 
 /** @param earlier résultats d'avant la session */
 function rankedBefore(

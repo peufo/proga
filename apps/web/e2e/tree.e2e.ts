@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { holdThenFail, open, signIn } from './helpers';
+import { act, holdThenFail, open, signIn } from './helpers';
 
 // L'arbre au format téléphone. La seed : les deux points de départ sont franchis, le L-sit groupé
 // est en cours et l'objectif est le L-sit de 30 s. Chaque test remet les objectifs et les acquis.
@@ -13,13 +13,6 @@ const tuck = /^L-sit groupé, /;
 const oneLeg = /^L-sit, une jambe tendue, /;
 const lsit10 = /^L-sit, (0 sur )?10\ss/;
 const lsit30 = /^L-sit, 30\ss/;
-
-/** Ouvre la feuille d'une étape, touche `action` et attend la fermeture. */
-async function act(page: Page, name: RegExp, action: string) {
-	await step(page, name).click();
-	await sheet(page).getByRole('button', { name: action }).click();
-	await expect(sheet(page)).toBeHidden();
-}
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	act,
 	addHandstand,
 	button,
 	holdFor,
@@ -51,8 +52,7 @@ test('shows the session, the streak and the way to the goal', async ({ page }) =
 	await expect(page.getByText(/^Environ \d+\smin\s· session légère$/)).toBeVisible();
 	await expect(page.getByText('1 × 12 s')).toBeVisible();
 	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
-	await expect(page.getByText('19 jours entraînés')).toBeInViewport({ ratio: 1 });
-	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
+	await expect(page.getByText('Série de 19 jours')).toBeInViewport({ ratio: 1 });
 	const goal = heading(page, /^Objectif : L‑sit \(30\ss\)$/);
 	await expect(goal).toBeInViewport({ ratio: 1 });
 	// La barre d'onglets couvre le bas de l'écran.
@@ -96,12 +96,11 @@ test('tells the sets of a day touched, up to a year back', async ({ page }) => {
 
 	await cells.nth(-2).tap();
 	await expect(page.getByText(/ : 3 séries, suite de 19 jours$/)).toBeVisible();
-	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
 
 	await cells.first().tap();
 	await expect(cells.first()).toBeInViewport();
 	await expect(page.getByText(/^lundi .* : aucune série$/)).toBeVisible();
-	await heading(page, 'Suite de jours').tap();
+	await heading(page, 'Entraînements').tap();
 	await expect(page.getByText(/ : aucune série$/)).toBeHidden();
 });
 
@@ -110,7 +109,6 @@ test('resumes a session left in the middle, then offers what is left', async ({ 
 
 	await open(page, '/');
 	await expect(heading(page, 'Session commencée')).toBeVisible();
-	await expect(page.getByText('Sans les séries gardées sur ce téléphone.')).toBeVisible();
 	await link(page, 'Reprendre').click();
 	await expect(heading(page, 'Repos')).toBeVisible();
 	await expect(page.getByLabel('Série 1', { exact: true })).toHaveValue('12');
@@ -134,7 +132,7 @@ test('resumes a session left in the middle, then offers what is left', async ({ 
 	// Fermée sur le retour : tout est déjà noté, rien à reprendre.
 	await open(page, '/');
 	await expect(link(page, 'Continuer la session')).toBeVisible();
-	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
+	await expect(page.getByText('Série de 20 jours')).toBeVisible();
 
 	// Même fermée sur un retour changé hors réseau : les séries, elles, sont au serveur.
 	await open(page, '/session');
@@ -144,8 +142,7 @@ test('resumes a session left in the middle, then offers what is left', async ({ 
 	await page.context().setOffline(false);
 	await open(page, '/');
 	await expect(link(page, 'Continuer la session')).toBeVisible();
-	await expect(page.getByText('20 jours entraînés')).toBeVisible();
-	await expect(page.getByText('Aujourd’hui compris.')).toBeVisible();
+	await expect(page.getByText('Série de 20 jours')).toBeVisible();
 	await expect(link(page, 'Reprendre')).toBeHidden();
 });
 
@@ -170,7 +167,7 @@ test('says what is left once the last save answers', async ({ page }) => {
 
 	answer();
 	await expect(link(page, 'Continuer la session')).toBeVisible();
-	await expect(page.getByText('20 jours entraînés')).toBeVisible();
+	await expect(page.getByText('Série de 20 jours')).toBeVisible();
 });
 
 test('keeps the feedback chosen without going on', async ({ page }) => {
@@ -229,19 +226,33 @@ test('announces the sets of another day, then counts them once saved', async ({ 
 	await settle(page);
 	await link(page, 'Accueil').click();
 	await expect(heading(page, /^Session$/)).toBeVisible();
-	await expect(page.getByText('Pas encore aujourd’hui.')).toBeVisible();
+	await page.locator('[data-date]').nth(-3).tap();
+	await expect(page.getByText(/ : 4 séries, suite de 19 jours$/)).toBeVisible();
 });
 
-test('leads to the tree once the goal is passed', async ({ page }) => {
+test('offers to add a goal once the last one is reached', async ({ page }) => {
+	await addHandstand(page);
+	await act(page, /^L-sit, 30\ss/, 'Je sais déjà le faire');
+
+	const titles = page.getByRole('heading', { level: 2 });
+	await link(page, 'Accueil').click();
+	await expect(titles).toHaveText([
+		'Session',
+		/^Objectif : Handstand/,
+		'Entraînements',
+		'Objectifs atteints'
+	]);
+	const reached = page.getByRole('region', { name: 'Objectifs atteints' });
+	await expect(reached.getByText('7/7 étapes franchies')).toBeVisible();
+	expect(await overflow(page)).toBe(0);
+
 	await link(page, 'Progression').click();
-	await page.getByRole('button', { name: /^L-sit, 30\ss/ }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Je sais déjà le faire' }).click();
-	await expect(page.getByRole('dialog')).toBeHidden();
+	await act(page, /^Handstand, 30\ss/, 'Je sais déjà le faire');
 
 	await link(page, 'Accueil').click();
-	await expect(heading(page, 'Objectif atteint')).toBeVisible();
-	await expect(page.getByText('7/7 étapes franchies')).toBeVisible();
-	await link(page, 'Voir la progression').click();
+	await expect(titles).toHaveText(['Prochain objectif', 'Entraînements', 'Objectifs atteints']);
+	await expect(reached.getByRole('link')).toHaveCount(2);
+	await link(page, 'Ajouter un objectif').click();
 	await expect(page).toHaveURL(/\/tree$/);
 });
 
@@ -273,7 +284,7 @@ test('reads the new day on a page left open overnight', async ({ page, context }
 	await page.unroute(/refreshedHome/);
 	await context.setOffline(true);
 	await expect(link(page, 'Ouvrir la session')).toBeHidden();
-	await expect(page.getByText('19 jours entraînés')).toBeHidden();
+	await expect(page.getByText('Série de 19 jours')).toBeHidden();
 	await expect(heading(page, /^Objectif : /)).toBeVisible();
 
 	await button(page, 'Réessayer').click();
@@ -281,7 +292,7 @@ test('reads the new day on a page left open overnight', async ({ page, context }
 	// Le retour du réseau suffit, sans toucher le bouton.
 	await context.setOffline(false);
 	await expect(link(page, 'Ouvrir la session')).toBeVisible();
-	await expect(page.getByText('19 jours entraînés')).toBeVisible();
+	await expect(page.getByText('Série de 19 jours')).toBeVisible();
 
 	// Connexion expirée : la relecture mène à la connexion.
 	await context.clearCookies();

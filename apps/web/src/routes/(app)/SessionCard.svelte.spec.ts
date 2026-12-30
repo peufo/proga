@@ -91,14 +91,20 @@ describe('SessionCard', () => {
 		await expect.element(link('Nouvelle session')).toHaveAttribute('href', '/session?new');
 	});
 
-	it.each([
-		[0, 'Choisis d’abord une étape à viser', 'Choisir un objectif'],
-		[1, 'Objectif atteint', 'Voir la progression'],
-		[2, 'Objectifs atteints', 'Voir la progression']
-	] as const)('leads to the tree with %i goals, all passed', async (total, name, action) => {
-		await show({ plan: { ...plan, goal: null, goals: { total, open: 0 }, queue: [] } });
-		await expect.element(title(name)).toBeVisible();
-		await expect.element(link(action)).toHaveAttribute('href', '/tree');
+	it('only offers to add a goal once all are passed', async () => {
+		await show({
+			plan: {
+				...plan,
+				goal: null,
+				goals: { total: 1, open: 0 },
+				queue: [],
+				done: [{ name: 'Tenue', measure: 'seconds', sets: [20] }],
+				passed: [{ name: 'Tenue', measure: 'seconds', criterion: 20 }]
+			}
+		});
+		await expect.element(link('Ajouter un objectif')).toHaveAttribute('href', '/tree');
+		await expect.element(title('Prochain objectif')).toBeVisible();
+		expect(page.getByText(/Tenue/).query()).toBeNull();
 	});
 
 	it('resumes a session, with its day when it is another one', async () => {
