@@ -1,0 +1,25 @@
+{
+	"name": "Pompe piquée",
+	"domain": "push",
+	"secondaryDomains": [],
+	"zone": "push",
+	"measure": "reps",
+	"muscles": ["deltoïde antérieur", "pectoraux", "triceps", "dentelé"],
+	"cues": [
+		"Bassin haut, corps en V renversé, mains un peu plus larges que les épaules",
+		"Descendre la tête vers le sol, coudes à 45° environ",
+		"Nuque dans l’axe",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "NASM, Pike Push-Up",
+			"url": "https://www.nasm.org/resource-center/exercise-library/pike-push-up"
+		},
+		{
+			"title": "Coach, Seven Push-Up Progressions (pompe piquée, pieds surélevés)",
+			"url": "https://coachweb.com/exercises/bodyweight-exercises/seven-push-up-progressions-to-master-on-your-way-to-the-handstand-push-up"
+		}
+	],
+	"estimated": ["cues"]
+}

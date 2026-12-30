@@ -74,6 +74,8 @@ describe('buildCatalog', () => {
 		['an unknown secondary domain', { secondaryDomains: ['strength'] }, 'secondaryDomains.0'],
 		['the main domain repeated', { secondaryDomains: ['core'] }, 'secondaryDomains'],
 		['an unknown zone', { zone: 'arms' }, 'zone'],
+		['unknown equipment', { equipment: ['trx'] }, 'equipment.0'],
+		['an empty equipment list', { equipment: [] }, 'equipment'],
 		['a hold counted in repetitions', { measure: 'reps', hold: 30 }, 'hold'],
 		['an unknown measure', { measure: 'minutes' }, 'measure'],
 		['an empty name', { name: ' ' }, 'name'],

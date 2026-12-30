@@ -1,0 +1,20 @@
+{
+	"name": "Levée assise, jambes écartées",
+	"domain": "core",
+	"secondaryDomains": ["mobility"],
+	"zone": "hips",
+	"measure": "reps",
+	"muscles": ["fléchisseurs de hanche", "abdominaux", "fessiers"],
+	"cues": [
+		"Assis, jambes tendues et écartées, mains au sol entre les cuisses",
+		"Genoux et coudes verrouillés",
+		"Lever les talons, puis redescendre sans les poser ni resserrer les jambes",
+		"Trop dur : rapprocher les mains du bassin"
+	],
+	"sources": [
+		{
+			"title": "Gymnastic Bodies, Seated Straddle Lift",
+			"url": "https://www.gymnasticbodies.com/exercises/seated-straddle-lift/"
+		}
+	]
+}

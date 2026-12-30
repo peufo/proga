@@ -1,0 +1,22 @@
+{
+	"name": "Relevé de jambes suspendu",
+	"domain": "core",
+	"secondaryDomains": ["pull"],
+	"zone": "abs",
+	"measure": "reps",
+	"equipment": ["bar"],
+	"muscles": ["abdominaux", "obliques", "fléchisseurs de hanche", "avant-bras", "grand dorsal"],
+	"cues": [
+		"Suspendu à la barre, paumes vers l’avant, corps gainé",
+		"Monter les jambes tendues et serrées jusqu’à l’horizontale",
+		"Redescendre en contrôlant, sans balancer",
+		"Douleur à l’épaule ou au coude : arrêter"
+	],
+	"sources": [
+		{
+			"title": "BarBend, Hanging Leg Raises",
+			"url": "https://barbend.com/hanging-leg-raises/"
+		}
+	],
+	"estimated": ["cues"]
+}

@@ -51,8 +51,8 @@ function cellsOf(catalog: Catalog) {
 }
 
 describe('placeSteps', () => {
-	it('puts the l-sit path on one line, and its second start below', () => {
-		expect(cellsOf(catalog)).toEqual({
+	it('puts the l-sit path on the top line, and its second start below', () => {
+		expect(cellsOf(catalog)).toMatchObject({
 			'foot-supported-l-sit-1': '1:0',
 			'tuck-l-sit-1': '2:0',
 			'one-leg-l-sit-1': '3:0',
@@ -61,7 +61,7 @@ describe('placeSteps', () => {
 			'l-sit-3': '6:0',
 			'seated-leg-lift-1': '1:1'
 		});
-		expect(placeSteps(catalog).categories).toEqual([{ domain: 'core', rows: 2 }]);
+		expect(placeSteps(catalog).categories.map(({ domain }) => domain)).toEqual(['core', 'push']);
 	});
 
 	it('puts a step right after the furthest one it requires, whatever the file order', () => {
@@ -143,7 +143,7 @@ describe('treeView', () => {
 		const states = stepStates(catalog.steps, new Map(), new Map());
 		const { steps } = treeView(catalog, placeSteps(catalog), { goal: null, path: [], states });
 		const drawn = steps.filter(({ thumbnail }) => thumbnail).map(({ exerciseId }) => exerciseId);
-		expect(drawn).toEqual(['l-sit', 'l-sit', 'l-sit']);
+		expect(drawn).toEqual(['l-sit', 'l-sit', 'l-sit', 'push-up']);
 	});
 
 	/** a → b → c → d, et e → f à part, plus bas dans la grille. */

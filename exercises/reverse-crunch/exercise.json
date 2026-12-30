@@ -1,0 +1,20 @@
+{
+	"name": "Crunch inversé",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "abs",
+	"measure": "reps",
+	"muscles": ["abdominaux", "obliques"],
+	"cues": [
+		"Allongé sur le dos, cuisses à la verticale, genoux pliés",
+		"Ramener les genoux vers le visage en décollant le bassin",
+		"Le milieu du dos reste au sol",
+		"Redescendre lentement, sans élan"
+	],
+	"sources": [
+		{
+			"title": "Healthline, Reverse Crunches",
+			"url": "https://www.healthline.com/health/reverse-crunches"
+		}
+	]
+}

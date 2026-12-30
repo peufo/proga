@@ -4,6 +4,7 @@
 	"secondaryDomains": ["push"],
 	"zone": "hips",
 	"measure": "seconds",
+	"equipment": ["blocks", "handles"],
 	"oneSided": true,
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "quadriceps", "triceps"],
 	"cues": [

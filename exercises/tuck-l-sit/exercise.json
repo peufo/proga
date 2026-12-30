@@ -4,6 +4,7 @@
 	"secondaryDomains": ["push"],
 	"zone": "abs",
 	"measure": "seconds",
+	"equipment": ["blocks", "handles"],
 	"muscles": ["fléchisseurs de hanche", "abdominaux", "triceps"],
 	"cues": [
 		"Mains sur des cales ou des barres basses stables",

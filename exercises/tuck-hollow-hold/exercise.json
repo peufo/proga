@@ -1,0 +1,20 @@
+{
+	"name": "Gainage creux groupé",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "abs",
+	"measure": "seconds",
+	"muscles": ["abdominaux", "fléchisseurs de hanche"],
+	"cues": [
+		"Allongé sur le dos, genoux pliés à angle droit au-dessus des hanches",
+		"Bas du dos plaqué au sol ; s’il se décolle, réduire l’amplitude",
+		"Omoplates décollées, menton un peu rentré",
+		"Bras tendus derrière la tête, près des oreilles"
+	],
+	"sources": [
+		{
+			"title": "FitBudd, Hollow Body Hold",
+			"url": "https://www.fitbudd.com/insights/hollow-body-hold"
+		}
+	]
+}

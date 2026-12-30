@@ -1,0 +1,24 @@
+{
+	"name": "Levée des deux jambes assis",
+	"domain": "core",
+	"secondaryDomains": ["mobility"],
+	"zone": "hips",
+	"measure": "reps",
+	"muscles": ["fléchisseurs de hanche", "abdominaux"],
+	"cues": [
+		"Assis, jambes tendues et serrées, mains au sol le long des jambes",
+		"Genoux et coudes verrouillés",
+		"Lever les talons aussi haut que possible, puis redescendre sans les poser",
+		"Trop dur : reculer les mains"
+	],
+	"sources": [
+		{
+			"title": "Gymnastic Bodies, Seated Pike Lift",
+			"url": "https://www.gymnasticbodies.com/exercises/seated-pike-lift/"
+		},
+		{
+			"title": "Antranik, How to Improve Active Pike Compression",
+			"url": "https://antranik.org/?p=7242"
+		}
+	]
+}

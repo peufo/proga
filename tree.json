@@ -5,6 +5,17 @@
 			"exercise": "foot-supported-l-sit",
 			"criterion": 30,
 			"requires": [],
+			"reinforcedBy": [
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1",
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1"
+			],
 			"sets": 3,
 			"rest": 60,
 			"increment": 2,
@@ -24,6 +35,16 @@
 			"exercise": "seated-leg-lift",
 			"criterion": 10,
 			"requires": [],
+			"reinforcedBy": [
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1"
+			],
 			"stretches": ["hip-flexor-stretch", "seated-forward-fold"],
 			"sets": 3,
 			"rest": 60,
@@ -41,6 +62,21 @@
 			"exercise": "tuck-l-sit",
 			"criterion": 20,
 			"requires": ["foot-supported-l-sit-1"],
+			"reinforcedBy": [
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1",
+				"seated-pike-lift-1",
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1"
+			],
 			"stretches": ["hip-flexor-stretch"],
 			"sets": 3,
 			"rest": 60,
@@ -61,6 +97,21 @@
 			"exercise": "one-leg-l-sit",
 			"criterion": 10,
 			"requires": ["tuck-l-sit-1", "seated-leg-lift-1"],
+			"reinforcedBy": [
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1",
+				"seated-pike-lift-1",
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1"
+			],
 			"stretches": ["hip-flexor-stretch", "seated-forward-fold"],
 			"sets": 3,
 			"rest": 90,
@@ -85,6 +136,21 @@
 			"exercise": "l-sit",
 			"criterion": 10,
 			"requires": ["one-leg-l-sit-1"],
+			"reinforcedBy": [
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1",
+				"seated-pike-lift-1",
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1"
+			],
 			"stretches": ["hip-flexor-stretch", "seated-forward-fold"],
 			"sets": 3,
 			"rest": 90,
@@ -113,6 +179,21 @@
 			"exercise": "l-sit",
 			"criterion": 20,
 			"requires": ["l-sit-1"],
+			"reinforcedBy": [
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1",
+				"seated-pike-lift-1",
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1"
+			],
 			"stretches": ["hip-flexor-stretch", "seated-forward-fold"],
 			"sets": 3,
 			"rest": 90,
@@ -133,6 +214,21 @@
 			"exercise": "l-sit",
 			"criterion": 30,
 			"requires": ["l-sit-2"],
+			"reinforcedBy": [
+				"hollow-hold-1",
+				"crunch-1",
+				"reverse-crunch-1",
+				"hanging-leg-raise-1",
+				"dead-bug-1",
+				"seated-pike-lift-1",
+				"seated-straddle-lift-1",
+				"lying-leg-raise-1",
+				"standing-knee-hold-1",
+				"decline-push-up-1",
+				"pike-push-up-1",
+				"diamond-push-up-1",
+				"seated-shoulder-press-down-1"
+			],
 			"stretches": ["hip-flexor-stretch", "seated-forward-fold"],
 			"sets": 3,
 			"rest": 120,
@@ -151,6 +247,302 @@
 					"url": "https://antranik.org/l-sit-tutorial/"
 				}
 			]
+		},
+		{
+			"id": "tuck-hollow-hold-1",
+			"exercise": "tuck-hollow-hold",
+			"criterion": 20,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "FitBudd, Hollow Body Hold",
+					"url": "https://www.fitbudd.com/insights/hollow-body-hold"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "hollow-hold-1",
+			"exercise": "hollow-hold",
+			"criterion": 45,
+			"requires": ["tuck-hollow-hold-1"],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "FitBudd, Hollow Body Hold",
+					"url": "https://www.fitbudd.com/insights/hollow-body-hold"
+				},
+				{
+					"title": "Breaking Muscle, The Hollow Body",
+					"url": "https://breakingmuscle.com/fitness/the-hollow-body-the-most-important-skill-to-master"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "crunch-1",
+			"exercise": "crunch",
+			"criterion": 20,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "ACE, Crunch",
+					"url": "https://www.acefitness.org/resources/everyone/exercise-library/52/crunch/"
+				}
+			],
+			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "reverse-crunch-1",
+			"exercise": "reverse-crunch",
+			"criterion": 15,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Healthline, Reverse Crunches",
+					"url": "https://www.healthline.com/health/reverse-crunches"
+				}
+			],
+			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "hanging-knee-raise-1",
+			"exercise": "hanging-knee-raise",
+			"criterion": 10,
+			"requires": [],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Healthline, Hanging Knee Raises",
+					"url": "https://www.healthline.com/health/fitness/hanging-knee-raises"
+				}
+			],
+			"estimated": ["criterion", "requires", "rest", "increment"]
+		},
+		{
+			"id": "hanging-leg-raise-1",
+			"exercise": "hanging-leg-raise",
+			"criterion": 10,
+			"requires": ["hanging-knee-raise-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "BarBend, Hanging Leg Raises",
+					"url": "https://barbend.com/hanging-leg-raises/"
+				},
+				{
+					"title": "Healthline, Hanging Knee Raises",
+					"url": "https://www.healthline.com/health/fitness/hanging-knee-raises"
+				}
+			],
+			"estimated": ["sets", "rest", "increment"]
+		},
+		{
+			"id": "dead-bug-1",
+			"exercise": "dead-bug",
+			"criterion": 15,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "NASM, Dead Bug",
+					"url": "https://www.nasm.org/resource-center/exercise-library/dead-bug"
+				}
+			],
+			"estimated": ["rest", "increment"]
+		},
+		{
+			"id": "seated-pike-lift-1",
+			"exercise": "seated-pike-lift",
+			"criterion": 15,
+			"requires": ["seated-leg-lift-1"],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Gymnastic Bodies, Seated Pike Lift",
+					"url": "https://www.gymnasticbodies.com/exercises/seated-pike-lift/"
+				},
+				{
+					"title": "Antranik, How to Improve Active Pike Compression",
+					"url": "https://antranik.org/?p=7242"
+				}
+			],
+			"estimated": ["criterion", "requires", "rest", "increment"]
+		},
+		{
+			"id": "seated-straddle-lift-1",
+			"exercise": "seated-straddle-lift",
+			"criterion": 10,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Gymnastic Bodies, Seated Straddle Lift",
+					"url": "https://www.gymnasticbodies.com/exercises/seated-straddle-lift/"
+				}
+			],
+			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "lying-leg-raise-1",
+			"exercise": "lying-leg-raise",
+			"criterion": 15,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Cleveland Clinic, How To Do Leg Lifts",
+					"url": "https://health.clevelandclinic.org/how-to-do-leg-lifts/"
+				}
+			],
+			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "standing-knee-hold-1",
+			"exercise": "standing-knee-hold",
+			"criterion": 30,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 2,
+			"sources": [
+				{
+					"title": "Healthline, Hip Flexor Exercises (Psoas hold)",
+					"url": "https://www.healthline.com/health/fitness-exercise/hip-flexor-exercises"
+				}
+			],
+			"estimated": ["requires", "sets", "rest", "increment"]
+		},
+		{
+			"id": "incline-push-up-1",
+			"exercise": "incline-push-up",
+			"criterion": 15,
+			"requires": [],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "NASM, Incline Push-Up",
+					"url": "https://www.nasm.org/resource-center/exercise-library/incline-push-up"
+				},
+				{
+					"title": "FitCraft, Push Up Progression",
+					"url": "https://getfitcraft.com/guides/push-up-progression"
+				}
+			],
+			"estimated": ["increment"]
+		},
+		{
+			"id": "push-up-1",
+			"exercise": "push-up",
+			"criterion": 15,
+			"requires": ["incline-push-up-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "FitCraft, Push Up Progression",
+					"url": "https://getfitcraft.com/guides/push-up-progression"
+				}
+			],
+			"estimated": ["criterion", "increment"]
+		},
+		{
+			"id": "decline-push-up-1",
+			"exercise": "decline-push-up",
+			"criterion": 12,
+			"requires": ["push-up-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "NASM, Decline Push-Up",
+					"url": "https://www.nasm.org/resource-center/exercise-library/decline-push-up"
+				},
+				{
+					"title": "FitCraft, Push Up Progression",
+					"url": "https://getfitcraft.com/guides/push-up-progression"
+				}
+			],
+			"estimated": ["criterion", "increment"]
+		},
+		{
+			"id": "pike-push-up-1",
+			"exercise": "pike-push-up",
+			"criterion": 10,
+			"requires": ["push-up-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "NASM, Pike Push-Up",
+					"url": "https://www.nasm.org/resource-center/exercise-library/pike-push-up"
+				},
+				{
+					"title": "Coach, Seven Push-Up Progressions (pompe piquée, pieds surélevés)",
+					"url": "https://coachweb.com/exercises/bodyweight-exercises/seven-push-up-progressions-to-master-on-your-way-to-the-handstand-push-up"
+				}
+			],
+			"estimated": ["criterion", "rest", "increment"]
+		},
+		{
+			"id": "diamond-push-up-1",
+			"exercise": "diamond-push-up",
+			"criterion": 10,
+			"requires": ["push-up-1"],
+			"sets": 3,
+			"rest": 90,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "FitCraft, Push Up Progression",
+					"url": "https://getfitcraft.com/guides/push-up-progression"
+				}
+			],
+			"estimated": ["requires", "increment"]
+		},
+		{
+			"id": "seated-shoulder-press-down-1",
+			"exercise": "seated-shoulder-press-down",
+			"criterion": 15,
+			"requires": [],
+			"sets": 3,
+			"rest": 60,
+			"increment": 1,
+			"sources": [
+				{
+					"title": "Breaking Muscle, Master the L-Sit (depression presses)",
+					"url": "https://breakingmuscle.com/fitness/master-the-l-sit"
+				}
+			],
+			"estimated": ["criterion", "requires", "sets", "rest", "increment"]
 		}
 	]
 }

@@ -1,0 +1,13 @@
+{
+	"name": "Cercles de poignets",
+	"domain": "mobility",
+	"secondaryDomains": [],
+	"measure": "seconds",
+	"muscles": ["avant-bras"],
+	"cues": [
+		"Cercles lents et amples, dans un sens puis dans l’autre",
+		"Sans forcer en fin de mouvement"
+	],
+	"sources": [],
+	"estimated": ["muscles", "cues"]
+}

@@ -1,0 +1,22 @@
+{
+	"name": "Dead bug",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "abs",
+	"measure": "reps",
+	"oneSided": true,
+	"muscles": ["abdominaux", "obliques"],
+	"cues": [
+		"Allongé sur le dos, bras à la verticale, hanches et genoux à angle droit",
+		"Descendre lentement un bras et la jambe opposée, sans toucher le sol",
+		"Bas du dos plaqué au sol",
+		"Une série : un côté, puis l’autre ; noter le plus faible"
+	],
+	"sources": [
+		{
+			"title": "NASM, Dead Bug",
+			"url": "https://www.nasm.org/resource-center/exercise-library/dead-bug"
+		}
+	],
+	"estimated": ["cues"]
+}

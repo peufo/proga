@@ -1,0 +1,21 @@
+{
+	"name": "Relevé de jambes allongé",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "hips",
+	"measure": "reps",
+	"muscles": ["fléchisseurs de hanche", "abdominaux"],
+	"cues": [
+		"Allongé sur le dos, jambes tendues et serrées",
+		"Bas du dos plaqué au sol ; s’il se décolle, réduire l’amplitude",
+		"Monter les jambes vers la verticale",
+		"Redescendre lentement, à quelques centimètres du sol",
+		"Plus facile : mains sous les fesses"
+	],
+	"sources": [
+		{
+			"title": "Cleveland Clinic, How To Do Leg Lifts",
+			"url": "https://health.clevelandclinic.org/how-to-do-leg-lifts/"
+		}
+	]
+}

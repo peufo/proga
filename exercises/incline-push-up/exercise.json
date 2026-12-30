@@ -1,0 +1,28 @@
+{
+	"name": "Pompe inclinée",
+	"domain": "push",
+	"secondaryDomains": ["core"],
+	"zone": "push",
+	"measure": "reps",
+	"equipment": ["support"],
+	"muscles": ["pectoraux", "triceps", "deltoïde antérieur", "dentelé"],
+	"cues": [
+		"Mains sur un support stable (table, chaise calée), un peu plus larges que les épaules",
+		"Tête, bassin et talons alignés",
+		"Coudes à 45° environ du corps",
+		"Descendre jusqu’à ce que la poitrine touche presque le support",
+		"Plus le support est bas, plus c’est dur",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "NASM, Incline Push-Up",
+			"url": "https://www.nasm.org/resource-center/exercise-library/incline-push-up"
+		},
+		{
+			"title": "FitCraft, Push Up Progression",
+			"url": "https://getfitcraft.com/guides/push-up-progression"
+		}
+	],
+	"estimated": ["cues"]
+}

@@ -1,0 +1,21 @@
+{
+	"name": "Balancés de jambe",
+	"domain": "mobility",
+	"secondaryDomains": [],
+	"measure": "seconds",
+	"oneSided": true,
+	"muscles": ["fléchisseurs de hanche", "fessiers", "ischio-jambiers"],
+	"cues": [
+		"Debout, une main sur un mur",
+		"Balancer une jambe d’avant en arrière, puis de côté",
+		"Petite amplitude d’abord, puis de plus en plus grande",
+		"Changer de jambe à mi-temps"
+	],
+	"sources": [
+		{
+			"title": "Nike, 8 Warm-Up Exercises",
+			"url": "https://www.nike.com/a/warmup-training-tips"
+		}
+	],
+	"estimated": ["cues"]
+}

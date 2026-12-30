@@ -23,11 +23,17 @@ describe('exerciseGroups', () => {
 	it('lists the whole bank, by domain then by name, even what the tree does not use', () => {
 		const groups = exerciseGroups(catalog);
 
-		expect(groups.map(({ domain }) => domain)).toEqual(['core', 'push', 'balance', 'mobility']);
+		expect(groups.map(({ domain }) => domain)).toEqual([
+			'core',
+			'push',
+			'balance',
+			'mobility',
+			'legs'
+		]);
 		expect(groups.flatMap(({ exercises }) => exercises)).toHaveLength(catalog.exercises.size);
-		expect(groups[1]).toMatchObject({
-			domain: 'push',
-			exercises: [{ id: 'push-up', name: 'Pompe', thumbnail: { line: 7 } }]
+		expect(groups[1]?.exercises.find(({ id }) => id === 'push-up')).toMatchObject({
+			name: 'Pompe',
+			thumbnail: { line: 7 }
 		});
 		const core = groups[0]?.exercises.map(({ name }) => name) ?? [];
 		expect(core).toEqual(core.toSorted((a, b) => a.localeCompare(b, 'fr')));

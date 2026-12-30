@@ -1,0 +1,24 @@
+{
+	"name": "Gainage creux",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "abs",
+	"measure": "seconds",
+	"muscles": ["abdominaux", "fléchisseurs de hanche", "quadriceps"],
+	"cues": [
+		"Allongé sur le dos, jambes tendues et serrées, juste au-dessus du sol",
+		"Bas du dos plaqué au sol ; s’il se décolle, monter les jambes ou plier les genoux",
+		"Omoplates décollées, bras tendus près des oreilles",
+		"Fessiers serrés"
+	],
+	"sources": [
+		{
+			"title": "FitBudd, Hollow Body Hold",
+			"url": "https://www.fitbudd.com/insights/hollow-body-hold"
+		},
+		{
+			"title": "Breaking Muscle, The Hollow Body",
+			"url": "https://breakingmuscle.com/fitness/the-hollow-body-the-most-important-skill-to-master"
+		}
+	]
+}

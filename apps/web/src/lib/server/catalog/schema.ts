@@ -9,6 +9,12 @@ export const DOMAINS = ['pull', 'core', 'push', 'balance', 'mobility', 'legs'] a
 /** Zones du corps : une session se concentre sur une seule. */
 export const ZONES = ['abs', 'hips', 'push', 'pull', 'legs'] as const;
 
+/**
+ * Matériel : barre de traction, cales, poignées de pompes, et support stable pour surélever les
+ * mains ou les pieds (chaise, banc, marche).
+ */
+export const EQUIPMENT = ['bar', 'blocks', 'handles', 'support'] as const;
+
 /** Unité des valeurs d'un exercice. */
 export const MEASURES = ['seconds', 'reps'] as const;
 
@@ -59,6 +65,8 @@ export const exerciseSchema = z
 		measure: z.enum(MEASURES),
 		/** Durée conseillée d'une tenue, en secondes. Obligatoire pour un étirement cité par une étape. */
 		hold: count.optional(),
+		/** Matériel qui convient : un seul de la liste suffit. Absent si rien n'est nécessaire. */
+		equipment: unique(z.enum(EQUIPMENT)).min(1).optional(),
 		/** Fait d'un côté puis de l'autre : une série couvre les deux et vaut le plus faible. */
 		oneSided: z.literal(true).optional(),
 		muscles: z.array(text).min(1),
@@ -109,7 +117,7 @@ const stepSchema = z
 export const treeSchema = z.strictObject({ steps: z.array(stepSchema).min(1) });
 
 const warmUpList = z
-	.array(z.strictObject({ exercise: idSchema, seconds: count }))
+	.array(z.strictObject({ exercise: idSchema, /** Les deux côtés compris. */ seconds: count }))
 	.refine(
 		(items) => new Set(items.map(({ exercise }) => exercise)).size === items.length,
 		'Exercice en double dans la liste.'
@@ -181,6 +189,7 @@ export const thumbnailSchema = z.strictObject({
 
 export type Thumbnail = z.infer<typeof thumbnailSchema>;
 export type Domain = (typeof DOMAINS)[number];
+export type Equipment = (typeof EQUIPMENT)[number];
 export type Zone = (typeof ZONES)[number];
 export type WarmUp = z.infer<typeof warmUpSchema>;
 export type Measure = (typeof MEASURES)[number];

@@ -1,0 +1,23 @@
+{
+	"name": "Relevé de genoux suspendu",
+	"domain": "core",
+	"secondaryDomains": ["pull"],
+	"zone": "abs",
+	"measure": "reps",
+	"equipment": ["bar"],
+	"muscles": ["abdominaux", "obliques", "fléchisseurs de hanche", "avant-bras"],
+	"cues": [
+		"Suspendu à la barre, paumes vers l’avant",
+		"Rentrer le bassin, puis monter les genoux",
+		"Redescendre en contrôlant, sans balancer",
+		"Ne pas cambrer",
+		"Douleur à l’épaule ou au coude : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Healthline, Hanging Knee Raises",
+			"url": "https://www.healthline.com/health/fitness/hanging-knee-raises"
+		}
+	],
+	"estimated": ["cues"]
+}

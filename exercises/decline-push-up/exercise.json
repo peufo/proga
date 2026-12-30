@@ -1,0 +1,27 @@
+{
+	"name": "Pompe déclinée",
+	"domain": "push",
+	"secondaryDomains": ["core"],
+	"zone": "push",
+	"measure": "reps",
+	"equipment": ["support"],
+	"muscles": ["haut des pectoraux", "deltoïde antérieur", "triceps", "dentelé"],
+	"cues": [
+		"Mains au sol, pieds sur un support stable de 15 à 30 cm",
+		"Tête, bassin et talons alignés",
+		"Coudes à 45° environ du corps",
+		"Descendre jusqu’à ce que la poitrine touche presque le sol",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "NASM, Decline Push-Up",
+			"url": "https://www.nasm.org/resource-center/exercise-library/decline-push-up"
+		},
+		{
+			"title": "FitCraft, Push Up Progression",
+			"url": "https://getfitcraft.com/guides/push-up-progression"
+		}
+	],
+	"estimated": ["cues"]
+}

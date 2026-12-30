@@ -156,7 +156,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 
-**Dans la banque, hors de l'arbre :** les pompes et le handstand, déjà animés, et deux étirements. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
+**Dans la banque, hors de l'arbre :** le handstand, déjà animé, deux étirements et les exercices d'échauffement. La session ne les propose jamais : ils se font de soi-même et se notent sur leur fiche.
 
 **Reportés à la deuxième figure :** les filtres par domaine, « Chemin seul » et les étapes facultatives, presque inutiles avec le seul chemin du L-sit. Pas d'API REST pour ces données tant qu'aucune app ne l'utilise.
 
@@ -187,6 +187,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Le renforcement sert les objectifs.** *Rejeté :* compléter avec les domaines que les objectifs ne demandent pas. Une zone qu'aucun objectif ne demande n'est donc jamais travaillée : pour l'ajouter, on ajoute un objectif.
 - **Une session se concentre sur une zone,** les abdos ou les hanches par exemple. *Rejeté :* tout le corps à chaque session, le temps ne suffit pas.
 - **La variété vient de la rotation** du renforcement d'une session à l'autre.
+- **Le matériel disponible se règle :** un réglage par défaut, et un ajustement pour la journée, car les entraînements n'ont pas tous lieu au même endroit. La session ne propose que ce qui est faisable.
 - **La durée se choisit avec un curseur,** de 10 à 80 min par pas de 10, à 40 par défaut. *Remplacé :* deux durées fixes, 45 min et la moitié en allégée.
 
 ### Règles (validées le 2026-12-30)
@@ -221,7 +222,7 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **Jour léger :** seul un échec sur la figure le propose. Avec un échec sur cinq par exercice (simulation citée dans « Une session ») et six exercices indépendants, un échec quelconque le proposerait environ trois jours sur quatre. La règle des deux jours normaux d'affilée ne change pas.
 - **Session longue :** quand la zone du jour n'a plus d'exercice à proposer, la suivante de la rotation prend le temps qui reste. 60 minutes sur une seule zone demanderaient une douzaine d'exercices pour les mêmes muscles.
 - **Jour léger et curseur :** le curseur se place sur 20 au lieu de 40, et reste libre. La figure garde deux fois moins de séries ; un exercice de renforcement garde toutes les siennes.
-- **Contenu :** 15 à 20 exercices de plus pour commencer, utilisables sans animation.
+- **Contenu :** voir « Le renforcement du L-sit ».
 
 ### Le format (en place)
 
@@ -229,8 +230,20 @@ La session ne s'en sert pas encore.
 
 - **`zone`,** sur l'exercice : obligatoire dès qu'une étape l'utilise. La zone d'une progression de renforcement est celle de l'étape citée.
 - **`reinforcedBy`,** sur l'étape : la plus avancée de chaque progression. Elle ne peut être ni sur le chemin de l'étape, ni une étape qui la demande : une figure ne se renforce pas par plus dur qu'elle.
+- **`equipment`,** sur l'exercice : le matériel qui convient, un seul de la liste suffit. Barre de traction (`bar`), cales (`blocks`), poignées de pompes (`handles`), support stable comme une chaise ou un banc (`support`). Absent si rien n'est nécessaire.
 - **`stretches`,** sur l'étape : des exercices d'étirement, qui ont chacun une durée de tenue (`hold`, en secondes).
-- **`warm-up.json` :** une liste normale et une courte (`short`, pour 20 min ou moins), faites d'exercices de la banque avec une durée. Le nom, les points d'attention et l'animation y servent donc aussi. *Rejeté :* du texte libre.
+- **`warm-up.json` :** une liste normale et une courte (`short`, pour 20 min ou moins), faites d'exercices de la banque avec une durée, les deux côtés compris. Le nom, les points d'attention et l'animation y servent donc aussi. *Rejeté :* du texte libre.
+
+### Le renforcement du L-sit (en place)
+
+Les valeurs sont dans `tree.json`, `estimated` dit lesquelles n'ont pas de source. Ici, seulement les choix.
+
+- **13 progressions :** 5 pour les abdos, 4 pour les hanches, 4 pour la poussée. Elles tiennent de 19 à 31 minutes par zone, d'après la même estimation que plus haut : une session de 40 min reste à peu près sur une zone.
+- **Les étapes de départ ont leurs propres zones :** poussée et abdos pour le L-sit talons au sol, hanches et abdos pour la levée de jambe assis. Les autres étapes du L-sit demandent les trois.
+- **Critères en une seule série,** alors que les sources comptent souvent en trois. *Gainage creux, 45 s :* [FitBudd](https://www.fitbudd.com/insights/hollow-body-hold) passe à plus dur entre 30 et 45 s, [Breaking Muscle](https://breakingmuscle.com/fitness/the-hollow-body-the-most-important-skill-to-master) vise 45 s à 1 min.
+- **La pompe bloque trois progressions** (déclinée, piquée, diamant). Avant elle, la zone poussée est courte.
+- **Le crunch renforce le L-sit** sans être obligatoire : on peut tenir l'un sans l'autre.
+- **Échauffement :** 5 minutes, le minimum que conseille [Harvard Health](https://www.harvardhealth.org/healthbeat/how-to-properly-warm-up-before-a-body-weight-workout), et 3 pour une session courte. La répartition entre exercices est une estimation. Les cercles de poignets n'ont pas de source.
 
 ## Sources
 

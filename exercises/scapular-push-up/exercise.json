@@ -1,0 +1,21 @@
+{
+	"name": "Pompe scapulaire",
+	"domain": "push",
+	"secondaryDomains": ["core"],
+	"measure": "seconds",
+	"muscles": ["dentelé"],
+	"cues": [
+		"En planche, coudes tendus tout le long",
+		"Rapprocher les omoplates, puis repousser le sol pour les écarter",
+		"Mouvement de quelques centimètres, bassin immobile",
+		"Plus facile : sur les genoux",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "FitCraft, Scapular Push Up",
+			"url": "https://getfitcraft.com/guides/scapular-push-up"
+		}
+	],
+	"estimated": ["cues"]
+}

@@ -1,0 +1,22 @@
+{
+	"name": "Genou levé debout",
+	"domain": "core",
+	"secondaryDomains": ["balance"],
+	"zone": "hips",
+	"measure": "seconds",
+	"oneSided": true,
+	"muscles": ["fléchisseurs de hanche"],
+	"cues": [
+		"Debout sur une jambe, l’autre genou plié, cuisse à l’horizontale",
+		"Buste droit ; s’il s’arrondit, lever moins haut",
+		"Redescendre lentement",
+		"Une série : une jambe, puis l’autre ; noter la plus faible"
+	],
+	"sources": [
+		{
+			"title": "Healthline, Hip Flexor Exercises (Psoas hold)",
+			"url": "https://www.healthline.com/health/fitness-exercise/hip-flexor-exercises"
+		}
+	],
+	"estimated": ["cues"]
+}

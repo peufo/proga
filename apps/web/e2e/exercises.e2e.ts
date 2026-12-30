@@ -43,9 +43,10 @@ test('lists the bank by domain, without sideways scrolling', async ({ page }) =>
 		'Gainage',
 		'Poussée',
 		'Équilibre',
-		'Souplesse'
+		'Souplesse',
+		'Jambes'
 	]);
-	await expect(page.locator('section').getByRole('listitem')).toHaveCount(9);
+	await expect(page.locator('section').getByRole('listitem')).toHaveCount(29);
 	// L'onglet est le bon dès le rendu serveur.
 	const html = await (await page.request.get('/exercises/push-up')).text();
 	expect(html).toMatch(/aria-current="page"[^>]*>(?:(?!<\/a>).)*Exercices/s);
@@ -215,7 +216,7 @@ test('says that sets noted here leave the session of the day to do', async ({ pa
 	await expect(note).toHaveCount(0);
 
 	// Étape déjà franchie, puis exercice hors de l'arbre.
-	for (const id of ['foot-supported-l-sit', 'push-up']) {
+	for (const id of ['foot-supported-l-sit', 'handstand']) {
 		await open(page, `/exercises/${id}`);
 		await button(page, 'Noter mes séries').click();
 		await expect(field(page, 'Série 1')).toBeVisible();
@@ -465,7 +466,7 @@ test('asks before leaving with an entry that is not saved', async ({ page, conte
 	const asked = answerQuestions(page, () => leave);
 	await signIn(page);
 	await open(page, '/exercises');
-	await page.getByRole('link', { name: 'Pompe' }).click();
+	await page.getByRole('link', { name: 'Pompe', exact: true }).click();
 	await button(page, 'Noter mes séries').click();
 	await field(page, 'Série 1').fill('8');
 
@@ -641,7 +642,7 @@ test('asks nothing when nothing is lost', async ({ page }) => {
 	const asked = answerQuestions(page);
 	await openExercise(page, 'push-up');
 	await exercisesTab(page).click();
-	await page.getByRole('link', { name: 'Pompe' }).click();
+	await page.getByRole('link', { name: 'Pompe', exact: true }).click();
 
 	// Une feuille ouverte sans rien y changer, une saisie annulée, un résultat enregistré.
 	await button(page, 'Noter mes séries').click();
@@ -654,7 +655,7 @@ test('asks nothing when nothing is lost', async ({ page }) => {
 	await exercisesTab(page).click();
 	await expect(page.getByRole('heading', { name: 'Exercices' })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Pompe' }).click();
+	await page.getByRole('link', { name: 'Pompe', exact: true }).click();
 	await button(page, 'Noter mes séries').click();
 	await page.evaluate(() => location.reload());
 	await expect(sheet(page)).toBeHidden();

@@ -1,0 +1,21 @@
+{
+	"name": "Crunch",
+	"domain": "core",
+	"secondaryDomains": [],
+	"zone": "abs",
+	"measure": "reps",
+	"muscles": ["abdominaux"],
+	"cues": [
+		"Allongé sur le dos, genoux pliés, pieds à plat",
+		"Mains derrière la tête sans tirer dessus, coudes ouverts",
+		"Enrouler jusqu’à décoller le haut du dos, en soufflant",
+		"Redescendre lentement, bas du dos au sol"
+	],
+	"sources": [
+		{
+			"title": "ACE, Crunch",
+			"url": "https://www.acefitness.org/resources/everyone/exercise-library/52/crunch/"
+		}
+	],
+	"estimated": ["cues"]
+}

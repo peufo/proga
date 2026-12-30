@@ -1,4 +1,38 @@
 {
-	"normal": [],
-	"short": []
+	"normal": [
+		{
+			"exercise": "jumping-jacks",
+			"seconds": 90
+		},
+		{
+			"exercise": "wrist-circles",
+			"seconds": 60
+		},
+		{
+			"exercise": "scapular-push-up",
+			"seconds": 60
+		},
+		{
+			"exercise": "leg-swing",
+			"seconds": 90
+		}
+	],
+	"short": [
+		{
+			"exercise": "jumping-jacks",
+			"seconds": 60
+		},
+		{
+			"exercise": "wrist-circles",
+			"seconds": 45
+		},
+		{
+			"exercise": "scapular-push-up",
+			"seconds": 30
+		},
+		{
+			"exercise": "leg-swing",
+			"seconds": 45
+		}
+	]
 }

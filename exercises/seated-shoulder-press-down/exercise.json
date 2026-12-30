@@ -1,0 +1,23 @@
+{
+	"name": "Abaissement d’épaules assis",
+	"domain": "push",
+	"secondaryDomains": [],
+	"zone": "push",
+	"measure": "reps",
+	"equipment": ["blocks", "handles"],
+	"muscles": ["bas des trapèzes", "grand dorsal", "triceps"],
+	"cues": [
+		"Assis entre des cales ou des poignées, jambes devant, mains dessus",
+		"Coudes verrouillés",
+		"Pousser les épaules vers le bas pour décoller le bassin",
+		"Les pieds peuvent rester au sol",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "Breaking Muscle, Master the L-Sit (depression presses)",
+			"url": "https://breakingmuscle.com/fitness/master-the-l-sit"
+		}
+	],
+	"estimated": ["muscles", "cues"]
+}

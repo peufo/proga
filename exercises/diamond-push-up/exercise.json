@@ -1,0 +1,21 @@
+{
+	"name": "Pompe diamant",
+	"domain": "push",
+	"secondaryDomains": ["core"],
+	"zone": "push",
+	"measure": "reps",
+	"muscles": ["triceps", "pectoraux", "deltoïde antérieur"],
+	"cues": [
+		"Mains rapprochées sous la poitrine, pouces et index en losange",
+		"Tête, bassin et talons alignés",
+		"Coudes près du corps",
+		"Douleur au poignet, au coude ou à l’épaule : arrêter"
+	],
+	"sources": [
+		{
+			"title": "FitCraft, Push Up Progression",
+			"url": "https://getfitcraft.com/guides/push-up-progression"
+		}
+	],
+	"estimated": ["cues"]
+}
