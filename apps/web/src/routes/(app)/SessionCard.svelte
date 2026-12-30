@@ -20,13 +20,14 @@
 	type Props = {
 		plan: SessionPlan;
 		pending: PendingDraft | null;
-		/** Le jour a changé et la session n'a pas pu être relue. */
-		outdated: boolean;
+		/** À la place de la session, quand le jour a changé et qu'elle n'est pas relue. */
+		notice: string | null;
 		reading: boolean;
-		onretry: () => void;
+		/** Absent tant qu'il n'y a rien à réessayer. */
+		onretry?: () => void;
 	};
 
-	let { plan, pending, outdated, reading, onretry }: Props = $props();
+	let { plan, pending, notice, reading, onretry }: Props = $props();
 
 	const { proposed, light } = $derived(lightDay(plan));
 	const over = $derived(overText(plan));
@@ -54,10 +55,12 @@
 	<Button variant="primary" size="lg" block href={resolve('session')}>{label}</Button>
 {/snippet}
 
-{#if outdated}
-	{#snippet content()}<p class="text-ink-2">Pas à jour, pas de réseau.</p>{/snippet}
+{#if notice}
+	{#snippet content()}<p aria-live="polite" class="text-ink-2">{notice}</p>{/snippet}
 	{#snippet action()}
-		<Button size="lg" block loading={reading} onclick={onretry}>Réessayer</Button>
+		{#if onretry}
+			<Button size="lg" block loading={reading} onclick={onretry}>Réessayer</Button>
+		{/if}
 	{/snippet}
 	{@render card('Session du jour', content, action)}
 {:else if pending?.action === 'resume'}

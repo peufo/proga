@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
+	import { UNREACHABLE } from './text.js';
 
 	// L'envoi a échoué : ce qu'il reste à faire remplace le bouton de l'écran. Les séries restent
 	// sur le téléphone tant qu'on ne les abandonne pas.
@@ -11,7 +12,7 @@
 
 {#if runner.problem === 'offline'}
 	<Notice tone="warn" title="Pas enregistré">
-		Pas de réseau, ou le serveur ne répond pas. Tes séries sont gardées sur ce téléphone.
+		{UNREACHABLE} Tes séries sont gardées sur ce téléphone.
 		{#snippet actions()}
 			<Button size="md" loading={runner.saving} onclick={() => runner.retry()}>Réessayer</Button>
 		{/snippet}

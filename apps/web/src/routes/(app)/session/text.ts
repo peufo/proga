@@ -153,6 +153,9 @@ export function unsentDraftText(draft: Draft): string {
 	return `${draftSetsText(draft)} ${rest}`;
 }
 
+/** Une lecture ou un envoi sans réponse : on ne sait pas d'où vient la panne. */
+export const UNREACHABLE = 'Pas de réseau, ou le serveur ne répond pas.';
+
 /** Ce que l'arrêt enregistre. */
 export function stopText(count: number): string {
 	if (count === 0) return 'Rien n’est encore noté pour cet exercice.';

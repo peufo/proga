@@ -61,8 +61,12 @@ describe('StreakDays', () => {
 	});
 
 	it('claims nothing about a day it could not read', async () => {
-		await render(StreakDays, { streak: streak(19, 'yesterday'), unsent: true, outdated: true });
-		await expect.element(page.getByText('Pas à jour, pas de réseau.')).toBeVisible();
+		await render(StreakDays, {
+			streak: streak(19, 'yesterday'),
+			unsent: true,
+			notice: 'Pas à jour.'
+		});
+		await expect.element(page.getByText('Pas à jour.')).toBeVisible();
 		expect(page.getByText('19 jours entraînés').query()).toBeNull();
 		expect(page.getByRole('listitem').query()).toBeNull();
 	});

@@ -17,6 +17,7 @@
 		type PendingDraft
 	} from './session/draft.js';
 	import { inTime } from './session/in-time.js';
+	import { UNREACHABLE } from './session/text.js';
 	import SessionCard from './SessionCard.svelte';
 
 	let { data }: PageProps = $props();
@@ -26,7 +27,11 @@
 
 	/** Le brouillon de la session, lu seulement : la page Session l'écrit et l'envoie. */
 	let pending = $state.raw<PendingDraft | null>(null);
-	let outdated = $state(false);
+	/** Le jour a changé : l'accueil d'hier attend d'être relu, ou n'a pas pu l'être. */
+	let stale = $state<'waiting' | 'failed' | null>(null);
+	const notice = $derived(
+		stale && (stale === 'waiting' ? 'Mise à jour…' : `Pas à jour. ${UNREACHABLE}`)
+	);
 	let reading = $state(false);
 	/** Relecture demandée pendant une autre. */
 	let again = false;
@@ -50,15 +55,16 @@
 	 */
 	async function wake() {
 		readDraft();
+		if (isOver()) stale ??= 'waiting';
 		again = reading;
 		if (reading) return;
 		reading = true;
 		try {
 			home = await inTime(read());
-			outdated = false;
+			stale = null;
 			readDraft();
 		} catch {
-			outdated = isOver();
+			stale = isOver() ? 'failed' : null;
 		} finally {
 			reading = false;
 		}
@@ -78,7 +84,7 @@
 <svelte:window
 	ononline={wake}
 	onpointerdown={() => {
-		if (!outdated && isOver()) void wake();
+		if (!stale && isOver()) void wake();
 	}}
 />
 <svelte:document
@@ -93,13 +99,19 @@
 			{#snippet actions()}
 				<IconLink href={resolve('settings')} icon="settings" label="Réglages et compte" />
 			{/snippet}
-			<p class="text-sm text-ink-2">{formatToday(outdated ? new Date() : home.now)}</p>
+			<p class="text-sm text-ink-2">{formatToday(stale ? new Date() : home.now)}</p>
 		</PageHeader>
-		<SessionCard plan={home.plan} {pending} {outdated} {reading} onretry={wake} />
+		<SessionCard
+			plan={home.plan}
+			{pending}
+			{notice}
+			{reading}
+			onretry={stale === 'failed' ? wake : undefined}
+		/>
 	</div>
 
 	{#if home.goal || home.streak.last !== 'never'}
-		<StreakDays streak={home.streak} unsent={(pending?.draft.sets.length ?? 0) > 0} {outdated} />
+		<StreakDays streak={home.streak} unsent={(pending?.draft.sets.length ?? 0) > 0} {notice} />
 	{/if}
-	{#if home.goal}<GoalProgress goal={home.goal} {outdated} />{/if}
+	{#if home.goal}<GoalProgress goal={home.goal} outdated={stale !== null} />{/if}
 </div>

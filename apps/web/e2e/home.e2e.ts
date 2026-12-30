@@ -121,6 +121,21 @@ test('says it is done once the last save answers', async ({ page }) => {
 	await expect(page.getByText('20 jours entraînés')).toBeVisible();
 });
 
+test('keeps the feedback chosen without going on', async ({ page }) => {
+	await firstSet(page);
+	for (let set = 2; set <= 3; set += 1) {
+		await button(page, 'Série suivante').click();
+		await holdFor(page, 12);
+	}
+	await expect.poll(() => isSaved(page)).toBe(true);
+	await page.getByRole('radio', { name: /^Facile/ }).check();
+	await expect.poll(() => isSaved(page)).toBe(true);
+
+	await open(page, '/exercises/tuck-l-sit');
+	const results = page.getByRole('region', { name: 'Résultats' }).getByRole('button');
+	await expect(results.first()).toContainText('facile');
+});
+
 test('announces the sets of another day, then counts them once saved', async ({ page }) => {
 	await firstSet(page);
 	await open(page, '/');
@@ -165,9 +180,22 @@ test('reads the new day on a page left open overnight', async ({ page, context }
 	await wake();
 	await expect(link(page, 'Ouvrir la session')).toBeVisible();
 
+	const reread = page.waitForResponse(/refreshedHome/);
+	await context.setOffline(false);
+	await (await reread).finished();
+
+	// Le lendemain, un serveur qui ne répond pas : rien d'hier ne passe pour aujourd'hui.
+	await page.route(/refreshedHome/, () => {});
 	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
 	await wake();
-	await expect(page.getByText('Pas à jour, pas de réseau.')).toHaveCount(2);
+	await expect(page.getByText('Mise à jour…')).toHaveCount(2);
+	await expect(link(page, 'Ouvrir la session')).toBeHidden();
+	await expect(button(page, 'Réessayer')).toBeHidden();
+	await page.clock.runFor(5000);
+	const failed = page.getByText('Pas à jour. Pas de réseau, ou le serveur ne répond pas.');
+	await expect(failed).toHaveCount(2);
+	await page.unroute(/refreshedHome/);
+	await context.setOffline(true);
 	await expect(link(page, 'Ouvrir la session')).toBeHidden();
 	await expect(page.getByText('19 jours entraînés')).toBeHidden();
 	await expect(heading(page, /^Objectif : /)).toBeVisible();

@@ -8,11 +8,11 @@
 		streak: HomeStreak;
 		/** Des séries ne sont que sur ce téléphone : le serveur ne peut pas les compter. */
 		unsent?: boolean;
-		/** Le jour a changé et la suite n'a pas pu être relue. */
-		outdated?: boolean;
+		/** À la place de la suite, quand le jour a changé et qu'elle n'est pas relue. */
+		notice?: string | null;
 	};
 
-	let { streak, unsent = false, outdated = false }: Props = $props();
+	let { streak, unsent = false, notice = null }: Props = $props();
 
 	const { days, last, week } = $derived(streak);
 
@@ -35,11 +35,11 @@
 	<div class="flex flex-col gap-0.5">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-3">
 			<h2 id="streak" class="text-lg font-semibold">Suite de jours</h2>
-			{#if count && !outdated}<p class="font-medium tabular-nums">{count}</p>{/if}
+			{#if count && !notice}<p class="font-medium tabular-nums">{count}</p>{/if}
 		</div>
 		<p class="text-sm text-ink-2">
-			{#if outdated}
-				Pas à jour, pas de réseau.
+			{#if notice}
+				{notice}
 			{:else if unsent}
 				Sans les séries gardées sur ce téléphone.
 			{:else}
@@ -48,7 +48,7 @@
 		</p>
 	</div>
 
-	{#if !outdated}
+	{#if !notice}
 		<ol class="grid grid-cols-7">
 			{#each week as { date, trained }, index (date)}
 				{@const today = index === week.length - 1}

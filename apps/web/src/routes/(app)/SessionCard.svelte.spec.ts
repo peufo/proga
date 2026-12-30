@@ -17,13 +17,13 @@ function pending(action: PendingDraft['action'], date: string): PendingDraft {
 const show = (props: {
 	plan?: SessionPlan;
 	pending?: PendingDraft;
-	outdated?: boolean;
+	notice?: string;
 	onretry?: () => void;
 }) =>
 	render(SessionCard, {
 		plan,
 		pending: null,
-		outdated: false,
+		notice: null,
 		reading: false,
 		onretry: () => {},
 		...props
@@ -100,10 +100,17 @@ describe('SessionCard', () => {
 
 	it('only offers to try again when the day could not be read', async () => {
 		const onretry = vi.fn();
-		await show({ outdated: true, pending: pending('resume', plan.today), onretry });
-		await expect.element(page.getByText('Pas à jour, pas de réseau.')).toBeVisible();
+		await show({ notice: 'Pas à jour.', pending: pending('resume', plan.today), onretry });
+		await expect.element(page.getByText('Pas à jour.')).toBeVisible();
 		await page.getByRole('button', { name: 'Réessayer' }).click();
 		expect(onretry).toHaveBeenCalledOnce();
+		expect(page.getByRole('link').query()).toBeNull();
+	});
+
+	it('offers nothing while the new day is being read', async () => {
+		await show({ notice: 'Mise à jour…', onretry: undefined });
+		await expect.element(page.getByText('Mise à jour…')).toBeVisible();
+		expect(page.getByRole('button').query()).toBeNull();
 		expect(page.getByRole('link').query()).toBeNull();
 	});
 });

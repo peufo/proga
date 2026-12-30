@@ -7,7 +7,14 @@
 	import ActionBar from './ActionBar.svelte';
 	import TooHard from './TooHard.svelte';
 	import type { SessionRunner } from './runner.svelte.js';
-	import { exerciseSummary, isStarted, lightDay, lightReasonText, reasonText } from './text.js';
+	import {
+		exerciseSummary,
+		isStarted,
+		lightDay,
+		lightReasonText,
+		reasonText,
+		UNREACHABLE
+	} from './text.js';
 
 	// Ce qui attend aujourd'hui, et le choix d'un jour léger s'il est proposé.
 	let { runner }: { runner: SessionRunner } = $props();
@@ -23,7 +30,7 @@
 	{#if runner.message}<Notice icon="check">{runner.message}</Notice>{/if}
 	{#if runner.outdated}
 		<Notice tone="warn" title="Session du jour pas à jour">
-			Pas de réseau, ou le serveur ne répond pas. Réessaie pour connaître la session d’aujourd’hui.
+			{UNREACHABLE} Réessaie pour connaître la session d’aujourd’hui.
 		</Notice>
 	{/if}
 	{#if proposed && reason}<p>{lightReasonText[reason]}</p>{/if}
