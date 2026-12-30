@@ -56,7 +56,8 @@ describe('buildCatalog', () => {
 		expect(catalog.exercises.get('l-sit')).toEqual({
 			...exercise,
 			id: 'l-sit',
-			movementUrl: '/movement.json'
+			movementUrl: '/movement.json',
+			thumbnail: null
 		});
 		expect(catalog.exercises.get('push-up')).toMatchObject({
 			retired: true,

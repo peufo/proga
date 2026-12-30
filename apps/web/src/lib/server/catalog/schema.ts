@@ -127,6 +127,27 @@ export const movementSchema = z
 		error: 'Il faut une rotation par os à chaque image.'
 	});
 
+/**
+ * `exercises/<id>/thumbnail.json`, tiré du mouvement par `animation/movements/thumbnail.py` : le
+ * bonhomme bâton dans un carré de 100, sans couleur.
+ */
+export const thumbnailSchema = z.strictObject({
+	/** Épaisseur du trait. */
+	line: z.number().positive(),
+	/** Du fond vers l'avant ; `far` : le bras et la jambe du fond, `block` : une cale. */
+	parts: z
+		.array(
+			z.strictObject({
+				tone: z.enum(['near', 'far', 'block']),
+				path: z.string().regex(/^M[-\d. L]+Z?$/)
+			})
+		)
+		.min(1),
+	/** Centre et rayon. */
+	head: vector
+});
+
+export type Thumbnail = z.infer<typeof thumbnailSchema>;
 export type Domain = (typeof DOMAINS)[number];
 export type Measure = (typeof MEASURES)[number];
 export type Step = z.infer<typeof stepSchema>;

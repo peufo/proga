@@ -10,6 +10,7 @@ poses.py               les mouvements : pushup, lsit, handstand
 movements/             les outils des mouvements ; les fichiers sont dans ../exercises/<id>/movement.json
   export.py            écrit ces fichiers, et refuse un mouvement impossible
   check.py             contrôle anatomique
+  thumbnail.py         miniature 2D de la liste des exercices, écrite à côté du mouvement (thumbnail.json)
   skeleton.json        os au repos, lu par check.py (écrit par skeleton.py)
 avatars/               ce qui passe dans l'app : un GLB léger et une vignette par avatar
   stickman.py          le bonhomme bâton, avatar par défaut
@@ -32,6 +33,9 @@ blender -b avatar-lsit.blend -P movements/export.py -- lsit ../exercises/l-sit/m
 python3 movements/check.py
 python3 movements/check.py --self-test
 
+# Les miniatures ; export.py écrit déjà celle du mouvement exporté
+python3 movements/thumbnail.py
+
 # Les images d'un mannequin
 blender -b avatar.blend -P mannequins/mannequins.py -- classic mannequins t,pushup,lsit,handstand
 
@@ -48,6 +52,8 @@ Un nouveau mouvement déclare ses appuis au sol dans `SUPPORTS` (`movements/chec
 Un mouvement refusé par `export.py` ne remplace pas le fichier existant : il est écrit dans le dossier temporaire du système, et son chemin s'affiche avec les défauts.
 
 Un fichier de mouvement contient la position du bassin et la rotation des os (12 images/s) et, au besoin, les cales sous les mains (`blocks` : centre et taille, en mètres, Z vers le haut). `export.py` les reconnaît à leur nom dans la scène, `block`. Le champ `name` est le nom du mouvement dans `poses.py`, pas l'identifiant de l'exercice.
+
+La miniature montre le bonhomme bâton au milieu du mouvement, vu de trois quarts comme dans l'app. Si la position la plus parlante est ailleurs, l'indiquer dans `KEY` (`movements/thumbnail.py`), comme pour la pompe, montrée bras tendus. Le fichier ne contient que des formes : l'app choisit les couleurs.
 
 ## Refaire l'avatar
 
@@ -69,6 +75,6 @@ Licence et crédits : [LICENSE.md](LICENSE.md). Ils accompagnent toujours les av
 
 ## Reste à faire
 
-- Tirer du bonhomme bâton des vignettes 2D pour la liste des exercices (idée, pas encore décidée).
+- Un mouvement, donc une miniature, pour les exercices qui n'en ont pas encore.
 - Sourcer les limites de `check.py`, provisoires.
 - Affiner l'épaule levée du corps anatomique.

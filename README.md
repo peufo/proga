@@ -42,4 +42,4 @@ Les ports (5434, 5473, 5474, 4473, 3100) sont choisis pour tourner en même temp
 
 ## Licence
 
-Les avatars (`animation/`) et les mouvements (`exercises/*/movement.json`) sont sous CC BY-SA 4.0, avec leurs crédits : [animation/LICENSE.md](animation/LICENSE.md).
+Les avatars (`animation/`), les mouvements et leurs miniatures (`exercises/*/movement.json` et `thumbnail.json`) sont sous CC BY-SA 4.0, avec leurs crédits : [animation/LICENSE.md](animation/LICENSE.md).

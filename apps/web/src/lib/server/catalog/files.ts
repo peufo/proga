@@ -6,7 +6,7 @@ import { buildCatalog, CatalogError, parseFile, type Catalog } from './catalog';
 import { movementSchema } from './schema';
 
 /** Fichiers admis dans le dossier d'un exercice ; `movement.py` est la source de Blender. */
-const EXERCISE_FILES = ['exercise.json', 'movement.json', 'movement.py'];
+const EXERCISE_FILES = ['exercise.json', 'movement.json', 'movement.py', 'thumbnail.json'];
 
 /**
  * Lit et contrôle `exercises/` et `tree.json` dans `root`, mouvements et fichiers imprévus
@@ -30,6 +30,7 @@ export function readCatalog(root: string): Catalog {
 		);
 
 	const exercises: Record<string, unknown> = {};
+	const thumbnails: Record<string, unknown> = {};
 	for (const entry of visibleEntries('exercises')) {
 		const folder = `exercises/${entry.name}`;
 		if (!entry.isDirectory()) {
@@ -45,10 +46,16 @@ export function readCatalog(root: string): Catalog {
 			const file = `${folder}/movement.json`;
 			parseFile(file, movementSchema, readJson(file), problems);
 		}
+		if (files.includes('thumbnail.json')) {
+			thumbnails[entry.name] = readJson(`${folder}/thumbnail.json`);
+		}
+		if (files.includes('movement.json') !== files.includes('thumbnail.json')) {
+			problems.push(`${folder} : \`movement.json\` et \`thumbnail.json\` vont ensemble`);
+		}
 	}
 
 	try {
-		const catalog = buildCatalog(exercises, readJson('tree.json'));
+		const catalog = buildCatalog(exercises, readJson('tree.json'), {}, thumbnails);
 		if (problems.length === 0) return catalog;
 	} catch (error) {
 		if (!(error instanceof CatalogError)) throw error;

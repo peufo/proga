@@ -32,4 +32,4 @@ else:
     if e:out=os.path.join(tempfile.gettempdir(),kind+'-rejected.json')      # hors de exercises/, où il ferait échouer catalog:check
     with open(out,'w') as f:json.dump(D,f,separators=(',',':'))
     if e:print('REFUSÉ, écrit dans '+out,*e,sep='\n   - ');sys.stdout.flush();os._exit(1)
-    print('CONTRÔLE OK')
+    print('CONTRÔLE OK');import thumbnail;thumbnail.write(out)

@@ -79,9 +79,13 @@ test('loads the player only where it is used', async ({ page }) => {
 	const receivedAvatar = () => requests.some((url) => url.endsWith('.glb'));
 
 	await signIn(page);
-	for (const path of ['/', '/settings', '/exercises', '/exercises/tuck-l-sit']) {
+	for (const path of ['/', '/settings', '/exercises/tuck-l-sit', '/exercises']) {
 		await open(page, path);
 	}
+	// La liste a ses miniatures sans rien de la 3D.
+	const row = (name: string) => page.getByRole('link', { name, exact: true });
+	await expect(row('L-sit').locator('circle')).toBeVisible();
+	await expect(row('L-sit groupé').locator('circle')).toHaveCount(0);
 	expect(await receivedThree()).toBe(false);
 	expect(receivedAvatar()).toBe(false);
 

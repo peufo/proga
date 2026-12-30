@@ -1,6 +1,6 @@
 # Licence et crédits des avatars
 
-L'avatar anatomique (`avatar.blend` et `avatar.glb` dans `animation/`, `anatomical.glb` dans l'app), le squelette commun et les mouvements (`exercises/*/movement.json`) sont dérivés d'Écorché et diffusés sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
+L'avatar anatomique (`avatar.blend` et `avatar.glb` dans `animation/`, `anatomical.glb` dans l'app), le squelette commun et les mouvements, avec leurs miniatures (`exercises/*/movement.json` et `thumbnail.json`), sont dérivés d'Écorché et diffusés sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
 
 > Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0. Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
 

@@ -114,7 +114,8 @@ exercises/
   tuck-planche/
     exercise.json     métadonnées, validées par un schéma
     movement.py       positions, source lue par Blender
-    movement.json     généré, le seul fichier de rendu lu par l'app
+    movement.json     généré, le mouvement joué par l'app
+    thumbnail.json    généré avec lui, la miniature de la liste
 avatars/              communs à tous les exercices, sur le même squelette
 ```
 
@@ -134,7 +135,7 @@ Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec
 - Un fichier d'avatar (GLB) et un petit fichier de mouvement par exercice, sur un squelette commun de 25 os, au lieu de vidéos. L'avatar, le décor et la vue deviennent des choix.
 - *Mesuré :* avatars de 91 à 716 Ko, 91 pour celui par défaut ; mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
 - **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Six avatars, tous aux mêmes proportions pour que chaque mouvement serve à tous (choix du 2026-12-30) : un **bonhomme bâton, par défaut**, quatre des [six mannequins articulés](../../animation/mannequins/sheet.png) (Mannequin, Robot, Ninja et Super-héros) et le corps anatomique. Le choix se fait dans les réglages et suit le compte.
-- *Idée, pas encore décidée :* tirer du bonhomme bâton des vignettes 2D pour la liste des exercices.
+- **La liste des exercices a des miniatures 2D** (décision du 2026-12-30) : le bonhomme bâton, de trois quarts et en gris neutre, quel que soit l'avatar choisi. Elles sont calculées à partir du mouvement, jamais dessinées à la main : à terme, chaque exercice aura son animation. D'ici là, un exercice sans mouvement n'a pas de miniature.
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
 - **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
 

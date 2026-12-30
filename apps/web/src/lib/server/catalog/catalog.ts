@@ -1,10 +1,19 @@
 import type * as z from 'zod';
-import { exerciseSchema, idSchema, treeSchema, type Step } from './schema';
+import {
+	exerciseSchema,
+	idSchema,
+	thumbnailSchema,
+	treeSchema,
+	type Step,
+	type Thumbnail
+} from './schema';
 
 export interface Exercise extends z.infer<typeof exerciseSchema> {
 	id: string;
 	/** Adresse du fichier de mouvement, ou `null` si l'exercice n'est pas animé. */
 	movementUrl: string | null;
+	/** Dessin de la liste, tiré du mouvement, ou `null` si l'exercice n'est pas animé. */
+	thumbnail: Thumbnail | null;
 }
 
 /** La banque et l'arbre, par identifiant. */
@@ -46,11 +55,13 @@ export function parseFile<T>(
  * @param exerciseFiles contenu de chaque `exercise.json`, par nom de dossier
  * @param treeFile contenu de `tree.json`
  * @param movementUrls adresse des mouvements, par nom de dossier
+ * @param thumbnailFiles contenu de chaque `thumbnail.json`, par nom de dossier
  */
 export function buildCatalog(
 	exerciseFiles: Record<string, unknown>,
 	treeFile: unknown,
-	movementUrls: Record<string, string> = {}
+	movementUrls: Record<string, string> = {},
+	thumbnailFiles: Record<string, unknown> = {}
 ): Catalog {
 	const problems: string[] = [];
 
@@ -58,7 +69,14 @@ export function buildCatalog(
 	for (const [id, value] of Object.entries(exerciseFiles)) {
 		parseFile(`exercises/${id}`, idSchema, id, problems);
 		const data = parseFile(`exercises/${id}/exercise.json`, exerciseSchema, value, problems);
-		if (data) exercises.set(id, { ...data, id, movementUrl: movementUrls[id] ?? null });
+		const thumbnail =
+			id in thumbnailFiles
+				? parseFile(`exercises/${id}/thumbnail.json`, thumbnailSchema, thumbnailFiles[id], problems)
+				: null;
+		if (data) {
+			const movementUrl = movementUrls[id] ?? null;
+			exercises.set(id, { ...data, id, movementUrl, thumbnail: thumbnail ?? null });
+		}
 	}
 	const tree = parseFile('tree.json', treeSchema, treeFile, problems);
 	if (!tree || problems.length > 0) throw new CatalogError(problems);

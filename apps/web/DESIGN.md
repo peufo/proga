@@ -173,7 +173,7 @@ Le clair et le sombre ont le même soin. Chaque couleur est une paire `light-dar
 - **Accent** (`accent`, `accent-hover`, `accent-text`, `accent-soft`, `on-accent`) : l'action principale, la sélection et ce qui est à faire. `accent-text` pour le texte teal sur fond neutre. Jamais décoratif, jamais un niveau de progression.
 - **États** (`warn`, `danger`, avec `-soft`) : avertissements et actions destructrices. `focus`, `selection` et `scrim` pour l'anneau clavier, le surlignage et le voile d'une feuille.
 - **Neutres :** `canvas` (page), `surface` (panneaux, notices), `raised` (feuilles, bouton secondaire), `inset` (champs), `hover`, `line`, `line-strong` ; `ink`, `ink-2`, `ink-3` pour le texte principal, secondaire et discret, tous au-dessus de 4,5:1.
-- **Progression** (`level-0` à `level-3`) : une rampe d'encre neutre, de rien à beaucoup, pour les barres, les graphiques et les grilles d'activité.
+- **Progression** (`level-0` à `level-3`) : une rampe d'encre neutre, de rien à beaucoup, pour les barres, les graphiques et les grilles d'activité. `level-1` teinte aussi les membres du fond des miniatures.
 - **Suite** (`streak`) : le fond qui relie les jours d'une même suite dans le calendrier, et rien d'autre. Un teal pâle, distinct de la rampe neutre des cases ; l'accent, lui, reste à l'action.
 - **Marque** (`brand`, `mark`) : réservée au logo.
 
@@ -215,6 +215,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 - **StreakDays :** la suite de jours en toutes lettres, puis le calendrier de l'année, une colonne par semaine, le lundi en haut. Une case suit la rampe `level` : rien (`line`), 1 à 2 séries, 3 à 5, 6 et plus. Un fond `streak` relie les jours d'une suite, jour toléré compris ; un jour isolé n'en a pas. Aujourd'hui a un bord teal tant que rien n'est noté, puis un contour d'encre ; les jours à venir sont un simple filet. Toucher un jour écrit son détail sous la grille ; au clavier et au lecteur d'écran, un seul curseur parcourt les jours. Ni légende, ni flamme, ni record, ni alerte.
 - **Performance :** la meilleure série de chaque jour, à sa date, en encre neutre (`level-3`). L'échelle part toujours de 0, avec ses valeurs à gauche. La cible à atteindre est une ligne teal, la dernière franchie une ligne grise cochée. Un jour léger est un point creux hors de la ligne, car il baisse exprès. Un jour touché, ou choisi aux flèches, montre ses séries. Rien ne prolonge la ligne vers une date.
 - **AvatarChoice :** les avatars des animations, en grille de trois, une vignette et un nom par case. Le choix s'enregistre dès qu'on le touche ; il prend un bord teal, un fond `accent-soft` et une coche. En cas d'échec, le choix enregistré revient et une notice le dit.
+- **ExerciseThumbnail :** le bonhomme bâton d'un exercice, dans la liste, en 56 px. Encre neutre (`ink-2`), membres du fond plus pâles, cales en `line-strong` ; jamais de teal. Sans mouvement, la place reste vide et les noms restent alignés.
 - **Notice :** `info`, `warn`, `danger`, sans bordure.
 - **ExerciseAnimation :** un mouvement joué en boucle sur l'avatar, avec pause, et arrêté hors de l'écran. C'est un contenu : la règle qui suit ne s'y applique pas, sauf `prefers-reduced-motion`, qui l'affiche à l'arrêt.
 

@@ -25,7 +25,10 @@ describe('exerciseGroups', () => {
 
 		expect(groups.map(({ domain }) => domain)).toEqual(['core', 'push', 'balance', 'mobility']);
 		expect(groups.flatMap(({ exercises }) => exercises)).toHaveLength(catalog.exercises.size);
-		expect(groups[1]).toEqual({ domain: 'push', exercises: [{ id: 'push-up', name: 'Pompe' }] });
+		expect(groups[1]).toMatchObject({
+			domain: 'push',
+			exercises: [{ id: 'push-up', name: 'Pompe', thumbnail: { line: 7 } }]
+		});
 		const core = groups[0]?.exercises.map(({ name }) => name) ?? [];
 		expect(core).toEqual(core.toSorted((a, b) => a.localeCompare(b, 'fr')));
 	});

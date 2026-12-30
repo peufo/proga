@@ -13,7 +13,7 @@ import {
 
 export interface ExerciseGroup {
 	domain: Domain;
-	exercises: Pick<Exercise, 'id' | 'name'>[];
+	exercises: Pick<Exercise, 'id' | 'name' | 'thumbnail'>[];
 }
 
 export interface ExerciseView extends Pick<
@@ -54,7 +54,7 @@ export function exerciseGroups({ exercises }: Pick<Catalog, 'exercises'>): Exerc
 		domain,
 		exercises: shown
 			.filter((exercise) => exercise.domain === domain)
-			.map(({ id, name }) => ({ id, name }))
+			.map(({ id, name, thumbnail }) => ({ id, name, thumbnail }))
 			.sort((a, b) => byName(a.name, b.name))
 	})).filter((group) => group.exercises.length > 0);
 }

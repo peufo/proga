@@ -6,4 +6,6 @@ it('reads the versioned bank and tree', () => {
 	expect(catalog.steps.size).toBeGreaterThan(0);
 	expect(catalog.exercises.get('l-sit')?.movementUrl).toMatch(/movement.*\.json/);
 	expect(catalog.exercises.get('tuck-l-sit')?.movementUrl).toBeNull();
+	expect(catalog.exercises.get('l-sit')?.thumbnail?.parts.length).toBeGreaterThan(0);
+	expect(catalog.exercises.get('tuck-l-sit')?.thumbnail).toBeNull();
 });

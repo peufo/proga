@@ -16,6 +16,10 @@ const movementUrls = import.meta.glob<string>('../../../../../../exercises/*/mov
 	query: '?url',
 	import: 'default'
 });
+const thumbnails = import.meta.glob<unknown>('../../../../../../exercises/*/thumbnail.json', {
+	eager: true,
+	import: 'default'
+});
 
 /** Remplace le chemin de chaque fichier par le nom de son dossier. */
 function byFolder<T>(files: Record<string, T>): Record<string, T> {
@@ -24,4 +28,9 @@ function byFolder<T>(files: Record<string, T>): Record<string, T> {
 	);
 }
 
-export const catalog = buildCatalog(byFolder(exercises), tree, byFolder(movementUrls));
+export const catalog = buildCatalog(
+	byFolder(exercises),
+	tree,
+	byFolder(movementUrls),
+	byFolder(thumbnails)
+);
