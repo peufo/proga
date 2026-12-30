@@ -157,12 +157,14 @@ describe('exercises already started today', () => {
 	});
 });
 
-it('sets aside a step held at 0 two days in a row', () => {
+it('still proposes a step held at 0 two days in a row, and says it is too hard', () => {
 	const zero = (daysAgo: number) => result(daysAgo, 'hold', [0, 0], good(1));
 	const { exercises, tooHard } = plan([zero(2), zero(1)], { goal: 'hold-1', declared: ['hang'] });
 
-	expect(exercises).toEqual([]);
-	expect(tooHard).toEqual([{ name: 'Exercice', previous: ['Exercice'], until: '2027-01-11' }]);
+	expect(exercises).toMatchObject([
+		{ exerciseId: 'hold', normal: { opening: 'situate' }, objective: null }
+	]);
+	expect(tooHard).toEqual([{ name: 'Exercice', previous: ['Exercice'] }]);
 });
 
 describe('light day', () => {

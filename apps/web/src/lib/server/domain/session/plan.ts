@@ -8,7 +8,7 @@ import {
 	doseStep,
 	isOver,
 	lightDayReason,
-	tooHardUntil,
+	isTooHard,
 	type Dosage,
 	type LightDayReason,
 	type SessionResult
@@ -33,13 +33,11 @@ export interface PlannedExercise extends Dosage {
 	rest: number;
 }
 
-/** Étape mise de côté après deux jours à 0. */
+/** Étape ratée deux jours de suite, à 0 : elle reste proposée, en commençant par se situer. */
 export interface TooHardStep {
 	name: string;
 	/** Exercices des étapes juste avant. */
 	previous: string[];
-	/** Jour où elle revient dans la session, `AAAA-MM-JJ`. */
-	until: string;
 }
 
 export interface SessionPlan {
@@ -101,14 +99,12 @@ export function planSession(
 		if (passedExercises.has(step.exercise)) continue;
 		if (candidates.some(({ step: { exercise } }) => exercise === step.exercise)) continue;
 		const own = results.filter(({ exerciseId }) => exerciseId === step.exercise);
-		if (isOver(step, own, today)) continue;
-		const until = tooHardUntil(own, today);
-		if (until) {
+		if (isTooHard(own, today)) {
 			const previous = step.requires.flatMap((id) => steps.get(id) ?? []).map(nameOf);
-			tooHard.push({ name: nameOf(step), previous, until });
-		} else {
-			candidates.push({ step, results: own, lastDay: own.at(-1)?.date ?? '' });
+			tooHard.push({ name: nameOf(step), previous });
 		}
+		if (isOver(step, own, today)) continue;
+		candidates.push({ step, results: own, lastDay: own.at(-1)?.date ?? '' });
 	}
 	// L'exercice commencé aujourd'hui d'abord, puis le moins récemment travaillé.
 	const started = ({ lastDay }: { lastDay: string }) => (lastDay === today ? 0 : 1);

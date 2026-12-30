@@ -89,21 +89,35 @@ function endsWithTwoZeroDays(results: readonly SessionResult[]): boolean {
 	return zeroDays.size >= 2;
 }
 
-/**
- * Résultats depuis le dernier nouveau départ : une longue pause, ou deux jours à 0. Vide si la
- * pause dure encore.
- */
-function sinceRestart(results: readonly SessionResult[], today: string): SessionResult[] {
-	const paused = (last: SessionResult | undefined, date: string) =>
-		last !== undefined && addDays(last.date, RESTART_DAYS) <= date;
+/** Vrai si l'exercice n'a pas été fait depuis `results` quand vient `date`. */
+function isPaused(results: readonly SessionResult[], date: string): boolean {
+	const last = results.at(-1);
+	return last !== undefined && addDays(last.date, RESTART_DAYS) <= date;
+}
+
+/** Résultats depuis la dernière longue pause. Vide si elle dure encore. */
+function sincePause(results: readonly SessionResult[], today: string): SessionResult[] {
 	let recent: SessionResult[] = [];
 	for (const result of results) {
-		const last = recent.at(-1);
-		const newDay = last?.date !== result.date;
-		if (newDay && (paused(last, result.date) || endsWithTwoZeroDays(recent))) recent = [];
+		if (isPaused(recent, result.date)) recent = [];
 		recent.push(result);
 	}
-	return paused(recent.at(-1), today) ? [] : recent;
+	return isPaused(recent, today) ? [] : recent;
+}
+
+/**
+ * Résultats depuis le dernier nouveau départ : une longue pause, ou deux jours de suite à 0. Vide
+ * s'il est pour `today`.
+ */
+function sinceRestart(results: readonly SessionResult[], today: string): SessionResult[] {
+	const recent = sincePause(results, today);
+	let start = 0;
+	for (const [index, { date }] of recent.entries()) {
+		const newDay = recent[index - 1]?.date !== date;
+		if (newDay && endsWithTwoZeroDays(recent.slice(0, index))) start = index;
+	}
+	if (recent.at(-1)?.date !== today && endsWithTwoZeroDays(recent)) return [];
+	return recent.slice(start);
 }
 
 /** Deux tiers de la première série, 1 au moins. */
@@ -219,14 +233,9 @@ function isTrialDue(
 	);
 }
 
-/**
- * Deux jours de suite à 0 : l'étape est trop dure pour l'instant. Rend le jour où on la proposera
- * à nouveau, ou `null`.
- */
-export function tooHardUntil(results: readonly SessionResult[], today: string): string | null {
-	const recent = sinceRestart(results, today);
-	const last = recent.at(-1);
-	return last && endsWithTwoZeroDays(recent) ? addDays(last.date, RESTART_DAYS) : null;
+/** Deux jours de suite à 0, ou plus : l'étape est trop dure pour l'instant, et on se resitue. */
+export function isTooHard(results: readonly SessionResult[], today: string): boolean {
+	return endsWithTwoZeroDays(sincePause(results, today));
 }
 
 export type LightDayReason = 'failure' | 'two-days';

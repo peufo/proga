@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Step } from '../../catalog/schema';
 import type { Feedback } from '../results/types';
 import { addDays } from '../time';
-import { doseStep, isOver, lightDayReason, tooHardUntil, type SessionResult } from './dosage';
+import { doseStep, isOver, lightDayReason, isTooHard, type SessionResult } from './dosage';
 
 const TODAY = '2026-12-29';
 
@@ -180,6 +180,12 @@ describe('objective after two failures in a row', () => {
 });
 
 describe('next objective', () => {
+	it('forgets the wait after a drop when the tree has moved the objective', () => {
+		const dropped = [done(4, 10, 'failure'), done(3, 10, 'failure')];
+		expect(dose(...dropped, done(2, 9)).objective).toMatchObject({ target: 9, reason: 'hold' });
+		expect(dose(...dropped, done(2, 12)).objective).toMatchObject({ target: 13, reason: 'good' });
+	});
+
 	it('is the one the rule gives after each feedback', () => {
 		expect(dose(done(1, 7)).next).toMatchObject({
 			easy: { target: 10 },
@@ -232,6 +238,13 @@ describe('trial at the criterion', () => {
 		expect(isOver(step, [done(1, 14), today], TODAY)).toBe(over);
 	});
 
+	it('is not an interrupted light day at the criterion', () => {
+		const interruptedLight = (days: number) =>
+			result(days, [15], { target: 20, feedback: null, light: true });
+		expect(isOver(step, [done(1, 14), interruptedLight(0)], TODAY)).toBe(true);
+		expect(dose(interruptedLight(2), done(1, 14)).normal.opening).toBe('trial');
+	});
+
 	it('does not exist once the objective is the criterion', () => {
 		expect(isOver(step, [done(1, 19), trial(0, 16)], TODAY)).toBe(true);
 	});
@@ -250,20 +263,34 @@ describe('starting again', () => {
 		});
 	});
 
-	it('sets the step aside after two days at 0, until the break is long enough', () => {
-		const zero = (days: number) => done(days, 1, 'failure').date;
-		const failed = (days: number) => ({ ...done(days, 1, 'failure'), sets: [0, 0] });
-		expect(tooHardUntil([failed(1)], TODAY)).toBe(null);
-		expect(tooHardUntil([failed(3), failed(1)], TODAY)).toBe(addDays(zero(1), 14));
-		expect(tooHardUntil([failed(16), failed(14)], TODAY)).toBe(null);
-		expect(tooHardUntil([failed(3), { ...failed(1), sets: [0, 1] }], TODAY)).toBe(null);
+	const zeros = (days: number) => ({ ...done(days, 1, 'failure'), sets: [0, 0] });
+
+	it.each([
+		['one day at 0', [zeros(1)], false],
+		['two days at 0', [zeros(3), zeros(1)], true],
+		['three days at 0', [zeros(3), zeros(2), result(1, [0])], true],
+		['a set held on the last day', [zeros(3), { ...zeros(1), sets: [0, 1] }], false],
+		['a set held the same day as a 0', [result(2, [5]), zeros(2), zeros(1)], false]
+	])('situates oneself again after two days at 0: %s', (_, results, tooHard) => {
+		expect(isTooHard(results, TODAY)).toBe(tooHard);
+		expect(dose(done(4, 8), ...results).objective === null).toBe(tooHard);
 	});
 
-	it('takes the first set held after two days at 0 as a new start', () => {
-		const failed = (days: number) => ({ ...done(days, 1, 'failure'), sets: [0, 0] });
-		const results = [failed(4), failed(3), result(1, [6])];
-		expect(tooHardUntil(results, TODAY)).toBe(null);
+	it('forgets the days at 0 after a long break', () => {
+		expect(isTooHard([zeros(16), zeros(14)], TODAY)).toBe(false);
+	});
+
+	it('starts from the first set held after two days at 0', () => {
+		const results = [done(5, 8), zeros(4), zeros(3), result(1, [6])];
+		expect(isTooHard(results, TODAY)).toBe(false);
 		expect(dose(...results).objective).toMatchObject({ target: 4, reason: 'first' });
+	});
+
+	it('goes on today with the set held after two days at 0', () => {
+		expect(dose(zeros(2), zeros(1), result(0, [6]))).toMatchObject({
+			objective: { target: 4, reason: 'first' },
+			normal: { opening: null, count: 2 }
+		});
 	});
 });
 
