@@ -1,13 +1,6 @@
 import { assert, expect, it } from 'vitest';
 import { calendarDay } from '#lib/format/dates.js';
-import {
-	addDays,
-	bestSets,
-	pathTo,
-	planSession,
-	stepStates,
-	type SessionResult
-} from '#lib/server/domain/index.js';
+import { addDays, planSession, progressOf, type GoalResult } from '#lib/server/domain/index.js';
 import { testCatalog } from '#lib/server/testing/test-catalog.js';
 import { ChoiceStore } from './choices';
 import { DraftStore } from './draft';
@@ -19,22 +12,20 @@ import { resultOf, SessionRunner } from './runner.svelte.js';
 const today = calendarDay();
 
 /** Session vers la seconde étape de `hold`, à 20 s ; la première est à 10 s. */
-function planOf(results: SessionResult[]) {
+function planOf(results: GoalResult[]) {
 	const { steps } = testCatalog;
-	const path = pathTo(steps, 'hold-2');
 	const declared = new Map([['hang', today]]);
-	const states = stepStates(steps, bestSets(results), declared);
-	const current = path.filter(({ id }) => states.get(id)?.status === 'current');
-	const progress = { goal: steps.get('hold-2') ?? null, path, current, states, declared };
+	const progress = progressOf(steps, { goalIds: ['hold-2'], results, declared }, today);
 	return planSession(testCatalog, progress, results, { sessionId: 'session', today }, () =>
 		crypto.randomUUID()
 	);
 }
 
 /** Session réussie hier à `target`. */
-const yesterday = (target: number): SessionResult => ({
+const yesterday = (target: number): GoalResult => ({
 	exerciseId: 'hold',
 	sessionId: 'before',
+	goalId: 'hold-2',
 	date: addDays(today, -1),
 	sets: [target, target, target, target],
 	session: { target, feedback: 'good', light: false }
@@ -42,7 +33,7 @@ const yesterday = (target: number): SessionResult => ({
 
 const cases: {
 	name: string;
-	before: SessionResult[];
+	before: GoalResult[];
 	kind: 'situate' | 'trial' | 'sets';
 	light?: boolean;
 	refused?: boolean;

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { addDays, calendarDate } from '#lib/server/domain/index.js';
 import { fieldErrors } from '#lib/server/testing/schemas.js';
 import {
+	chosenGoalSchema,
 	exerciseResultSchema,
 	removedResultSchema,
 	resultSchema,
@@ -74,6 +75,7 @@ describe('sessionResultSchema', () => {
 		id: '019b6a7e-1111-7111-8111-111111111111',
 		exerciseId: 'l-sit',
 		sessionId: '019b6c1e-0000-7000-8000-000000000001',
+		goalId: 'l-sit-3',
 		date: '2026-07-05',
 		sets: [6, 6],
 		session: { target: 6, feedback: 'good', light: false }
@@ -85,16 +87,24 @@ describe('sessionResultSchema', () => {
 		expect(refused({})).toEqual([]);
 		expect(refused({ session: { ...input.session, feedback: null } })).toEqual([]);
 		expect(refused({ session: null })).toEqual([]);
+		expect(refused({ goalId: null })).toEqual([]);
 	});
 
 	it('refuses a tampered id, exercise, day, set or feedback', () => {
 		expect(refused({ id: '1' })).toEqual(['id']);
 		expect(refused({ exerciseId: '../l-sit' })).toEqual(['exerciseId']);
+		expect(refused({ goalId: '../l-sit' })).toEqual(['goalId']);
 		expect(refused({ date: '2999-01-01' })).toEqual(['date']);
 		expect(refused({ sets: [] })).toEqual(['sets']);
 		expect(refused({ session: { ...input.session, feedback: 'great' } })).toHaveLength(1);
 		expect(refused({ session: { ...input.session, target: 0 } })).toHaveLength(1);
 	});
+});
+
+it('reads the goal chosen in the address, and ignores a damaged one', () => {
+	expect(chosenGoalSchema.parse('l-sit-3')).toBe('l-sit-3');
+	expect(chosenGoalSchema.parse(undefined)).toBeUndefined();
+	expect(chosenGoalSchema.parse('../l-sit')).toBeUndefined();
 });
 
 describe('exerciseResultSchema', () => {

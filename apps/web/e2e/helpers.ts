@@ -77,6 +77,14 @@ export const settle = (page: Page) => page.clock.runFor(800);
 /** Dans une session : mise en place, tenue, puis le temps où l'écran suivant ignore les touchers. */
 export const holdFor = (page: Page, seconds: number) => page.clock.runFor((6 + seconds) * 1000);
 
+/** Ajoute le handstand de 30 s aux objectifs, à côté du L-sit de la seed. */
+export async function addHandstand(page: Page) {
+	await open(page, '/tree');
+	await page.getByRole('button', { name: /^Handstand, 30\ss/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Viser cette étape' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+}
+
 /** Le curseur de durée, sur l'écran de départ d'une session. */
 export const duration = (page: Page) => page.getByRole('slider', { name: 'Durée' });
 

@@ -15,6 +15,7 @@ function toResult({ target, feedback, light, ...row }: ResultRow): Result {
 		id: row.id,
 		exerciseId: row.exerciseId,
 		sessionId: row.sessionId,
+		goalId: row.goalId,
 		date: fromDateColumn(row.date),
 		sets: row.sets,
 		session: target === null ? null : { target, feedback, light },
@@ -54,7 +55,7 @@ export function createResultsService(db: Db, { exercises }: Pick<Catalog, 'exerc
 		 */
 		async create(
 			ownerId: string,
-			{ id, exerciseId, sessionId, ...input }: ResultInput
+			{ id, exerciseId, sessionId, goalId, ...input }: ResultInput
 		): Promise<Result> {
 			// Avant l'exercice : il a pu être retiré depuis le premier envoi.
 			const replayed = id ? await findReplayed(ownerId, id) : null;
@@ -65,7 +66,7 @@ export function createResultsService(db: Db, { exercises }: Pick<Catalog, 'exerc
 				throw new NotFoundError(`Exercise ${exerciseId} not found`);
 			}
 			const [created] = await db.result.createManyAndReturn({
-				data: [{ id, ownerId, exerciseId, sessionId, ...toColumns(input) }],
+				data: [{ id, ownerId, exerciseId, sessionId, goalId, ...toColumns(input) }],
 				skipDuplicates: true
 			});
 			// Rien d'inséré : un envoi simultané vient de prendre l'`id`.

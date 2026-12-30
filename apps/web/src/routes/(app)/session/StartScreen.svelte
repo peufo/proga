@@ -15,6 +15,7 @@
 		canStartNew,
 		durationText,
 		exerciseSummary,
+		goalText,
 		lightText,
 		reasonText,
 		restText,
@@ -28,6 +29,7 @@
 
 	const plan = $derived(runner.plan);
 	const selection = $derived(runner.selection);
+	const goal = $derived(goalText(plan));
 	const { figure, reinforcement } = $derived(selection);
 	const minutesId = $props.id();
 </script>
@@ -66,7 +68,9 @@
 	</ul>
 {/snippet}
 
-<PageHeader title="Session" back={{ href: resolve('/(app)'), label: 'Accueil' }} />
+<PageHeader title="Session" back={{ href: resolve('/(app)'), label: 'Accueil' }}>
+	{#if goal}<p class="text-ink-2">Objectif&nbsp;: {goal}</p>{/if}
+</PageHeader>
 
 <div class="flex flex-1 flex-col gap-6 pt-5">
 	{#if runner.message}<Notice icon="check">{runner.message}</Notice>{/if}

@@ -123,12 +123,18 @@ describe('save', () => {
 
 	it('creates, then corrects the same result', async () => {
 		const id = randomUUID();
-		await results.save(owner, { ...input, id, session });
-		await results.save(owner, { ...input, id, session });
+		const noted = { ...input, id, sessionId: randomUUID(), goalId: 'hold-1' };
+		await results.save(owner, { ...noted, session });
+		await results.save(owner, { ...noted, session });
 		const failed = { ...session, feedback: 'failure' as const };
-		await results.save(owner, { ...input, id, sets: [6, 5], session: failed });
+		await results.save(owner, { ...noted, sets: [6, 5], session: failed });
 
-		expect(await results.list(owner)).toMatchObject([{ id, sets: [6, 5], session: failed }]);
+		const corrected = { ...noted, sets: [6, 5], session: failed };
+		expect(await results.list(owner)).toMatchObject([corrected]);
+
+		// La fiche de l'exercice ne connaît ni la session ni son objectif : elle les laisse.
+		await results.save(owner, { ...input, id, sets: [6, 4], session: failed });
+		expect(await results.list(owner)).toMatchObject([{ ...corrected, sets: [6, 4] }]);
 	});
 
 	it('refuses a deleted result and the one of another account', async () => {

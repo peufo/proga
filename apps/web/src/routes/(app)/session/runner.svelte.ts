@@ -2,6 +2,7 @@
 // enchaîne les séries, garde le brouillon et envoie chaque exercice dès sa dernière série.
 import { isHttpError } from '@sveltejs/kit';
 import type {
+	AskedSession,
 	Feedback,
 	PlannedExercise,
 	Result,
@@ -66,10 +67,10 @@ interface Options {
 	store: DraftStore;
 	choices: ChoiceStore;
 	save: (input: SessionResultInput) => Promise<SaveOutcome>;
-	/** Vrai si le plan est celui d'une nouvelle session demandée : le serveur ne la connaît pas. */
-	isNew?: boolean;
-	/** Relit la session en cours ou la prochaine ; sinon celle demandée, ou une nouvelle (`new`). */
-	reload: (asked?: string) => Promise<SessionPlan>;
+	/** Nouvelle session et objectif demandés, que porte déjà `plan`. */
+	asked?: AskedSession;
+	/** Relit la session en cours ou la prochaine ; sinon celle demandée. */
+	reload: (asked: AskedSession) => Promise<SessionPlan>;
 	/** Fin d'une tenue ou d'un repos, à l'heure. */
 	signal?: () => void;
 }
@@ -106,11 +107,11 @@ export function feedbackOf(draft: ExerciseDraft): Feedback {
 
 /** Résultat à enregistrer, ou `null` sans aucune série. */
 export function resultOf(draft: Draft): SessionResultInput | null {
-	const { date, sessionId, sets } = draft;
+	const { date, sessionId, goalId, sets } = draft;
 	if (sets.length === 0) return null;
 	if (draft.kind === 'stretch') {
 		const { ids, exerciseId } = draft.exercise;
-		return { id: ids.sets, exerciseId, sessionId, date, sets, session: null };
+		return { id: ids.sets, exerciseId, sessionId, goalId, date, sets, session: null };
 	}
 	const { exercise, kind, phase, light } = draft;
 	const target = targetOf(draft);
@@ -119,6 +120,7 @@ export function resultOf(draft: Draft): SessionResultInput | null {
 		id: kind === 'sets' ? ids.sets : ids.opening,
 		exerciseId,
 		sessionId,
+		goalId,
 		date,
 		sets,
 		// Sans retour : un essai au critère, ou un exercice interrompu.
@@ -169,8 +171,8 @@ export class SessionRunner {
 	readonly #signal: () => void;
 	#sending: Promise<boolean> | null = null;
 	#reading: Promise<boolean> | null = null;
-	/** Nouvelle session demandée, tant que le serveur n'en a aucun résultat. */
-	#asked: string | undefined;
+	/** Nouvelle session et objectif demandés, tant que le serveur n'en a aucun résultat. */
+	#asked: AskedSession;
 	/** Le brouillon est d'une session finie : rien ne s'enchaîne après lui. */
 	#late = false;
 	/** Le curseur a bougé : on reste au départ, même s'il ne laisse rien à faire. */
@@ -179,11 +181,11 @@ export class SessionRunner {
 	/** Ce que « Réessayer » doit terminer. */
 	#afterSave: () => void | Promise<void> = () => {};
 
-	constructor({ plan, isNew = false, store, choices, save, reload, signal = () => {} }: Options) {
+	constructor({ plan, asked = {}, store, choices, save, reload, signal = () => {} }: Options) {
 		this.plan = $state.raw(plan);
 		// Les choix gardés se lisent à l'ouverture : le serveur ne les a pas.
 		this.minutes = $state(defaultMinutes(plan));
-		if (isNew) this.#asked = plan.sessionId;
+		this.#asked = $state.raw(asked);
 		this.#store = store;
 		this.#choices = choices;
 		this.#save = save;
@@ -204,6 +206,11 @@ export class SessionRunner {
 		const { plan, minutes } = this;
 		const warmUp = this.#warmUpProgress;
 		this.#choices.write({ sessionId: plan.sessionId, minutes, started, warmUp });
+	}
+
+	/** Objectif choisi pour cette session, tant qu'elle n'a aucun résultat. */
+	get askedGoalId(): string | undefined {
+		return this.#asked.goalId;
 	}
 
 	/** Clé du brouillon, pour suivre les autres onglets. */
@@ -272,17 +279,17 @@ export class SessionRunner {
 	/** Après une session finie, passe à la suivante si l'envoi a rendu l'ancienne. */
 	async #renew({ sessionId }: Draft) {
 		if (this.plan.sessionId !== sessionId) return;
-		await this.#readNew();
+		await this.#readNew(this.#asked.goalId);
 	}
 
 	/** Demande une nouvelle session : relue, l'ancienne passerait pour la session en cours. */
-	async #readNew(): Promise<boolean> {
+	async #readNew(goalId?: string): Promise<boolean> {
 		// Une lecture déjà commencée rendrait l'ancienne.
 		await this.#reading;
 		const asked = this.#asked;
-		this.#asked = NEW_SESSION;
+		this.#asked = { sessionId: NEW_SESSION, goalId };
 		const ready = await this.#read();
-		this.#asked = ready ? this.plan.sessionId : asked;
+		this.#asked = ready ? { sessionId: this.plan.sessionId, goalId } : asked;
 		this.outdated = !ready;
 		return ready;
 	}
@@ -571,21 +578,21 @@ export class SessionRunner {
 		return exercise !== undefined || stretch !== undefined;
 	}
 
+	/** Ce que le brouillon garde du plan. */
+	get #session() {
+		const { today: date, sessionId, goal } = this.plan;
+		return { date, sessionId, goalId: goal?.id ?? null };
+	}
+
 	#beginStretch({ stretch, count }: ChosenStretch) {
-		const { today: date, sessionId } = this.plan;
-		this.#replaceWithNew(newStretchDraft(stretch, { date, sessionId, count }));
+		this.#replaceWithNew(newStretchDraft(stretch, { ...this.#session, count }));
 	}
 
 	#begin(exercise: PlannedExercise, restEndsAt: number | null = null) {
 		// Le renforcement garde ses séries dans une session légère, et y progresse.
 		const light = this.selection.light && exercise.zone === null;
 		const kind = exercise[light ? 'light' : 'normal'].opening ?? 'sets';
-		const draft = newDraft(exercise, {
-			date: this.plan.today,
-			sessionId: this.plan.sessionId,
-			light,
-			kind
-		});
+		const draft = newDraft(exercise, { ...this.#session, light, kind });
 		// Après la série d'ouverture, on se repose avant les autres.
 		this.#replaceWithNew(restEndsAt === null ? draft : { ...draft, phase: 'rest', restEndsAt });
 	}
@@ -696,8 +703,10 @@ export class SessionRunner {
 				return false;
 			}
 			this.problem = null;
-			// Enregistrée, la session se retrouve sans la demander.
-			this.#asked = undefined;
+			// Enregistrée, la session se retrouve sans la demander. Un objectif choisi attend encore si
+			// ces séries étaient d'une session finie, sur un autre.
+			const { goalId } = this.#asked;
+			this.#asked = this.#late && goalId !== draft.goalId ? { goalId } : {};
 			this.#take(outcome.plan);
 			this.#keepChoices(true);
 			// Pendant l'envoi, le retour a pu changer ; des séries corrigées, elles, restent à envoyer.

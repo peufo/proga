@@ -46,6 +46,8 @@ export const sessionResultSchema = resultSchema.extend({
 	exerciseId: idSchema,
 	/** Donné avec le plan, comme l'`id`. */
 	sessionId: z.uuid(),
+	/** Étape visée, donnée avec le plan aussi. */
+	goalId: idSchema.nullable(),
 	/** `null` pour la série qui sert à se situer. */
 	session: z
 		.object({
@@ -57,8 +59,14 @@ export const sessionResultSchema = resultSchema.extend({
 		.nullable()
 });
 
-/** Session à relire : une nouvelle, ou celle qui n'a pas encore de résultat. */
-export const askedSessionSchema = z.union([z.literal(NEW_SESSION), z.uuid()]).optional();
+/** Session à relire : une nouvelle ou celle qui n'a pas encore de résultat, et l'objectif choisi. */
+export const askedSessionSchema = z.object({
+	sessionId: z.union([z.literal(NEW_SESSION), z.uuid()]).optional(),
+	goalId: idSchema.optional()
+});
+
+/** `?goal=` de la page Session ; une adresse abîmée ne choisit rien. */
+export const chosenGoalSchema = idSchema.optional().catch(undefined);
 
 /**
  * Saisie ou correction sur la fiche d'un exercice. L'`id` est choisi à l'ouverture de la feuille :

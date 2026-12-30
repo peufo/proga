@@ -4,6 +4,7 @@ import {
 	addDays,
 	planSession,
 	progressOf,
+	type GoalResult,
 	type PlannedExercise,
 	type SessionPlan,
 	type SessionResult
@@ -20,8 +21,18 @@ interface Trained {
 }
 
 /** S'entraîne `days` jours. Sans `minutes`, la durée proposée. */
-function train({ days, perDay = 1, minutes }: { days: number; perDay?: number; minutes?: number }) {
-	const results: SessionResult[] = [];
+function train({
+	days,
+	perDay = 1,
+	minutes,
+	goalIds = ['l-sit-3']
+}: {
+	days: number;
+	perDay?: number;
+	minutes?: number;
+	goalIds?: string[];
+}) {
+	const results: GoalResult[] = [];
 	const trained: Trained[] = [];
 	let seed = 7919;
 	const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -29,7 +40,7 @@ function train({ days, perDay = 1, minutes }: { days: number; perDay?: number; m
 		const day = Math.floor(index / perDay);
 		const at = { sessionId: `session-${index}`, today: addDays('2026-01-01', day) };
 		const read = () => {
-			const read = { goalId: 'l-sit-3', results, declared: new Map() };
+			const read = { goalIds, results, declared: new Map() };
 			const progress = progressOf(catalog.steps, read, at.today);
 			return planSession(catalog, progress, results, at, () => 'id');
 		};
@@ -41,7 +52,9 @@ function train({ days, perDay = 1, minutes }: { days: number; perDay?: number; m
 			const { exercises, light } = selectionOf(read(), chosen);
 			const [exercise] = exercises;
 			if (!exercise) break;
-			results.push(practice(exercise, light && exercise.zone === null, { ...at, day, random }));
+			const goalId = plan.goal?.id ?? null;
+			const isLight = light && exercise.zone === null;
+			results.push({ ...practice(exercise, isLight, { ...at, day, random }), goalId });
 		}
 	}
 	return trained;
@@ -75,15 +88,24 @@ function practice(
 
 const zoneOf = ({ selection }: Trained) => selection.zones[0];
 
+/** Plus longue suite de sessions à la même valeur. */
+const longestRun = (values: unknown[]) => {
+	let longest = 0;
+	let run = 0;
+	for (const [index, value] of values.entries()) {
+		run = index > 0 && value === values[index - 1] ? run + 1 : 1;
+		longest = Math.max(longest, run);
+	}
+	return longest;
+};
+
 describe.each([1, 3])('six weeks, %i sessions a day', (perDay) => {
 	const trained = train({ days: 42, perDay });
 
 	it('turns around the zones, never the same one twice in a row', () => {
 		const zones = trained.map(zoneOf);
 		expect(new Set(zones)).toEqual(new Set(['abs', 'hips', 'push']));
-		for (const [index, zone] of zones.entries()) {
-			if (index > 0) expect(zone).not.toBe(zones[index - 1]);
-		}
+		expect(longestRun(zones)).toBe(1);
 		// Une zone qui complète une session a servi : elle est moins souvent la principale.
 		for (const zone of new Set(zones)) {
 			const worked = trained.filter(({ selection }) => zone && selection.zones.includes(zone));
@@ -113,4 +135,30 @@ it.each([10, 80])('names an exercise once in %i min, the figure first', (minutes
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(selection.exercises[0]?.zone).toBeNull();
 	}
+});
+
+describe('two goals, always the suggested one', () => {
+	const goalIds = ['l-sit-3', 'handstand-3'];
+	const goalOf = ({ plan }: Trained) => plan.goal?.id;
+	it.each([
+		{ minutes: 20, perDay: 1 },
+		{ minutes: 20, perDay: 3 },
+		{ minutes: 40, perDay: 1 },
+		{ minutes: 40, perDay: 3 }
+	])('share the sessions of $minutes min, $perDay a day', ({ minutes, perDay }) => {
+		const trained = train({ days: 42, perDay, minutes, goalIds });
+		expect(longestRun(trained.map(zoneOf))).toBe(1);
+		for (const id of goalIds) {
+			const share = trained.filter((each) => goalOf(each) === id).length / trained.length;
+			expect(share).toBeGreaterThan(0.3);
+		}
+	});
+
+	// Sans place pour du renforcement, la zone n'est pas datée : la même peut revenir.
+	it.each([1, 3])('come back soon in sessions of 10 min, %i a day', (perDay) => {
+		const trained = train({ days: 42, perDay, minutes: 10, goalIds });
+		const both = (each: Trained) => `${goalOf(each)} ${zoneOf(each)}`;
+		expect(longestRun(trained.map(both))).toBeLessThanOrEqual(2);
+		expect(longestRun(trained.map(goalOf))).toBeLessThanOrEqual(4);
+	});
 });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '../../catalog/catalog';
 import { testCatalog } from '../../testing/test-catalog';
-import { bestSets, pathTo, stepStates } from '../progress/progress';
+import { progressOf } from '../progress/progress';
 import { addDays } from '../time';
-import type { SessionResult } from './dosage';
-import { planSession } from './plan';
+import { otherSessions, planSession } from './plan';
+import type { GoalResult } from './reinforcement';
 
 const TODAY = '2026-12-29';
 
@@ -12,10 +12,11 @@ const result = (
 	daysAgo: number,
 	exerciseId: string,
 	sets: number[],
-	session: SessionResult['session'] = null
-): SessionResult => ({
+	session: GoalResult['session'] = null
+): GoalResult => ({
 	exerciseId,
 	sessionId: `session-${daysAgo}`,
+	goalId: null,
 	date: addDays(TODAY, -daysAgo),
 	sets,
 	session
@@ -24,35 +25,29 @@ const good = (target: number) => ({ target, feedback: 'good' as const, light: fa
 const trial = (target: number) => ({ target, feedback: null, light: false });
 
 interface Options {
-	goal?: string | null;
+	goals?: string[];
+	/** Objectif choisi. */
+	goalId?: string;
 	declared?: string[];
 	catalog?: Catalog;
 }
 
-function plan(
-	results: SessionResult[],
-	{ goal = 'figure', declared = [], catalog = testCatalog }: Options = {}
+const AT = { sessionId: 'session-0', today: TODAY };
+
+function overviewOf(
+	results: GoalResult[],
+	{ goals: goalIds = ['figure'], declared = [], catalog = testCatalog }: Options = {}
 ) {
-	const { steps } = catalog;
-	const path = goal ? pathTo(steps, goal) : [];
 	const acquired = new Map(declared.map((id) => [id, '2026-12-01']));
-	const states = stepStates(steps, bestSets(results), acquired);
-	const current = path.filter(({ id }) => states.get(id)?.status === 'current');
-	const overview = {
-		goal: (goal && steps.get(goal)) || null,
-		path,
-		current,
-		states,
-		declared: acquired
-	};
+	return progressOf(catalog.steps, { goalIds, results, declared: acquired }, TODAY);
+}
+
+function plan(results: GoalResult[], options: Options = {}) {
+	const { goalId, catalog = testCatalog } = options;
 	let id = 0;
-	const session = planSession(
-		catalog,
-		overview,
-		results,
-		{ sessionId: 'session-0', today: TODAY },
-		() => `id-${id++}`
-	);
+	const at = { ...AT, goalId };
+	const overview = overviewOf(results, options);
+	const session = planSession(catalog, overview, results, at, () => `id-${id++}`);
 	/** Ce qui reste à faire. */
 	return { ...session, exercises: session.queue.filter(({ done }) => !done) };
 }
@@ -99,9 +94,14 @@ describe('exercises of the session', () => {
 	});
 
 	it('are none without a goal, or once it is passed', () => {
-		expect(plan([], { goal: null })).toMatchObject({ goal: 'missing', exercises: [] });
-		expect(plan([], { goal: 'hang', declared: ['hang'] })).toMatchObject({
-			goal: 'passed',
+		expect(plan([], { goals: [] })).toMatchObject({
+			goal: null,
+			goals: { total: 0, open: 0 },
+			exercises: []
+		});
+		expect(plan([], { goals: ['hang'], declared: ['hang'] })).toMatchObject({
+			goal: null,
+			goals: { total: 1, open: 0 },
 			exercises: []
 		});
 	});
@@ -141,7 +141,7 @@ describe('exercises already started in the session', () => {
 			[result(0, 'hold', [12])],
 			[result(1, 'hold', [7, 7], good(7)), result(0, 'hold', [10], trial(10))]
 		]) {
-			const { exercises, passed } = plan(results, { goal: 'hold-2', declared });
+			const { exercises, passed } = plan(results, { goals: ['hold-2'], declared });
 			expect(exercises).toEqual([]);
 			expect(passed).toMatchObject([{ criterion: 10 }]);
 		}
@@ -149,7 +149,7 @@ describe('exercises already started in the session', () => {
 
 	it('go on when the step reached was already acquired', () => {
 		const { exercises, passed } = plan([result(0, 'hold', [12])], {
-			goal: 'hold-2',
+			goals: ['hold-2'],
 			declared: ['hold-1']
 		});
 		expect(exercises).toMatchObject([{ exerciseId: 'hold', objective: { target: 8 } }]);
@@ -157,7 +157,7 @@ describe('exercises already started in the session', () => {
 	});
 
 	it('open the next step, on another exercise', () => {
-		const { queue } = plan([result(0, 'hang', [10])], { goal: 'hold-1' });
+		const { queue } = plan([result(0, 'hang', [10])], { goals: ['hold-1'] });
 		expect(queue).toMatchObject([
 			{ exerciseId: 'hang', done: true, opened: false },
 			{ exerciseId: 'hold', done: false, opened: true }
@@ -189,12 +189,102 @@ describe('exercises already started in the session', () => {
 
 it('still proposes a step held at 0 two sessions in a row, and says it is too hard', () => {
 	const zero = (daysAgo: number) => result(daysAgo, 'hold', [0, 0], good(1));
-	const { exercises, tooHard } = plan([zero(2), zero(1)], { goal: 'hold-1', declared: ['hang'] });
+	const { exercises, tooHard } = plan([zero(2), zero(1)], {
+		goals: ['hold-1'],
+		declared: ['hang']
+	});
 
 	expect(exercises).toMatchObject([
 		{ exerciseId: 'hold', normal: { opening: 'situate' }, objective: null }
 	]);
 	expect(tooHard).toEqual([{ name: 'Exercice', previous: ['Exercice'] }]);
+});
+
+describe('the goal of the session', () => {
+	/** Séries d'une session sur `goalId`. */
+	const worked = (daysAgo: number, goalId: string, exerciseId = goalId, sets = [5]) => ({
+		...result(daysAgo, exerciseId, sets, good(5)),
+		goalId
+	});
+	const goals = ['balance', 'stretch'];
+	/** Objectifs des sessions à choisir, celle qui est affichée d'abord. */
+	const choicesOf = (results: GoalResult[], options: Options = {}) => {
+		const progress = overviewOf(results, options);
+		const shown = planSession(testCatalog, progress, results, AT, () => 'id');
+		const others = otherSessions(testCatalog, progress, shown, results, AT, () => 'id');
+		return [shown, ...others].map(({ goal }) => goal?.id);
+	};
+
+	it('is the least recently trained, then the first added', () => {
+		expect(plan([], { goals })).toMatchObject({
+			goal: { id: 'balance', name: 'Exercice', measure: 'seconds', criterion: 30 },
+			goals: { total: 2, open: 2 },
+			exercises: [{ exerciseId: 'balance' }]
+		});
+		expect(choicesOf([], { goals })).toEqual(['balance', 'stretch']);
+		expect(choicesOf([worked(1, 'balance')], { goals })).toEqual(['stretch', 'balance']);
+	});
+
+	it('is the one chosen, and the one put aside is suggested next', () => {
+		const chosen = plan([], { goals, goalId: 'stretch' });
+		expect(chosen).toMatchObject({
+			goal: { id: 'stretch' },
+			exercises: [{ exerciseId: 'stretch' }]
+		});
+		expect(choicesOf([worked(1, 'stretch')], { goals })).toEqual(['balance', 'stretch']);
+	});
+
+	it('can be any of them during a session, the suggested one first', () => {
+		const noted = [worked(0, 'stretch')];
+		const progress = overviewOf(noted, { goals });
+		const shown = planSession(testCatalog, progress, noted, AT, () => 'id');
+		const next = { ...AT, sessionId: 'next' };
+		const others = otherSessions(testCatalog, progress, shown, noted, next, () => 'id');
+		expect(shown.goal?.id).toBe('stretch');
+		expect(others).toMatchObject([
+			{ sessionId: 'next', goal: { id: 'balance' }, done: [] },
+			{ sessionId: 'next', goal: { id: 'stretch' }, done: [] }
+		]);
+		// Un seul objectif : le bouton « Nouvelle session » suffit.
+		expect(choicesOf(noted, { goals: ['stretch'] })).toEqual(['stretch']);
+	});
+
+	it('is the suggested one when the one chosen is unknown, passed or removed', () => {
+		for (const goalId of ['ghost', 'hang', 'hold-1']) {
+			const options = { goals: ['hang', ...goals], declared: ['hang'], goalId };
+			expect(plan([], options)).toMatchObject({
+				goal: { id: 'balance' },
+				goals: { total: 3, open: 2 }
+			});
+		}
+	});
+
+	it('stays the same once something is noted, even removed since', () => {
+		const noted = [worked(1, 'stretch'), worked(0, 'stretch')];
+		expect(plan(noted, { goals, goalId: 'balance' }).goal?.id).toBe('stretch');
+		expect(plan(noted, { goals: ['balance'] })).toMatchObject({
+			goal: { id: 'stretch' },
+			goals: { total: 1, open: 1 },
+			queue: [{ exerciseId: 'stretch', done: true }]
+		});
+	});
+
+	it('does not change with a goal added on the way', () => {
+		const noted = [worked(0, 'stretch')];
+		expect(plan(noted, { goals: ['hang', 'stretch'] }).goal?.id).toBe('stretch');
+	});
+
+	it('goes on once reached, as long as another one is open', () => {
+		const reached = worked(0, 'stretch', 'stretch', [60]);
+		expect(plan([reached], { goals })).toMatchObject({
+			goal: { id: 'stretch' },
+			goals: { total: 2, open: 1 },
+			passed: [{ criterion: 60 }]
+		});
+		expect(plan([reached], { goals: ['stretch'] }).goals).toEqual({ total: 1, open: 0 });
+		const before = [{ ...reached, sessionId: 'before' }];
+		expect(choicesOf(before, { goals })).toEqual(['balance']);
+	});
 });
 
 describe('light session', () => {
@@ -206,6 +296,16 @@ describe('light session', () => {
 		expect(plan(normal).lightReason).toBe('two-sessions');
 	});
 
+	it('follows a failure on the figure of any goal, not on what reinforced another', () => {
+		const failure = { ...good(4), feedback: 'failure' as const };
+		const failed = (goalId: string) => ({ ...result(1, 'hang', [4], failure), goalId });
+		const goals = ['balance', 'hang'];
+		const reasonOf = (goalId: string) =>
+			plan([failed(goalId)], { goals, goalId: 'balance' }).lightReason;
+		expect(reasonOf('hang')).toBe('failure');
+		expect(reasonOf('balance')).toBeNull();
+	});
+
 	it('stays the same whatever is noted in the session', () => {
 		const failure = { ...good(4), feedback: 'failure' as const };
 		expect(plan([result(0, 'hang', [4], failure)]).lightReason).toBeNull();
@@ -213,7 +313,7 @@ describe('light session', () => {
 });
 
 describe('estimated time', () => {
-	const secondsOf = (results: SessionResult[], exerciseId = 'hang') =>
+	const secondsOf = (results: GoalResult[], exerciseId = 'hang') =>
 		plan(results).queue.find((exercise) => exercise.exerciseId === exerciseId)?.seconds;
 
 	it('counts the sets, the setup, the rests and the change of exercise', () => {
@@ -236,7 +336,7 @@ describe('estimated time', () => {
 			...testCatalog,
 			exercises: new Map([...testCatalog.exercises, ['hang', oneSided]])
 		};
-		const { queue } = plan([result(1, 'hang', [6, 6], good(6))], { goal: 'hang', catalog });
+		const { queue } = plan([result(1, 'hang', [6, 6], good(6))], { goals: ['hang'], catalog });
 		expect(queue).toMatchObject([{ seconds: { normal: 4 * 42 + 270 + 30 } }]);
 	});
 });
@@ -264,8 +364,8 @@ describe('warm-up and stretches', () => {
 			short: [{ exercise: 'jacks', seconds: 60 }]
 		}
 	});
-	const stretchesOf = (catalog: Catalog, results: SessionResult[] = [], goal = 'figure') =>
-		plan(results, { catalog, goal }).stretches.map(({ exerciseId }) => exerciseId);
+	const stretchesOf = (catalog: Catalog, results: GoalResult[] = [], goal = 'figure') =>
+		plan(results, { catalog, goals: [goal] }).stretches.map(({ exerciseId }) => exerciseId);
 
 	it('names the movements of both warm-ups', () => {
 		expect(plan([], { catalog: stretched({}) }).warmUp).toEqual({
@@ -299,7 +399,7 @@ describe('warm-up and stretches', () => {
 
 	it('has none without a figure', () => {
 		const catalog = stretched({ figure: ['fold'] });
-		expect(plan([], { catalog, goal: null }).stretches).toEqual([]);
+		expect(plan([], { catalog, goals: [] }).stretches).toEqual([]);
 		expect(stretchesOf(catalog, [result(1, 'figure', [5])], 'figure')).toEqual([]);
 	});
 

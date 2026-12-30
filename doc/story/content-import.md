@@ -84,7 +84,6 @@ Une dizaine d'exercices nouveaux au plus par figure. Au-delà, la couper en deux
 
 - **Transcriptions automatiques :** elles déforment des mots et parfois des chiffres. Un critère se vérifie dans la vidéo avant d'être écrit.
 - **Identifiants :** ils ne changent plus une fois utilisés, car des résultats s'y réfèrent. À relire avant l'intégration.
-- **Un seul objectif suivi avant t18 :** choisir le handstand remplace le L-sit.
 
 ## Hors périmètre
 

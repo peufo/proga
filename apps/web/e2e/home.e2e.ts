@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, holdFor, open, reseed, settle, signIn, startNormal, waitForApp } from './helpers';
+import {
+	addHandstand,
+	button,
+	holdFor,
+	open,
+	reseed,
+	settle,
+	signIn,
+	startNormal,
+	waitForApp
+} from './helpers';
 
 // L'accueil sur le plus petit téléphone. La seed : 19 jours entraînés jusqu'à hier, le L-sit groupé
 // en cours et 20 min proposées pour récupérer.
@@ -14,6 +24,9 @@ test.afterAll(reseed);
 
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name });
+
+const overflow = (page: Page) =>
+	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** Le serveur a-t-il le brouillon de ce téléphone ? */
 const isSaved = (page: Page) =>
@@ -50,16 +63,30 @@ test('shows the session, the streak and the way to the goal', async ({ page }) =
 	await expect(page.getByText(/^36\s%$/)).toBeVisible();
 	await expect(page.getByText(/^11\/20\ss$/)).toBeVisible();
 
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(overflow).toBe(0);
+	expect(await overflow(page)).toBe(0);
 
 	await page.getByRole('link', { name: /^L-sit groupé/ }).click();
 	await expect(page).toHaveURL(/\/exercises\/tuck-l-sit$/);
 	await page.goBack();
 	await page.getByRole('link', { name: /^Objectif/ }).click();
 	await expect(page).toHaveURL(/\/tree$/);
+});
+
+test('shows two goals, the suggested session on top', async ({ page }) => {
+	await addHandstand(page);
+	await open(page, '/');
+	await expect(heading(page, 'Session suggérée')).toBeVisible();
+	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
+	const other = page.getByRole('link', { name: /^Handstand \(30\ss\) .*Position piquée/ });
+	await expect(other).toBeVisible();
+	const top = async (target: ReturnType<typeof link>) => (await target.boundingBox())?.y ?? 0;
+	expect(await top(link(page, 'Ouvrir la session'))).toBeLessThan(await top(other));
+
+	await expect(heading(page, /^Objectif : L‑sit \(30\ss\)$/)).toBeVisible();
+	await expect(heading(page, /^Objectif : Handstand \(30\ss\)$/)).toBeVisible();
+	await expect(page.getByText(/^36\s%$/)).toBeVisible();
+	await expect(page.getByText(/^0\s%$/)).toBeVisible();
+	expect(await overflow(page)).toBe(0);
 });
 
 test('tells the sets of a day touched, up to a year back', async ({ page }) => {

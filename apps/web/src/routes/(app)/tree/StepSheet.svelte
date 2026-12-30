@@ -11,7 +11,7 @@
 	import { resolve } from '$app/paths';
 	import SubmitButton from '#lib/components/form/SubmitButton.svelte';
 	import DomainSign from '#lib/components/tree/DomainSign.svelte';
-	import { STATUS_LABELS, stepLabel } from '#lib/components/tree/labels.js';
+	import { STATUS_LABELS, stepLabels } from '#lib/components/tree/labels.js';
 	import { formatDay } from '#lib/format/dates.js';
 	import { DOMAIN_LABELS } from '#lib/format/domains.js';
 	import { formatValue } from '#lib/format/measures.js';
@@ -19,7 +19,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import { chooseGoal, declareStep, retractStep } from './tree.remote';
+	import { addGoal, declareStep, removeGoal, retractStep } from './tree.remote';
 
 	// Une étape de l'arbre : ce qu'elle demande, où on en est, et ce qu'on peut y changer. `step` et
 	// `tree` sont ceux du moment de l'ouverture : le contenu ne change pas pendant la fermeture.
@@ -38,19 +38,18 @@
 	const effectId = $props.id();
 
 	// Instances créées hors de `pending` : Svelte ne suit pas un état né dans le `$derived` qui le lit.
-	const forms = $derived([chooseGoal, declareStep, retractStep].map((form) => form.for(step.id)));
+	const forms = $derived(
+		[addGoal, removeGoal, declareStep, retractStep].map((form) => form.for(step.id))
+	);
 	// Une seule action à la fois sur l'étape.
 	const pending = $derived(forms.some((form) => form.pending > 0));
 
-	const isGoal = $derived(step.id === tree.goalId);
+	const isGoal = $derived(tree.goalIds.includes(step.id));
 	const value = (amount: number) => formatValue(amount, step.measure);
 
 	/** Étapes citées dans une phrase : « L‑sit groupé (20 s) » et « L‑sit (10 s) ». */
 	function quote(ids: string[]): string {
-		const labels = ids.flatMap((id) => {
-			const found = tree.steps.find((other) => other.id === id);
-			return found ? [`«\u00a0${stepLabel(found)}\u00a0»`] : [];
-		});
+		const labels = stepLabels(tree.steps, ids).map((label) => `«\u00a0${label}\u00a0»`);
 		return new Intl.ListFormat('fr').format(labels);
 	}
 
@@ -65,7 +64,7 @@
 </script>
 
 {#snippet action(
-	remote: typeof chooseGoal | typeof declareStep | typeof retractStep,
+	remote: typeof addGoal | typeof removeGoal | typeof declareStep | typeof retractStep,
 	label: string,
 	variant: 'primary' | 'secondary',
 	effect?: string
@@ -97,7 +96,8 @@
 		</p>
 		{#if isGoal}
 			<p class="flex items-center gap-1.5 font-medium text-accent-text">
-				<Icon name="flag" size={18} />C’est ton objectif
+				<Icon name="flag" size={18} />
+				{tree.goalIds.length > 1 ? 'C’est un de tes objectifs' : 'C’est ton objectif'}
 			</p>
 		{/if}
 		<p class="text-ink-2 tabular-nums">
@@ -127,7 +127,7 @@
 	<div class="flex flex-col gap-3">
 		{@render notice()}
 		{#if step.status !== 'passed'}
-			{#if !isGoal}{@render action(chooseGoal, 'Viser cette étape', 'primary')}{/if}
+			{#if !isGoal}{@render action(addGoal, 'Viser cette étape', 'primary')}{/if}
 			{@render action(
 				declareStep,
 				'Je sais déjà le faire',
@@ -137,6 +137,7 @@
 		{:else if step.declaredOn}
 			{@render action(retractStep, 'Retirer l’acquis', 'secondary', retractEffect)}
 		{/if}
+		{#if isGoal}{@render action(removeGoal, 'Ne plus viser cette étape', 'secondary')}{/if}
 		<Button variant="ghost" size="lg" block onclick={() => (open = false)}>Fermer</Button>
 	</div>
 </Sheet>

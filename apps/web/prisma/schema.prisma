@@ -27,7 +27,7 @@ model User {
   accounts      Account[]
   results       Result[]
   declaredSteps DeclaredStep[]
-  goal          Goal?
+  goals         Goal[]
   settings      Settings?
 
   @@unique([email])
@@ -100,6 +100,9 @@ model Result {
   exerciseId String    @map("exercise_id")
   /// Commun aux résultats d'une même session ; absent s'ils sont notés sur la fiche de l'exercice.
   sessionId  String?   @map("session_id") @db.Uuid
+  /// Étape visée par la session : pas de clé étrangère, elle peut avoir quitté l'arbre. Absent des
+  /// résultats notés sur la fiche, et des sessions d'avant plusieurs objectifs.
+  goalId     String?   @map("goal_id")
   /// Jour civil, sans heure ni fuseau.
   date       DateTime  @db.Date
   /// Valeur de chaque série, dans l'ordre et dans la mesure de l'exercice.
@@ -133,15 +136,17 @@ model DeclaredStep {
   @@map("declared_steps")
 }
 
-/// Étape visée. Pas de `deletedAt` : une ligne par compte, remplacée sur place.
+/// Étape visée. `deletedAt` marque un objectif retiré, ravivé s'il est visé à nouveau.
 model Goal {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  ownerId   String   @unique @map("owner_id") @db.Uuid
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  stepId    String   @map("step_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id        String    @id @default(uuid(7)) @db.Uuid
+  ownerId   String    @map("owner_id") @db.Uuid
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stepId    String    @map("step_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
+  @@unique([ownerId, stepId])
   @@map("goals")
 }
 

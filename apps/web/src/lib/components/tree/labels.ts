@@ -19,6 +19,11 @@ export function stepLabel({
 	return `${name.replaceAll('-', '\u2011')} (${formatValue(criterion, measure)})`;
 }
 
+/** `stepLabel` des étapes citées, sans celles qui ont disparu de l'arbre. */
+export function stepLabels(steps: readonly TreeStep[], ids: readonly string[]): string[] {
+	return ids.flatMap((id) => steps.find((step) => step.id === id) ?? []).map(stepLabel);
+}
+
 export type ScoredStep = Pick<TreeStep, 'best' | 'criterion' | 'measure' | 'status'>;
 
 /**

@@ -30,18 +30,21 @@ const home: HomeView = {
 		last: 'yesterday',
 		calendar: trainingCalendar([], calendarDay(), 53)
 	},
-	goal: {
-		id: 'goal',
-		name: 'Tenue',
-		measure: 'seconds',
-		thumbnail: null,
-		criterion: 30,
-		percent: 0,
-		passed: 0,
-		total: 2,
-		current: [],
-		parts: [0, 0]
-	}
+	others: [],
+	goals: [
+		{
+			id: 'goal',
+			name: 'Tenue',
+			measure: 'seconds',
+			thumbnail: null,
+			criterion: 30,
+			percent: 0,
+			passed: 0,
+			total: 2,
+			current: [],
+			parts: [0, 0]
+		}
+	]
 };
 
 const user = { id: 'user', name: 'Compte', email: 'compte@proga.local' };
@@ -69,7 +72,13 @@ it('tells the sets of a draft on their own day, not today', async () => {
 	const today = calendarDay();
 	const date = addDays(today, -2);
 	const key = `proga.session.${user.id}`;
-	const draft = newDraft(exercise, { date, sessionId: 'session-1', light: false, kind: 'sets' });
+	const draft = newDraft(exercise, {
+		date,
+		sessionId: 'session-1',
+		goalId: 'hold-1',
+		light: false,
+		kind: 'sets'
+	});
 	localStorage.setItem(key, JSON.stringify({ ...draft, sets: [12], touchedAt: Date.now() }));
 	try {
 		await render(Page, props);

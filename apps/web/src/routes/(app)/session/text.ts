@@ -6,6 +6,7 @@ import type {
 	PlannedStretch,
 	SessionPlan
 } from '#lib/server/domain/index.js';
+import { stepLabel } from '#lib/components/tree/labels.js';
 import { ZONE_LABELS } from '#lib/format/domains.js';
 import { formatDay } from '#lib/format/dates.js';
 import { formatValue } from '#lib/format/measures.js';
@@ -79,21 +80,21 @@ export function exerciseSummary(exercise: PlannedExercise, light: boolean): stri
 }
 
 /** Pourquoi la session ne propose rien, et le bouton vers la progression si elle attend un objectif. */
-export function overText({ goal, done }: SessionPlan): {
+export function overText({ goals, done }: SessionPlan): {
 	title: string;
 	advice?: string;
 	action?: string;
 } {
-	if (goal === 'missing') {
+	if (goals.total === 0) {
 		return {
 			title: 'Choisis d’abord une étape à viser',
 			advice: 'La session propose les étapes qui y mènent.',
 			action: 'Choisir un objectif'
 		};
 	}
-	if (goal === 'passed') {
+	if (goals.open === 0) {
 		return {
-			title: 'Objectif atteint',
+			title: goals.total > 1 ? 'Objectifs atteints' : 'Objectif atteint',
 			advice: 'La session reprendra quand tu viseras une étape à franchir.',
 			action: 'Voir la progression'
 		};
@@ -102,8 +103,21 @@ export function overText({ goal, done }: SessionPlan): {
 }
 
 /** Vrai si une autre session peut suivre celle-ci. */
-export function canStartNew({ goal, done }: SessionPlan): boolean {
-	return goal === 'open' && isStarted({ done });
+export function canStartNew({ goals, done }: SessionPlan): boolean {
+	return goals.open > 0 && isStarted({ done });
+}
+
+/** « L-sit (30 s) », l'objectif de la session ; `null` s'il n'y en a qu'un, donc rien à préciser. */
+export function goalText({ goal, goals }: SessionPlan): string | null {
+	return goal && goals.total > 1 ? stepLabel(goal) : null;
+}
+
+/** Une session à choisir, en une ligne : « 38 min · poussée · Position piquée ». */
+export function sessionSummary({ minutes, zones, figure }: Selection): string {
+	const [zone] = zones;
+	return [`${minutes}\u00a0min`, zone && ZONE_LABELS[zone], ...figure.map(({ name }) => name)]
+		.filter(Boolean)
+		.join(' · ');
 }
 
 /** « Franchi dans cette session : L-sit groupé, 20 s. », ou `null`. */

@@ -1,9 +1,16 @@
-// La session : quelles étapes, avec quel dosage. Calculée à chaque lecture, elle tient compte de ce
+// La session : quel objectif, quelles étapes, avec quel dosage. Calculée à chaque lecture, elle tient compte de ce
 // qui y est déjà fait. Rien ne la lie à un jour : on peut en faire plusieurs. Le serveur rend toute la
 // file ; le téléphone la coupe à la durée choisie.
 import type { Catalog, Exercise } from '../../catalog/catalog';
 import type { Measure, Step, Zone } from '../../catalog/schema';
-import { bestSets, stepStates, type Progress } from '../progress/progress';
+import {
+	bestSets,
+	goalPath,
+	pathTo,
+	stepStates,
+	type GoalPath,
+	type Progress
+} from '../progress/progress';
 import {
 	doseStep,
 	isIn,
@@ -12,10 +19,9 @@ import {
 	lightReason,
 	type Dosage,
 	type LightReason,
-	type SessionAt,
-	type SessionResult
+	type SessionAt
 } from './dosage';
-import { reinforcementQueue } from './reinforcement';
+import { rankGoals, reinforcementQueue, zoneRotation, type GoalResult } from './reinforcement';
 
 /** Exercices de la figure par session, au plus. */
 const FIGURE_MAX = 3;
@@ -88,13 +94,23 @@ export interface TooHardStep {
 	previous: string[];
 }
 
+/** Étape visée par une session, de quoi l'écrire. */
+export interface PlannedGoal {
+	id: string;
+	name: string;
+	measure: Measure;
+	criterion: number;
+}
+
 export interface SessionPlan {
 	/** À noter sur les résultats : il les rattache à cette session. */
 	sessionId: string;
 	/** Jour civil à noter sur les résultats. */
 	today: string;
-	/** Sans objectif, ou objectif franchi : rien de nouveau à proposer. */
-	goal: 'missing' | 'passed' | 'open';
+	/** À noter sur les résultats, comme `sessionId` ; `null` si aucun objectif n'est à franchir. */
+	goal: PlannedGoal | null;
+	/** Nombre d'objectifs, et de ceux qui restent à franchir. */
+	goals: { total: number; open: number };
 	/** Pourquoi proposer une session légère, ou `null`. */
 	lightReason: LightReason | null;
 	/**
@@ -136,18 +152,74 @@ function oneByExercise(steps: readonly Step[]): Step[] {
 	);
 }
 
-/** @param results tous les résultats, du plus ancien au plus récent */
+type PlanFrom = Pick<Progress, 'goals' | 'states' | 'declared'>;
+
+/** Vrai tant que l'objectif n'est pas atteint : il a alors une étape en cours. */
+const isOpen = ({ current }: GoalPath) => current.length > 0;
+
+/** @param earlier résultats d'avant la session */
+function rankedBefore(
+	catalog: Catalog,
+	goalIds: Iterable<string>,
+	declared: Progress['declared'],
+	earlier: readonly GoalResult[]
+) {
+	const before = stepStates(catalog.steps, bestSets(earlier), declared);
+	const open = [...goalIds]
+		.flatMap((id) => goalPath(catalog.steps, id, before) ?? [])
+		.filter(isOpen);
+	const rotation = zoneRotation(catalog, open, earlier);
+	return { before, rotation, ranked: rankGoals(catalog, open, rotation, earlier) };
+}
+
+/**
+ * Les nouvelles sessions qu'on peut préférer à `plan`, une par objectif à franchir ; aucune s'il n'en
+ * reste qu'un. Si `plan` a déjà des séries, la suggérée vient en premier ; sinon c'est `plan`.
+ */
+export function otherSessions(
+	catalog: Catalog,
+	progress: PlanFrom,
+	plan: SessionPlan,
+	results: readonly GoalResult[],
+	at: SessionAt & { sessionId: string },
+	newId: () => string
+): SessionPlan[] {
+	const goalIds = progress.goals.map(({ goal }) => goal.id);
+	const { ranked } = rankedBefore(catalog, goalIds, progress.declared, results);
+	const isUnderWay = plan.done.length > 0;
+	const others = isUnderWay && ranked.length > 1 ? ranked : ranked.slice(1);
+	return others.map(({ goal }) =>
+		planSession(catalog, progress, results, { ...at, goalId: goal.id }, newId)
+	);
+}
+
+/** Résultats de la figure de leur session, sans ceux du renforcement. */
+function ofFigures(
+	{ steps }: Catalog,
+	goals: readonly GoalPath[],
+	results: readonly GoalResult[]
+): GoalResult[] {
+	const figures = new Map(
+		[...new Set(results.map(({ goalId }) => goalId))].map((id) => {
+			// Une session d'avant plusieurs objectifs ne dit pas le sien.
+			const path = id === null ? goals.flatMap(({ path }) => path) : pathTo(steps, id);
+			return [id, new Set(path.map(({ exercise }) => exercise))];
+		})
+	);
+	return results.filter(({ goalId, exerciseId }) => figures.get(goalId)?.has(exerciseId));
+}
+
+/**
+ * La session d'un objectif : celui que ses résultats portent déjà, sinon `at.goalId`, sinon le
+ * suggéré. Un objectif inconnu ou atteint laisse aussi la place au suggéré.
+ *
+ * @param results tous les résultats, du plus ancien au plus récent
+ */
 export function planSession(
 	catalog: Catalog,
-	{
-		goal,
-		path,
-		current,
-		states,
-		declared
-	}: Pick<Progress, 'goal' | 'path' | 'current' | 'states' | 'declared'>,
-	results: readonly SessionResult[],
-	at: SessionAt & { sessionId: string },
+	{ goals, states, declared }: PlanFrom,
+	results: readonly GoalResult[],
+	at: SessionAt & { sessionId: string; goalId?: string },
 	newId: () => string
 ): SessionPlan {
 	const { exercises, steps, warmUp } = catalog;
@@ -163,20 +235,28 @@ export function planSession(
 	const own = results.filter((result) => isIn(result, at));
 	const earlier = results.filter((result) => !isIn(result, at));
 	const start = { ...at, today: own[0]?.date ?? at.today };
-	const before = stepStates(steps, bestSets(earlier), declared);
+	// Retiré en route, l'objectif de la session y reste.
+	const notedId = own.find(({ goalId }) => goalId !== null)?.goalId;
+	const goalIds = new Set(goals.map(({ goal }) => goal.id));
+	if (notedId) goalIds.add(notedId);
+	const { before, rotation, ranked } = rankedBefore(catalog, goalIds, declared, earlier);
+	const target =
+		(notedId && goalPath(steps, notedId, before)) ||
+		ranked.find(({ goal }) => goal.id === at.goalId) ||
+		(ranked[0] ?? null);
+	const path = target?.path ?? [];
 	const lastWorked = ({ exercise }: Step) =>
 		earlier.findLastIndex(({ exerciseId }) => exerciseId === exercise);
 
-	const planned = path.filter(({ id }) => before.get(id)?.status === 'current');
-	const reinforcement = reinforcementQueue(
-		catalog,
-		{ path, current: planned, states: before },
-		earlier
-	);
+	const planned = target?.current ?? [];
+	const reinforcement = target
+		? reinforcementQueue(catalog, rotation, target, before, earlier)
+		: [];
 	// Une étape franchie en ouvre d'autres. Celles du même exercice attendent la session suivante.
 	const known = new Set(
 		[...planned, ...reinforcement.map(({ step }) => step)].map((s) => s.exercise)
 	);
+	const current = (target && goalPath(steps, target.goal.id, states)?.current) ?? [];
 	const opened = oneByExercise(current.filter(({ exercise }) => !known.has(exercise)));
 	const expected = oneByExercise(planned)
 		.sort((a, b) => lastWorked(a) - lastWorked(b))
@@ -185,7 +265,8 @@ export function planSession(
 
 	// Les premières étapes n'ont pas toujours d'étirement : ceux de l'objectif servent alors.
 	const ofFigure = expected.flatMap(({ stretches = [] }) => stretches);
-	const stretches = ofFigure.length > 0 || expected.length === 0 ? ofFigure : goal?.stretches;
+	const stretches =
+		ofFigure.length > 0 || expected.length === 0 ? ofFigure : target?.goal.stretches;
 
 	const bestInSession = bestSets(own);
 	/** Une série qui franchit une étape termine l'exercice pour cette session. */
@@ -229,6 +310,10 @@ export function planSession(
 			done: bestInSession.has(id)
 		};
 	};
+	const plannedGoal = ({ id, exercise, criterion }: Step): PlannedGoal => {
+		const { name, measure } = exerciseOf(exercise);
+		return { id, name, measure, criterion };
+	};
 	const moves = (list: typeof warmUp.normal) =>
 		list.map(({ exercise, seconds }): WarmUpMove => {
 			const { name, cues, oneSided = false } = exerciseOf(exercise);
@@ -238,17 +323,18 @@ export function planSession(
 	const isUnderWay = ({ exerciseId, done }: PlannedExercise) =>
 		!done && bestInSession.has(exerciseId);
 
-	// Seule la figure propose une session légère : avec six exercices, l'un d'eux échoue presque
-	// à chaque fois.
-	const ofPath = new Set(path.map(({ exercise }) => exercise));
-	const onPath = results.filter(({ exerciseId }) => ofPath.has(exerciseId));
 	const others = reinforcement.map(({ step }) => step).filter((step) => !path.includes(step));
 
 	return {
 		sessionId: at.sessionId,
 		today: at.today,
-		goal: !goal ? 'missing' : states.get(goal.id)?.status === 'passed' ? 'passed' : 'open',
-		lightReason: lightReason(onPath, start),
+		goal: target && plannedGoal(target.goal),
+		goals: {
+			total: goals.length,
+			open: goals.filter(isOpen).length
+		},
+		// Seule la figure en propose une : avec six exercices, l'un d'eux échoue presque à chaque fois.
+		lightReason: lightReason(ofFigures(catalog, goals, results), start),
 		// L'exercice commencé d'abord : une série pour se situer ou un essai en laisse d'autres à faire.
 		queue: [
 			...figure.map((step) => plan(step, null)),

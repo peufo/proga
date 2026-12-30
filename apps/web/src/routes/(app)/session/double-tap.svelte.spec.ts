@@ -84,7 +84,8 @@ const state = () => ({
 async function openPage(planned: SessionPlan, answers: typeof server.answers) {
 	server.answers = answers;
 	const user = { id: 'jonas', name: 'Jonas', email: 'jonas@proga.local' };
-	await render(Page, { data: { plan: planned, isNew: false, user }, params: {}, form: null });
+	const data = { plan: planned, asked: {}, user };
+	await render(Page, { data, params: {}, form: null });
 	await pass(0);
 }
 

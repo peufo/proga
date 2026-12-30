@@ -36,7 +36,7 @@ const path: ArrangedTree = {
 		{ from: 'Appui', to: 'Groupé', ahead: true },
 		{ from: 'Groupé', to: 'Figure', ahead: true }
 	],
-	goalId: 'Figure',
+	goalIds: ['Figure'],
 	focusId: 'Groupé'
 };
 
@@ -131,7 +131,7 @@ describe('TreeGrid', () => {
 		await show({
 			steps: [...steps, current],
 			links: [],
-			goalId: null,
+			goalIds: [],
 			focusId: 'Ici'
 		});
 

@@ -29,7 +29,10 @@ export const saveResult = command(
 			}
 			throw error;
 		}
-		return { status: 'saved', plan: await sessions.plan(user.id, new Date(), input.sessionId) };
+		return {
+			status: 'saved',
+			plan: await sessions.plan(user.id, new Date(), { sessionId: input.sessionId })
+		};
 	}
 );
 

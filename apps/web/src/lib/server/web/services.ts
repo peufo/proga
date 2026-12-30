@@ -18,5 +18,5 @@ export const settings = createSettingsService(db);
 
 /** L'accueil, pour la page et sa relecture. */
 export async function readHome(ownerId: string, now = new Date()): Promise<HomeView> {
-	return homeView(catalog, await sessions.today(ownerId, now), now);
+	return homeView(catalog, await sessions.choices(ownerId, now), now);
 }

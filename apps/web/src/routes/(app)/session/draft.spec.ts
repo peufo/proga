@@ -10,6 +10,8 @@ import {
 } from './draft';
 import { exercise, stretch } from './fixtures';
 
+const session = { date: '2026-12-29', sessionId: 'session-1', goalId: 'hold-1' };
+
 /** Brouillon laissé sur le téléphone, relu par une autre page après `drop`. */
 function draftAfterDrop(resultId: string) {
 	const items = new Map<string, string>();
@@ -19,9 +21,7 @@ function draftAfterDrop(resultId: string) {
 		removeItem: (key: string) => void items.delete(key)
 	};
 	const store = () => new DraftStore('jonas', () => storage);
-	store().write(
-		newDraft(exercise, { date: '2026-12-29', sessionId: 'session-1', light: false, kind: 'sets' })
-	);
+	store().write(newDraft(exercise, { ...session, light: false, kind: 'sets' }));
 	store().drop(resultId);
 	return store().read();
 }
@@ -42,15 +42,9 @@ function read(text: string) {
 	return new DraftStore('jonas', () => storage).read();
 }
 
-const whole = newDraft(exercise, {
-	date: '2026-12-29',
-	sessionId: 'session-1',
-	light: false,
-	kind: 'sets'
-});
+const whole = newDraft(exercise, { ...session, light: false, kind: 'sets' });
 
 it('reads back a stretch', () => {
-	const session = { date: '2026-12-29', sessionId: 'session-1' };
 	const draft = newStretchDraft(stretch, { ...session, count: 2 });
 	expect(read(JSON.stringify(draft))).toEqual(draft);
 	expect(read(JSON.stringify({ ...draft, count: undefined }))).toBeNull();

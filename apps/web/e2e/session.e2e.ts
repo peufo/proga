@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	addHandstand,
 	button,
 	duration,
 	holdFor,
@@ -302,6 +303,58 @@ test('starts another session on the same day, from its end and from the home pag
 	await expect(heading(page, 'Session arrêtée')).toBeVisible();
 	await expect(page.getByText(/^13\ss$/)).toBeVisible();
 	await expect(page.getByText('12 s · 12 s · 12 s')).toHaveCount(0);
+});
+
+test('keeps the session chosen, through reloads before and after its first set', async ({
+	page
+}) => {
+	await signIn(page);
+	await addHandstand(page);
+	await page.clock.install();
+	await open(page, '/');
+	const choice = page.getByRole('link', { name: /^Handstand \(30\ss\)/ });
+	const goal = page.getByText(/^Objectif\s: Handstand \(30\ss\)$/);
+	await choice.click();
+	await expect(goal).toBeVisible();
+	await expect(heading(page, 'Position piquée')).toBeVisible();
+
+	// Rien n'est encore noté : l'adresse garde le choix.
+	await button(page, 'Commencer').click();
+	await page.clock.runFor(66_000);
+	await expect(heading(page, 'Cercles de poignets')).toBeVisible();
+	await page.reload();
+	await expect(page).toHaveURL(/\/session\?goal=handstand-3$/);
+	await button(page, 'Reprendre').click();
+	await skipWarmUp(page);
+	await expect(heading(page, 'Position piquée')).toBeVisible();
+	await settle(page);
+	await button(page, 'Démarrer').click();
+	await page.clock.runFor(14_500);
+	await button(page, 'J’ai fini').click();
+	await settle(page);
+	await button(page, 'Continuer').click();
+	await expect(heading(page, 'Repos')).toBeVisible();
+
+	// Ensuite, ses résultats le portent.
+	await expect(page).toHaveURL(/\/session$/);
+	await settle(page);
+	await button(page, 'Arrêter').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Arrêter' }).click();
+	await expect(heading(page, 'Session arrêtée')).toBeVisible();
+	await page.reload();
+	await expect(goal).toBeVisible();
+	await expect(button(page, 'Continuer')).toBeVisible();
+
+	await open(page, '/');
+	await expect(page.getByRole('link', { name: 'Continuer la session' })).toBeVisible();
+	await expect(heading(page, 'Nouvelle session')).toBeVisible();
+	const suggested = page.getByRole('link', { name: /Suggérée/ });
+	await expect(suggested).toContainText('L‑sit');
+	await expect(choice).toBeVisible();
+	await suggested.click();
+	await expect(page.getByText(/^Objectif\s: L‑sit \(30\ss\)$/)).toBeVisible();
+	await expect(button(page, 'Commencer')).toBeVisible();
+	await expect(page).toHaveURL(/\/session\?goal=l-sit-3$/);
 });
 
 for (const answer of ['received', 'lost']) {

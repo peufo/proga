@@ -39,7 +39,7 @@
 		});
 		return (
 			routeLinks(ends, tree.steps)
-				// Le chemin vers l'objectif par-dessus les autres liens.
+				// Les chemins vers les objectifs par-dessus les autres liens.
 				.sort((a, b) => Number(a.ahead) - Number(b.ahead))
 		);
 	});
@@ -97,7 +97,7 @@
 {#snippet card(step: TreeStep)}
 	{@const criterion = formatValue(step.criterion, step.measure)}
 	{@const value = step.status === 'current' ? `${step.best} sur ${criterion}` : criterion}
-	{@const isGoal = step.id === tree.goalId}
+	{@const isGoal = tree.goalIds.includes(step.id)}
 	<button
 		type="button"
 		data-focus={step.id === tree.focusId ? '' : undefined}

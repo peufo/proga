@@ -94,13 +94,30 @@ export function pathProgress(path: readonly Step[], states: Map<string, StepStat
 	return path.reduce((sum, step) => sum + (states.get(step.id)?.progress ?? 0), 0);
 }
 
-export interface Progress {
-	/** `null` sans objectif choisi, ou si l'étape visée a disparu de l'arbre. */
-	goal: Step | null;
-	/** L'objectif et tout ce qui y mène, chaque étape après ses prérequis ; vide sans objectif. */
+/** Un objectif et son chemin. */
+export interface GoalPath {
+	goal: Step;
+	/** L'objectif et tout ce qui y mène, chaque étape après ses prérequis. */
 	path: Step[];
-	/** Étapes en cours du chemin. */
+	/** Étapes en cours du chemin ; vide une fois l'objectif atteint. */
 	current: Step[];
+}
+
+/** Le chemin de l'étape `goalId`, ou `null` si elle a disparu de l'arbre. */
+export function goalPath(
+	steps: Steps,
+	goalId: string,
+	states: ReadonlyMap<string, StepState>
+): GoalPath | null {
+	const goal = steps.get(goalId);
+	if (!goal) return null;
+	const path = pathTo(steps, goalId);
+	return { goal, path, current: path.filter(({ id }) => states.get(id)?.status === 'current') };
+}
+
+export interface Progress {
+	/** Dans l'ordre où ils ont été ajoutés, sans ceux dont l'étape a disparu de l'arbre. */
+	goals: GoalPath[];
 	/** État de toutes les étapes de l'arbre, par identifiant. */
 	states: Map<string, StepState>;
 	/** Date de chaque acquis déclaré, par étape. */
@@ -112,24 +129,20 @@ export interface Progress {
 	calendar: TrainingDay[];
 }
 
-/** Ce que disent les résultats, l'étape visée et les acquis déclarés. */
+/** Ce que disent les résultats, les étapes visées et les acquis déclarés. */
 export function progressOf(
 	steps: Steps,
 	{
-		goalId,
+		goalIds,
 		results,
 		declared
-	}: { goalId: string | null; results: readonly DatedSets[]; declared: DeclaredSteps },
+	}: { goalIds: readonly string[]; results: readonly DatedSets[]; declared: DeclaredSteps },
 	today: string
 ): Progress {
-	const goal = (goalId !== null && steps.get(goalId)) || null;
-	const path = goal ? pathTo(steps, goal.id) : [];
 	const states = stepStates(steps, bestSets(results), declared);
 	const days = results.map((result) => result.date);
 	return {
-		goal,
-		path,
-		current: path.filter((step) => states.get(step.id)?.status === 'current'),
+		goals: goalIds.flatMap((id) => goalPath(steps, id, states) ?? []),
 		states,
 		declared,
 		streak: trainingStreak(days, today),

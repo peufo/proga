@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { buildCatalog, type Catalog } from '#lib/server/catalog/catalog.js';
 import { catalog } from '#lib/server/catalog/index.js';
 import type { Domain } from '#lib/server/catalog/schema.js';
-import { pathTo, stepStates } from '#lib/server/domain/index.js';
+import { goalPath, pathTo, progressOf, stepStates } from '#lib/server/domain/index.js';
 import { treeView } from './tree';
 
 /** Étapes d'un arbre fictif, chacune sur son propre exercice, à 10 s. */
@@ -60,7 +60,7 @@ describe('a reinforcing step', () => {
 describe('treeView', () => {
 	it('gives each step the thumbnail of its exercise', () => {
 		const states = stepStates(catalog.steps, new Map(), new Map());
-		const { steps } = treeView(catalog, { goal: null, path: [], states });
+		const { steps } = treeView(catalog, { goals: [], states });
 		const drawn = steps.filter(({ thumbnail }) => thumbnail).map(({ exerciseId }) => exerciseId);
 		expect(drawn).toEqual([
 			...['l-sit', 'l-sit', 'l-sit'],
@@ -80,14 +80,13 @@ describe('treeView', () => {
 	});
 
 	function view(
-		progress: { best?: Record<string, number>; declared?: string[]; goal?: string } = {}
+		progress: { best?: Record<string, number>; declared?: string[]; goals?: string[] } = {}
 	) {
 		const { steps } = chain;
 		const declared = new Map((progress.declared ?? []).map((id) => [id, '2026-12-01']));
 		const states = stepStates(steps, new Map(Object.entries(progress.best ?? {})), declared);
-		const goal = (progress.goal && steps.get(progress.goal)) || null;
-		const path = goal ? pathTo(steps, goal.id) : [];
-		return treeView(chain, { goal, path, states });
+		const goals = (progress.goals ?? []).flatMap((id) => goalPath(steps, id, states) ?? []);
+		return treeView(chain, { goals, states });
 	}
 
 	function stepOf(tree: ReturnType<typeof view>, id: string) {
@@ -97,12 +96,18 @@ describe('treeView', () => {
 	}
 
 	it('marks the links still ahead on the way to the goal', () => {
-		expect(view({ goal: 'c', best: { b: 10 } }).links).toEqual([
+		expect(view({ goals: ['c'], best: { b: 10 } }).links).toEqual([
 			{ from: 'e', to: 'f', ahead: false },
 			{ from: 'a', to: 'b', ahead: false },
 			{ from: 'b', to: 'c', ahead: true },
 			{ from: 'c', to: 'd', ahead: false }
 		]);
+	});
+
+	it('marks the paths of all the goals', () => {
+		const tree = view({ goals: ['f', 'b', 'ghost'] });
+		expect(tree.goalIds).toEqual(['f', 'b']);
+		expect(tree.links.filter(({ ahead }) => ahead).map(({ to }) => to)).toEqual(['f', 'b']);
 	});
 
 	it('tells the reinforcement from what leads to a skill', () => {
@@ -113,11 +118,9 @@ describe('treeView', () => {
 			helper: { requires: ['first'] },
 			alone: {}
 		});
-		const partsOf = (goalId: string | null) => {
-			const goal = (goalId && tree.steps.get(goalId)) || null;
-			const path = goal ? pathTo(tree.steps, goal.id) : [];
-			const states = stepStates(tree.steps, new Map(), new Map());
-			const { steps } = treeView(tree, { goal, path, states });
+		const partsOf = (...goalIds: string[]) => {
+			const read = { goalIds, results: [], declared: new Map() };
+			const { steps } = treeView(tree, progressOf(tree.steps, read, '2026-12-29'));
 			return steps.map(({ reinforcement, forGoal }) => [reinforcement, forGoal]);
 		};
 		expect(partsOf('figure')).toEqual([
@@ -127,7 +130,15 @@ describe('treeView', () => {
 			[true, 'reinforcement'],
 			[true, null]
 		]);
-		expect(partsOf(null).every(([, forGoal]) => forGoal === null)).toBe(true);
+		// Le chemin d'un objectif passe avant ce qui en renforce un autre.
+		expect(partsOf('figure', 'first').map(([, forGoal]) => forGoal)).toEqual([
+			'path',
+			'path',
+			'path',
+			'reinforcement',
+			null
+		]);
+		expect(partsOf().every(([, forGoal]) => forGoal === null)).toBe(true);
 	});
 
 	it('tells what declaring a step would also pass', () => {

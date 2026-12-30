@@ -1,9 +1,10 @@
-// L'accueil : la session, la suite de jours et l'avancement vers l'objectif. Sans accès à
-// la base.
+// L'accueil : la session, celles qu'on peut choisir à la place, la suite de jours et l'avancement
+// vers chaque objectif. Sans accès à la base.
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
 import type { Step } from '#lib/server/catalog/schema.js';
 import {
 	pathProgress,
+	type GoalPath,
 	type LastTrained,
 	type Progress,
 	type SessionPlan,
@@ -37,41 +38,47 @@ export interface HomeStreak {
 export interface HomeView {
 	now: Date;
 	plan: SessionPlan;
+	/** Les nouvelles sessions qu'on peut lui préférer, voir `otherSessions`. */
+	others: SessionPlan[];
 	streak: HomeStreak;
-	goal: HomeGoal | null;
+	/** Dans l'ordre où ils ont été ajoutés. */
+	goals: HomeGoal[];
 }
 
 export function homeView(
 	{ exercises }: Pick<Catalog, 'exercises'>,
-	{ progress, plan }: { progress: Progress; plan: SessionPlan },
+	{
+		progress: { goals, states, streak, lastTrained, calendar },
+		plan,
+		others
+	}: { progress: Progress; plan: SessionPlan; others: SessionPlan[] },
 	now: Date
 ): HomeView {
-	const { goal, path, current, states, streak, lastTrained, calendar } = progress;
-
 	const view = ({ id, exercise, criterion }: Step): HomeStep => {
 		const found = exercises.get(exercise);
 		if (!found) throw new Error(`Exercise ${exercise} is missing from the bank`);
 		const { name, measure, thumbnail } = found;
 		return { id, criterion, name, measure, thumbnail };
 	};
-	/** Arrondie vers le bas. */
-	const percentOf = (value: number) => Math.floor((value / path.length) * 100);
+	const goalView = ({ goal, path, current }: GoalPath): HomeGoal => ({
+		...view(goal),
+		// Arrondie vers le bas.
+		percent: Math.floor((pathProgress(path, states) / path.length) * 100),
+		passed: path.filter(({ id }) => states.get(id)?.status === 'passed').length,
+		total: path.length,
+		current: current.map((step) => ({
+			...view(step),
+			exerciseId: step.exercise,
+			best: states.get(step.id)?.best ?? 0
+		})),
+		parts: path.map(({ id }) => states.get(id)?.progress ?? 0).sort((a, b) => b - a)
+	});
 
 	return {
 		now,
 		plan,
+		others,
 		streak: { days: streak, last: lastTrained, calendar },
-		goal: goal && {
-			...view(goal),
-			percent: percentOf(pathProgress(path, states)),
-			passed: path.filter(({ id }) => states.get(id)?.status === 'passed').length,
-			total: path.length,
-			current: current.map((step) => ({
-				...view(step),
-				exerciseId: step.exercise,
-				best: states.get(step.id)?.best ?? 0
-			})),
-			parts: path.map(({ id }) => states.get(id)?.progress ?? 0).sort((a, b) => b - a)
-		}
+		goals: goals.map(goalView)
 	};
 }

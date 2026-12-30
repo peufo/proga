@@ -8,11 +8,13 @@ import {
 	canStartNew,
 	durationText,
 	exerciseSummary,
+	goalText,
 	lightText,
 	nextText,
 	overText,
 	passedStepsText,
 	reasonText,
+	sessionSummary,
 	stopText,
 	stretchSummary,
 	unsentDraftText,
@@ -32,7 +34,7 @@ it('sums up an exercise on a normal and in a light session', () => {
 it('sums up a stretch, and names the block under way', () => {
 	expect(stretchSummary({ stretch: fold, count: 4 })).toBe('4 × 30\u00a0s');
 	expect(stretchSummary({ stretch, count: 1 })).toBe('1 × 30\u00a0s de chaque côté');
-	const session = { date: '2026-12-29', sessionId: 'session-1' };
+	const session = { date: '2026-12-29', sessionId: 'session-1', goalId: 'hold-1' };
 	const sets = { ...session, light: false, kind: 'sets' } as const;
 	expect(blockOf(newDraft(exercise, sets))).toBe('Figure');
 	expect(blockOf(newDraft(reinforcement, sets))).toBe('Renforcement');
@@ -58,8 +60,9 @@ it('says why the session is light, or how it would be', () => {
 
 it('says why nothing is proposed', () => {
 	const title = (changes: Partial<SessionPlan>) => overText({ ...plan, ...changes }).title;
-	expect(title({ goal: 'missing' })).toBe('Choisis d’abord une étape à viser');
-	expect(title({ goal: 'passed' })).toBe('Objectif atteint');
+	expect(title({ goals: { total: 0, open: 0 } })).toBe('Choisis d’abord une étape à viser');
+	expect(title({ goals: { total: 1, open: 0 } })).toBe('Objectif atteint');
+	expect(title({ goals: { total: 2, open: 0 } })).toBe('Objectifs atteints');
 	expect(title({ done })).toBe('Session terminée');
 	expect(title({})).toBe('Rien à faire pour l’instant');
 });
@@ -67,7 +70,19 @@ it('says why nothing is proposed', () => {
 it('offers another session once something is done', () => {
 	expect(canStartNew(plan)).toBe(false);
 	expect(canStartNew({ ...plan, done })).toBe(true);
-	expect(canStartNew({ ...plan, done, goal: 'passed' })).toBe(false);
+	expect(canStartNew({ ...plan, done, goals: { total: 1, open: 0 } })).toBe(false);
+});
+
+it('names the goal of the session only when there are others', () => {
+	expect(goalText(plan)).toBeNull();
+	expect(goalText({ ...plan, goals: { total: 2, open: 1 } })).toBe('Tenue (20\u00a0s)');
+	expect(goalText({ ...plan, goal: null, goals: { total: 2, open: 0 } })).toBeNull();
+});
+
+it('sums up a session to choose in one line', () => {
+	const full = { ...plan, queue: [exercise, reinforcement] };
+	expect(sessionSummary(selectionOf(full, 40))).toBe('8\u00a0min · abdos · Tenue');
+	expect(sessionSummary(selectionOf(plan, 40))).toBe('3\u00a0min · Tenue');
 });
 
 it('lists the steps passed', () => {
@@ -128,6 +143,7 @@ it('tells the sets of another day still on the phone, one or more', () => {
 	const draft = newDraft(exercise, {
 		date: '2026-12-28',
 		sessionId: 'session-1',
+		goalId: 'hold-1',
 		light: false,
 		kind: 'sets'
 	});

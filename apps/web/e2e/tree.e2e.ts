@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { holdThenFail, open, signIn } from './helpers';
 
 // L'arbre au format téléphone. La seed : les deux points de départ sont franchis, le L-sit groupé
-// est en cours et l'objectif est le L-sit de 30 s. Chaque test remet l'objectif et les acquis.
+// est en cours et l'objectif est le L-sit de 30 s. Chaque test remet les objectifs et les acquis.
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -52,26 +52,45 @@ test('says what reinforces a step, without an arrow for it', async ({ page }) =>
 	await expect(sheet(page).getByText(/^Renforcée par/)).toHaveCount(0);
 });
 
-test('chooses a goal', async ({ page }) => {
+test('adds a goal, then removes it', async ({ page }) => {
 	await act(page, lsit10, 'Viser cette étape');
-	await expect(page.getByText(/^Objectif\s: L‑sit \(10\ss\)$/)).toBeVisible();
+	await expect(page.getByText(/^Objectifs\s: L‑sit \(30\ss\) et L‑sit \(10\ss\)$/)).toBeVisible();
 	await expect(step(page, lsit10)).toHaveAccessibleName(/objectif$/);
-	await expect(step(page, lsit30)).not.toHaveAccessibleName(/objectif$/);
+	await expect(step(page, lsit30)).toHaveAccessibleName(/objectif$/);
 
-	await act(page, lsit30, 'Viser cette étape');
+	await step(page, lsit10).click();
+	await expect(sheet(page).getByText('C’est un de tes objectifs')).toBeVisible();
+	const choose = sheet(page).getByRole('button', { name: 'Viser cette étape', exact: true });
+	await expect(choose).toHaveCount(0);
+	await sheet(page).getByRole('button', { name: 'Ne plus viser cette étape' }).click();
+	await expect(sheet(page)).toBeHidden();
 	await expect(page.getByText(/^Objectif\s: L‑sit \(30\ss\)$/)).toBeVisible();
+	await expect(step(page, lsit10)).not.toHaveAccessibleName(/objectif$/);
+	await step(page, lsit30).click();
+	await expect(sheet(page).getByText('C’est ton objectif')).toBeVisible();
 });
 
-test('follows a second skill, apart from the first', async ({ page }) => {
+test('follows a second skill beside the first', async ({ page }) => {
 	const handstand30 = /^Handstand, 30\ss/;
+	const pike = /^Position piquée, (0 sur )?20\ss/;
 	await act(page, handstand30, 'Viser cette étape');
-	await expect(page.getByText(/^Objectif\s: Handstand \(30\ss\)$/)).toBeVisible();
+	await expect(
+		page.getByText(/^Objectifs\s: L‑sit \(30\ss\) et Handstand \(30\ss\)$/)
+	).toBeVisible();
 	await expect(step(page, handstand30)).toHaveAccessibleName(/à venir, objectif$/);
-	await expect(step(page, /^Position piquée, (0 sur )?20\ss/)).toHaveAccessibleName(/en cours$/);
+	await expect(step(page, lsit30)).toHaveAccessibleName(/à venir, objectif$/);
+	await expect(step(page, pike)).toHaveAccessibleName(/en cours$/);
 	await expect(step(page, /^Handstand dos au mur, /)).toHaveAccessibleName(/à venir$/);
-	await expect(step(page, lsit30)).not.toHaveAccessibleName(/objectif$/);
 
-	await act(page, lsit30, 'Viser cette étape');
+	// Les deux chemins restent, et rien d'autre.
+	await page.getByRole('button', { name: 'Renforcement', exact: true }).click();
+	await page.getByRole('button', { name: 'Mes objectifs seuls', exact: true }).click();
+	for (const name of [handstand30, pike, lsit30, tuck])
+		await expect(step(page, name)).toHaveCount(1);
+	await expect(step(page, /^Crunch, /)).toHaveCount(0);
+
+	await act(page, handstand30, 'Ne plus viser cette étape');
+	await expect(step(page, handstand30)).toHaveCount(0);
 	await expect(step(page, lsit30)).toHaveAccessibleName(/objectif$/);
 });
 
@@ -146,7 +165,7 @@ test('keeps the sheet open and says so when the network is down', async ({ page,
 	await sheet(page).getByRole('button', { name: 'Viser cette étape' }).click();
 	await expect(sheet(page)).toBeHidden();
 	await expect(page.getByRole('alert')).toHaveCount(0);
-	await act(page, lsit30, 'Viser cette étape');
+	await act(page, lsit10, 'Ne plus viser cette étape');
 });
 
 test('tells a failure while the sheet shows another step', async ({ page }) => {

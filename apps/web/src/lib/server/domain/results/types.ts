@@ -18,6 +18,8 @@ export interface Result {
 	exerciseId: string;
 	/** Commun aux résultats d'une même session ; `null` pour une saisie sur la fiche. */
 	sessionId: string | null;
+	/** Étape visée par la session ; `null` pour une saisie sur la fiche. */
+	goalId: string | null;
 	/** Jour civil, `AAAA-MM-JJ`. */
 	date: string;
 	/** Valeur de chaque série, dans la mesure de l'exercice. */
@@ -31,8 +33,9 @@ export interface ResultInput {
 	/** Fourni par le client, il rend la création rejouable. */
 	id?: string;
 	exerciseId: string;
-	/** Ne change plus après la création. */
+	/** Ne change plus après la création, `goalId` non plus. */
 	sessionId?: string;
+	goalId?: string | null;
 	date: string;
 	sets: number[];
 	session?: ResultSession;

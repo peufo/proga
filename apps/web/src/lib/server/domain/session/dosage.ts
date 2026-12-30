@@ -248,7 +248,7 @@ export type LightReason = 'failure' | 'two-sessions';
  * rester sans fin. La récupération demande du temps : la dernière doit dater d'hier au plus, et
  * celle d'avant d'avant-hier au plus.
  *
- * @param results résultats de la figure seulement : un exercice de renforcement n'en propose pas
+ * @param results ceux des figures seulement : un exercice de renforcement n'en propose pas
  */
 export function lightReason(results: readonly SessionResult[], at: SessionAt): LightReason | null {
 	const before = results.filter((result) => result.sessionId !== null && !isIn(result, at));

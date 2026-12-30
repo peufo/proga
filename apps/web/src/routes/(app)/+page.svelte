@@ -5,6 +5,7 @@
 	import StreakDays from '#lib/components/home/StreakDays.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { formatToday } from '#lib/format/dates.js';
+	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import type { HomeView } from '#lib/server/web/home.js';
 	import IconLink from '#lib/ui/IconLink.svelte';
 	import type { PageProps } from './$types';
@@ -28,8 +29,9 @@
 
 	/** Le brouillon de la session, lu seulement : la page Session l'écrit et l'envoie. */
 	let pending = $state.raw<PendingDraft | null>(null);
-	/** Durée choisie sur ce téléphone, lue avec le brouillon. */
-	let chosen = $state<number | null>(null);
+	/** Durées choisies sur ce téléphone, lues avec le brouillon. */
+	let chosen = $state.raw<ChoiceStore | null>(null);
+	const minutesOf = (plan: SessionPlan) => chosen?.choicesFor(plan).minutes ?? defaultMinutes(plan);
 	/** Le jour a changé : l'accueil d'hier attend d'être relu, ou n'a pas pu l'être. */
 	let stale = $state<'waiting' | 'failed' | null>(null);
 	const notice = $derived(
@@ -44,7 +46,7 @@
 	function readDraft() {
 		const draft = new DraftStore(data.user.id, () => localStorage).read();
 		pending = pendingDraft(draft, Date.now());
-		chosen = new ChoiceStore(data.user.id, () => localStorage).choicesFor(home.plan).minutes;
+		chosen = new ChoiceStore(data.user.id, () => localStorage);
 	}
 
 	async function read(): Promise<HomeView> {
@@ -112,7 +114,8 @@
 		</PageHeader>
 		<SessionCard
 			plan={home.plan}
-			minutes={chosen ?? defaultMinutes(home.plan)}
+			others={home.others}
+			{minutesOf}
 			{pending}
 			{notice}
 			{reading}
@@ -120,12 +123,12 @@
 		/>
 	</div>
 
-	{#if home.goal || home.streak.last !== 'never'}
+	{#if home.goals.length > 0 || home.streak.last !== 'never'}
 		<StreakDays
 			streak={home.streak}
 			unsent={pending?.draft.sets.length ? pending.draft.date : null}
 			{notice}
 		/>
 	{/if}
-	{#if home.goal}<GoalProgress goal={home.goal} />{/if}
+	{#each home.goals as goal (goal.id)}<GoalProgress {goal} />{/each}
 </div>

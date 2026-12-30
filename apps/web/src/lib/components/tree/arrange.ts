@@ -5,7 +5,7 @@ import { placeSteps, type Place } from './placement';
 export interface ViewOptions {
 	/** Montre aussi les étapes qui ne mènent à aucune figure. */
 	reinforcement: boolean;
-	/** Ne montre que le chemin de l'objectif et, avec `reinforcement`, ce qui le renforce. */
+	/** Ne montre que les chemins des objectifs et, avec `reinforcement`, ce qui les renforce. */
 	goalOnly: boolean;
 }
 
@@ -17,18 +17,19 @@ export interface ArrangedTree {
 	/** Dans l'ordre de lecture : ligne par ligne, puis vers la droite. */
 	steps: PlacedStep[];
 	links: TreeLink[];
-	goalId: string | null;
+	goalIds: string[];
 	/** Étape sur laquelle la grille s'ouvre. */
 	focusId: string | null;
 }
 
 export function arrange(
-	{ steps, links, goalId }: TreeView,
+	{ steps, links, goalIds }: TreeView,
 	{ reinforcement, goalOnly }: ViewOptions
 ): ArrangedTree {
+	const hasGoal = goalIds.length > 0;
 	const isShown = (step: TreeStep) => {
 		if (step.forGoal === 'path') return true;
-		if (goalOnly && goalId !== null) return reinforcement && step.forGoal !== null;
+		if (goalOnly && hasGoal) return reinforcement && step.forGoal !== null;
 		return reinforcement || !step.reinforcement;
 	};
 	const shown = steps.filter(isShown);
@@ -40,16 +41,16 @@ export function arrange(
 		})
 		.sort((a, b) => a.row - b.row || a.column - b.column);
 
-	// L'étape en cours la plus avancée du chemin ; de tout l'arbre sans objectif. À égalité, celle de
+	// L'étape en cours la plus avancée des chemins ; de tout l'arbre sans objectif. À égalité, celle de
 	// la ligne du haut.
 	const [furthest] = placed
-		.filter(({ status, forGoal }) => status === 'current' && (!goalId || forGoal === 'path'))
+		.filter(({ status, forGoal }) => status === 'current' && (!hasGoal || forGoal === 'path'))
 		.sort((a, b) => b.depth - a.depth);
 	return {
 		steps: placed,
 		links: links.filter(({ from, to }) => places.has(from) && places.has(to)),
-		goalId,
-		focusId: furthest?.id ?? goalId
+		goalIds,
+		focusId: furthest?.id ?? goalIds[0] ?? null
 	};
 }
 

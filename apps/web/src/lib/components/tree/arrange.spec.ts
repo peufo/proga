@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '#lib/server/catalog/index.js';
-import { pathTo, stepStates } from '#lib/server/domain/index.js';
+import { pathTo, progressOf } from '#lib/server/domain/index.js';
 import { treeView, type TreeStep, type TreeView } from '#lib/server/web/tree.js';
 import { arrange, DEFAULT_OPTIONS, OptionsStore, type PlacedStep } from './arrange';
 import { placeSteps, type PlaceableStep } from './placement';
@@ -20,12 +20,10 @@ const cellsOf = (steps: readonly PlaceableStep[]) =>
 		[...placeSteps(steps)].map(([id, { column, row }]) => [id, `${column}:${row}`])
 	);
 
-/** L'arbre versionné, avec `goalId` pour objectif. */
-function realTree(goalId: string | null = null): TreeView {
-	const { steps } = catalog;
-	const states = stepStates(steps, new Map(), new Map());
-	const goal = (goalId && steps.get(goalId)) || null;
-	return treeView(catalog, { goal, path: goal ? pathTo(steps, goal.id) : [], states });
+/** L'arbre versionné, avec `goalIds` pour objectifs. */
+function realTree(...goalIds: string[]): TreeView {
+	const read = { goalIds, results: [], declared: new Map() };
+	return treeView(catalog, progressOf(catalog.steps, read, '2026-12-29'));
 }
 
 const sizeOf = (steps: readonly PlacedStep[]) => ({
@@ -147,6 +145,15 @@ describe('arrange', () => {
 		expect(idsOf(true)).not.toContain('crunch-1');
 	});
 
+	it('keeps the paths of all the goals with the goal option', () => {
+		const ids = arrange(realTree('handstand-1', 'l-sit-1'), {
+			reinforcement: false,
+			goalOnly: true
+		}).steps.map(({ id }) => id);
+		const paths = ['handstand-1', 'l-sit-1'].flatMap((id) => pathTo(catalog.steps, id));
+		expect(ids.toSorted()).toEqual(paths.map(({ id }) => id).toSorted());
+	});
+
 	it('always shows the goal, even when it is a reinforcement', () => {
 		const { steps } = arrange(realTree('push-up-1'), { reinforcement: false, goalOnly: false });
 		expect(steps.map(({ id }) => id)).toEqual(
@@ -161,14 +168,14 @@ describe('arrange', () => {
 	});
 
 	it('does not move when the goal changes', () => {
-		const cells = (goal: string | null) =>
-			arrange(realTree(goal), DEFAULT_OPTIONS).steps.map(({ id, column, row }) => [
+		const cells = (...goals: string[]) =>
+			arrange(realTree(...goals), DEFAULT_OPTIONS).steps.map(({ id, column, row }) => [
 				id,
 				column,
 				row
 			]);
-		expect(cells('handstand-3')).toEqual(cells(null));
-		expect(cells('l-sit-3')).toEqual(cells(null));
+		expect(cells('handstand-3')).toEqual(cells());
+		expect(cells('l-sit-3')).toEqual(cells());
 	});
 
 	describe('opens', () => {
@@ -179,8 +186,8 @@ describe('arrange', () => {
 			...{ wouldPass: [], wouldLose: [] },
 			...more
 		});
-		const focusOf = (steps: TreeStep[], goalId: string | null = null) =>
-			arrange({ steps, links: [], goalId }, DEFAULT_OPTIONS).focusId;
+		const focusOf = (steps: TreeStep[], ...goalIds: string[]) =>
+			arrange({ steps, links: [], goalIds }, DEFAULT_OPTIONS).focusId;
 		const current = { status: 'current' } as const;
 
 		it('on the current step of the path, then on the goal', () => {
@@ -190,6 +197,13 @@ describe('arrange', () => {
 				'a'
 			);
 			expect(focusOf([step('a', { forGoal: 'path' }), goal, ...aside], 'goal')).toBe('goal');
+		});
+
+		it('on the furthest current step of all the paths', () => {
+			const path = { forGoal: 'path', ...current } as const;
+			const steps = [step('near', path), step('a', { forGoal: 'path', status: 'passed' })];
+			const far = step('far', { requires: ['a'], ...path });
+			expect(focusOf([...steps, far], 'near', 'far')).toBe('far');
 		});
 
 		it('on the furthest current step in its progression without a goal', () => {

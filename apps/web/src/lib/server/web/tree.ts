@@ -16,7 +16,7 @@ export interface TreeStep
 	reinforcedBy: string[];
 	/** Vrai si elle ne mène à aucune figure : une figure est une étape que d'autres renforcent. */
 	reinforcement: boolean;
-	/** Sur le chemin de l'objectif, ou parmi ce qui renforce ce chemin. */
+	/** Sur le chemin d'un objectif, ou parmi ce qui renforce ces chemins. */
 	forGoal: 'path' | 'reinforcement' | null;
 	/**
 	 * Étape qui franchit celle-ci sans compter sa propre déclaration : elle-même par une série, ou
@@ -32,7 +32,7 @@ export interface TreeStep
 export interface TreeLink {
 	from: string;
 	to: string;
-	/** Vrai s'il reste à parcourir vers l'objectif. */
+	/** Vrai s'il reste à parcourir vers un objectif. */
 	ahead: boolean;
 }
 
@@ -40,13 +40,14 @@ export interface TreeView {
 	/** Dans l'ordre du fichier. */
 	steps: TreeStep[];
 	links: TreeLink[];
-	goalId: string | null;
+	/** Dans l'ordre où ils ont été ajoutés. */
+	goalIds: string[];
 }
 
 /** Ce que l'écran affiche, sans la suite de jours. */
 export function treeView(
 	{ steps: tree, exercises }: Catalog,
-	{ goal, path, states }: Pick<Progress, 'goal' | 'path' | 'states'>
+	{ goals, states }: Pick<Progress, 'goals' | 'states'>
 ): TreeView {
 	const isPassed = ({ id }: Step) => states.get(id)?.status === 'passed';
 	const before = (step: Step) => pathTo(tree, step.id).filter((other) => other !== step);
@@ -65,8 +66,9 @@ export function treeView(
 	const figures = withPaths(
 		[...tree.values()].flatMap(({ id, reinforcedBy = [] }) => (reinforcedBy.length > 0 ? id : []))
 	);
-	const onPath = new Set(path.map(({ id }) => id));
-	const reinforcing = withPaths(path.flatMap(({ reinforcedBy = [] }) => reinforcedBy));
+	const paths = goals.flatMap(({ path }) => path);
+	const onPath = new Set(paths.map(({ id }) => id));
+	const reinforcing = withPaths(paths.flatMap(({ reinforcedBy = [] }) => reinforcedBy));
 	const goalPartOf = ({ id }: Step): TreeStep['forGoal'] => {
 		if (onPath.has(id)) return 'path';
 		return reinforcing.has(id) ? 'reinforcement' : null;
@@ -106,5 +108,5 @@ export function treeView(
 	const links = steps.flatMap(({ id, requires, status }) =>
 		requires.map((from) => ({ from, to: id, ahead: onPath.has(id) && status !== 'passed' }))
 	);
-	return { steps, links, goalId: goal?.id ?? null };
+	return { steps, links, goalIds: goals.map(({ goal }) => goal.id) };
 }

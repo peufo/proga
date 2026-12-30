@@ -10,20 +10,27 @@ import SessionCard from './SessionCard.svelte';
 const plan: SessionPlan = { ...session, today: '2026-12-30' };
 
 function pending(action: PendingDraft['action'], date: string): PendingDraft {
-	const draft = newDraft(exercise, { date, sessionId: 'session-1', light: false, kind: 'sets' });
+	const draft = newDraft(exercise, {
+		date,
+		sessionId: 'session-1',
+		goalId: 'hold-1',
+		light: false,
+		kind: 'sets'
+	});
 	return { action, draft: { ...draft, sets: [12, 12] } };
 }
 
 const show = (props: {
 	plan?: SessionPlan;
-	minutes?: number;
+	others?: SessionPlan[];
+	minutesOf?: () => number;
 	pending?: PendingDraft;
 	notice?: string;
 	onretry?: () => void;
 }) =>
 	render(SessionCard, {
 		plan,
-		minutes: 40,
+		minutesOf: () => 40,
 		pending: null,
 		notice: null,
 		reading: false,
@@ -55,17 +62,17 @@ describe('SessionCard', () => {
 		await expect.element(page.getByText('Renforcement : abdos')).toBeVisible();
 		await expect.element(page.getByText(/Crunch.*Battement/)).toBeVisible();
 
-		await rerender({ plan: full, minutes: 20 });
+		await rerender({ plan: full, minutesOf: () => 20 });
 		await expect.element(page.getByText('Battement')).not.toBeInTheDocument();
 	});
 
 	it('tells a light session, up to 20 min', async () => {
 		const light: SessionPlan = { ...plan, lightReason: 'failure' };
-		const { rerender } = await show({ plan: light, minutes: 20 });
+		const { rerender } = await show({ plan: light, minutesOf: () => 20 });
 		await expect.element(page.getByText(/session légère/)).toBeVisible();
 		await expect.element(page.getByText('1 × 12 s')).toBeVisible();
 
-		await rerender({ plan: light, minutes: 40 });
+		await rerender({ plan: light, minutesOf: () => 40 });
 		await expect.element(page.getByText('3 × 12 s · repos 1 min')).toBeVisible();
 	});
 
@@ -85,10 +92,11 @@ describe('SessionCard', () => {
 	});
 
 	it.each([
-		['missing', 'Choisis d’abord une étape à viser', 'Choisir un objectif'],
-		['passed', 'Objectif atteint', 'Voir la progression']
-	] as const)('leads to the tree with a goal %s', async (goal, name, action) => {
-		await show({ plan: { ...plan, goal, queue: [] } });
+		[0, 'Choisis d’abord une étape à viser', 'Choisir un objectif'],
+		[1, 'Objectif atteint', 'Voir la progression'],
+		[2, 'Objectifs atteints', 'Voir la progression']
+	] as const)('leads to the tree with %i goals, all passed', async (total, name, action) => {
+		await show({ plan: { ...plan, goal: null, goals: { total, open: 0 }, queue: [] } });
 		await expect.element(title(name)).toBeVisible();
 		await expect.element(link(action)).toHaveAttribute('href', '/tree');
 	});
@@ -131,5 +139,77 @@ describe('SessionCard', () => {
 		await expect.element(page.getByText('Mise à jour…')).toBeVisible();
 		expect(page.getByRole('button').query()).toBeNull();
 		expect(page.getByRole('link').query()).toBeNull();
+	});
+});
+
+describe('sessions to choose', () => {
+	const goals = { total: 2, open: 2 };
+	const several: SessionPlan = { ...plan, goals };
+	const other: SessionPlan = {
+		...several,
+		goal: { id: 'handstand-3', name: 'Handstand', measure: 'seconds', criterion: 30 },
+		queue: [{ ...exercise, name: 'Position piquée' }, reinforcement]
+	};
+	const choice = (name: RegExp) => page.getByRole('link', { name });
+	const done = [{ name: 'Tenue', measure: 'seconds' as const, sets: [12] }];
+
+	it('come under the suggested one', async () => {
+		await show({ plan: several, others: [other] });
+		await expect.element(title('Session suggérée')).toBeVisible();
+		await expect.element(page.getByText('Tenue (20\u00a0s)')).toBeVisible();
+		await expect.element(title('Autres sessions')).toBeVisible();
+		const handstand = choice(/^Handstand \(30\ss\) 8\smin · abdos · Position piquée$/);
+		await expect.element(handstand).toHaveAttribute('href', '/session?goal=handstand-3');
+		const [first, second] = page.getByRole('link').elements();
+		expect(first?.textContent.trim()).toBe('Ouvrir la session');
+		expect(second?.textContent).toMatch(/Handstand/);
+	});
+
+	it('are all new ones during a session, the suggested one marked', async () => {
+		await show({ plan: { ...several, done }, others: [other, several] });
+		await expect.element(title('Session')).toBeVisible();
+		await expect.element(link('Continuer la session')).toHaveAttribute('href', '/session');
+		await expect.element(title('Nouvelle session')).toBeVisible();
+		expect(link('Nouvelle session').query()).toBeNull();
+		await expect
+			.element(choice(/^Handstand \(30\ss\) Suggérée/))
+			.toHaveAttribute('href', '/session?new&goal=handstand-3');
+		await expect.element(choice(/^Tenue \(20\ss\) 3\smin/)).toBeVisible();
+	});
+
+	it('follow a session that is over', async () => {
+		await show({ plan: { ...several, queue: [], done }, others: [other, several] });
+		await expect.element(title('Session terminée')).toBeVisible();
+		await expect.element(choice(/^Handstand/)).toBeVisible();
+		expect(link('Nouvelle session').query()).toBeNull();
+	});
+
+	it('are hidden by sets not sent yet, or while the day is being read', async () => {
+		const { rerender } = await show({
+			plan: several,
+			others: [other],
+			pending: pending('resume', plan.today)
+		});
+		await expect.element(link('Reprendre')).toBeVisible();
+		expect(choice(/Handstand/).query()).toBeNull();
+		await rerender({ pending: null, notice: 'Mise à jour…' });
+		await expect.element(page.getByText('Mise à jour…')).toBeVisible();
+		expect(choice(/Handstand/).query()).toBeNull();
+	});
+
+	it('change nothing with a single goal', async () => {
+		await show({});
+		await expect.element(title('Session')).toBeVisible();
+		expect(page.getByText('Tenue (20\u00a0s)').query()).toBeNull();
+		expect(title('Autres sessions').query()).toBeNull();
+	});
+
+	it('keep a long line within the width of a phone', async () => {
+		await page.viewport(375, 667);
+		const name = 'Étirement de l’avant de la hanche contre un mur';
+		const long = { ...other, goal: other.goal && { ...other.goal, name } };
+		await show({ plan: several, others: [{ ...long, queue: [{ ...exercise, name }] }] });
+		await expect.element(choice(/^Étirement/)).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(375);
 	});
 });

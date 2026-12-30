@@ -19,16 +19,16 @@ const sessionId = randomUUID();
 let owner: string;
 beforeEach(async () => {
 	owner = await createTestUser(db);
-	await progress.chooseGoal(owner, 'hang');
+	await progress.addGoal(owner, 'hang');
 });
 
 it('follows a first session, from the set to situate oneself to the end', async () => {
-	const [first] = (await sessions.plan(owner, now, sessionId)).queue;
+	const [first] = (await sessions.plan(owner, now, { sessionId })).queue;
 	expect(first).toMatchObject({ exerciseId: 'hang', normal: { opening: 'situate' } });
 
 	const id = first?.ids.opening ?? '';
 	await results.save(owner, { id, exerciseId: 'hang', sessionId, date: today, sets: [9] });
-	const [then] = (await sessions.plan(owner, now, sessionId)).queue;
+	const [then] = (await sessions.plan(owner, now, { sessionId })).queue;
 	expect(then).toMatchObject({ objective: { target: 6 }, normal: { opening: null, count: 3 } });
 
 	await results.save(owner, {
@@ -39,11 +39,11 @@ it('follows a first session, from the set to situate oneself to the end', async 
 		sets: [6, 6, 6],
 		session: { target: 6, feedback: 'good', light: false }
 	});
-	const over = await sessions.plan(owner, now, sessionId);
-	expect(over).toMatchObject({ today, goal: 'open', queue: [{ done: true }] });
+	const over = await sessions.plan(owner, now, { sessionId });
+	expect(over).toMatchObject({ today, goals: { open: 1 }, queue: [{ done: true }] });
 	expect(over.done).toMatchObject([{ sets: [9, 6, 6, 6] }]);
 
-	const [following] = (await sessions.plan(owner, now, NEW_SESSION)).queue;
+	const [following] = (await sessions.plan(owner, now, { sessionId: NEW_SESSION })).queue;
 	expect(following).toMatchObject({ objective: { target: 7, reason: 'good' } });
 });
 
@@ -56,7 +56,8 @@ it('follows a feedback corrected on the exercise sheet', async () => {
 		date: '2026-12-29',
 		sets: [6, 6, 6]
 	};
-	const objective = async () => (await sessions.plan(owner, now, NEW_SESSION)).queue[0]?.objective;
+	const objective = async () =>
+		(await sessions.plan(owner, now, { sessionId: NEW_SESSION })).queue[0]?.objective;
 
 	await results.save(owner, { ...noted, session });
 	expect(await objective()).toMatchObject({ target: 5, reason: 'failure' });
@@ -78,7 +79,7 @@ it('reads the results in the order they were noted', async () => {
 			session: { target, feedback, light: false }
 		});
 	}
-	const [exercise] = (await sessions.plan(owner, now, NEW_SESSION)).queue;
+	const [exercise] = (await sessions.plan(owner, now, { sessionId: NEW_SESSION })).queue;
 	expect(exercise?.objective).toMatchObject({ target: 4, reason: 'failure' });
 });
 
@@ -86,17 +87,33 @@ it('ignores the goal and the results of another account', async () => {
 	const other = await createTestUser(db, 'other');
 	await results.create(owner, { exerciseId: 'hang', date: today, sets: [9] });
 
-	expect(await sessions.plan(other, now)).toMatchObject({ goal: 'missing', done: [] });
-	await progress.chooseGoal(other, 'hang');
+	expect(await sessions.plan(other, now)).toMatchObject({
+		goal: null,
+		goals: { total: 0 },
+		done: []
+	});
+	await progress.addGoal(other, 'hang');
 	expect((await sessions.plan(other, now)).queue[0]?.normal.opening).toBe('situate');
 });
 
 it('gives the progress the session was planned from', async () => {
-	await results.create(owner, { exerciseId: 'hang', sessionId, date: today, sets: [10] });
+	const { id } = await results.create(owner, {
+		exerciseId: 'hang',
+		sessionId,
+		date: today,
+		sets: [10]
+	});
+	await db.result.update({ where: { id }, data: { createdAt: now } });
 
-	expect(await sessions.today(owner, now, sessionId)).toMatchObject({
-		progress: { goal: { id: 'hang' }, current: [], streak: 1 },
-		plan: { today, goal: 'passed', queue: [{ done: true }], passed: [{ criterion: 10 }] }
+	expect(await sessions.today(owner, now)).toMatchObject({
+		progress: { goals: [{ goal: { id: 'hang' }, current: [] }], streak: 1 },
+		plan: {
+			sessionId,
+			today,
+			goals: { total: 1, open: 0 },
+			queue: [{ done: true }],
+			passed: [{ criterion: 10 }]
+		}
 	});
 });
 
@@ -106,7 +123,9 @@ describe('the session under way', () => {
 	const planned = async (minutes: number) => (await sessions.plan(owner, later(minutes))).sessionId;
 
 	/** Un résultat enregistré à `now`. */
-	async function save(changes: { date?: string; sessionId?: string } = { sessionId }) {
+	async function save(
+		changes: { date?: string; sessionId?: string; goalId?: string } = { sessionId }
+	) {
 		const { id } = await results.create(owner, {
 			exerciseId: 'hang',
 			date: today,
@@ -124,7 +143,9 @@ describe('the session under way', () => {
 
 	it('gives way to a new one when asked', async () => {
 		await save();
-		const { sessionId: other, done } = await sessions.plan(owner, later(1), NEW_SESSION);
+		const { sessionId: other, done } = await sessions.plan(owner, later(1), {
+			sessionId: NEW_SESSION
+		});
 		expect(other).not.toBe(sessionId);
 		expect(done).toEqual([]);
 	});
@@ -137,5 +158,42 @@ describe('the session under way', () => {
 	it('is not an entry of the exercise sheet', async () => {
 		await save({});
 		expect((await sessions.plan(owner, later(1))).done).toEqual([]);
+	});
+
+	it('keeps the goal it was started on, whatever is suggested', async () => {
+		await progress.addGoal(owner, 'balance');
+		expect((await sessions.plan(owner, now)).goal?.id).toBe('hang');
+		await results.save(owner, {
+			id: randomUUID(),
+			exerciseId: 'balance',
+			sessionId,
+			goalId: 'balance',
+			date: today,
+			sets: [9]
+		});
+		const plan = await sessions.plan(owner, new Date(), { sessionId });
+		expect(plan).toMatchObject({ goal: { id: 'balance' }, queue: [{ exerciseId: 'balance' }] });
+	});
+
+	it('gives way to the goal chosen, unless it is its own', async () => {
+		await progress.addGoal(owner, 'balance');
+		await save({ sessionId, goalId: 'hang' });
+		const asked = (goalId: string) => sessions.plan(owner, later(1), { goalId });
+		expect((await asked('hang')).sessionId).toBe(sessionId);
+		const other = await asked('balance');
+		expect(other.sessionId).not.toBe(sessionId);
+		expect(other).toMatchObject({ goal: { id: 'balance' }, done: [] });
+	});
+});
+
+describe('the sessions to choose', () => {
+	it('are one per goal left, the suggested one first', async () => {
+		await progress.addGoal(owner, 'balance');
+		await progress.addGoal(owner, 'stretch');
+		await progress.declareStep(owner, 'stretch', now);
+
+		const { plan, others } = await sessions.choices(owner, now);
+		expect(plan.goal?.id).toBe('hang');
+		expect(others).toMatchObject([{ goal: { id: 'balance' }, goals: { total: 3, open: 2 } }]);
 	});
 });

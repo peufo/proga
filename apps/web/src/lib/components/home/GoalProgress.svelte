@@ -8,15 +8,17 @@
 	// Où en est le chemin vers l'objectif, et les étapes en cours. L'objectif mène à l'arbre, une
 	// étape à la fiche de son exercice.
 	let { goal }: { goal: HomeGoal } = $props();
+
+	const titleId = $props.id();
 </script>
 
 <section
-	aria-labelledby="goal"
+	aria-labelledby={titleId}
 	class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface"
 >
 	<StepRow href={resolve('tree')} thumbnail={goal.thumbnail} parts={goal.parts}>
 		{#snippet title()}
-			<h2 id="goal" class="font-semibold">Objectif : {stepLabel(goal)}</h2>
+			<h2 id={titleId} class="font-semibold">Objectif : {stepLabel(goal)}</h2>
 		{/snippet}
 		{#snippet status()}
 			{goal.passed}/{goal.total}

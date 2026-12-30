@@ -6,7 +6,7 @@ import { progressOf, type Progress } from './progress';
 
 export type ProgressService = ReturnType<typeof createProgressService>;
 
-/** Objectif et acquis déclarés, et tout ce qui se calcule à partir des résultats. */
+/** Objectifs et acquis déclarés, et tout ce qui se calcule à partir des résultats. */
 export function createProgressService(db: Db, { steps }: Pick<Catalog, 'steps'>) {
 	function assertStep(stepId: string) {
 		if (!steps.has(stepId)) throw new NotFoundError(`Step ${stepId} not found`);
@@ -15,28 +15,40 @@ export function createProgressService(db: Db, { steps }: Pick<Catalog, 'steps'>)
 	return {
 		async overview(ownerId: string, now = new Date()): Promise<Progress> {
 			const today = calendarDate(now);
-			const [rows, declaredRows, goalRow] = await Promise.all([
+			const [rows, declaredRows, goalRows] = await Promise.all([
 				db.result.findMany({
 					where: { ownerId, deletedAt: null },
 					select: { exerciseId: true, date: true, sets: true }
 				}),
 				db.declaredStep.findMany({ where: { ownerId, deletedAt: null } }),
-				db.goal.findUnique({ where: { ownerId } })
+				db.goal.findMany({
+					where: { ownerId, deletedAt: null },
+					orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
+				})
 			]);
 			const results = rows.map((row) => ({ ...row, date: fromDateColumn(row.date) }));
 			const declared = new Map(
 				declaredRows.map((row) => [row.stepId, fromDateColumn(row.declaredOn)])
 			);
-			return progressOf(steps, { goalId: goalRow?.stepId ?? null, results, declared }, today);
+			const goalIds = goalRows.map(({ stepId }) => stepId);
+			return progressOf(steps, { goalIds, results, declared }, today);
 		},
 
-		/** Choisit l'étape visée, à la place de la précédente. */
-		async chooseGoal(ownerId: string, stepId: string): Promise<void> {
+		/** Ajoute une étape aux objectifs ; sans effet si elle y est déjà. */
+		async addGoal(ownerId: string, stepId: string): Promise<void> {
 			assertStep(stepId);
-			await db.goal.upsert({
-				where: { ownerId },
-				create: { ownerId, stepId },
-				update: { stepId }
+			await db.goal.createMany({ data: [{ ownerId, stepId }], skipDuplicates: true });
+			await db.goal.updateMany({
+				where: { ownerId, stepId, deletedAt: { not: null } },
+				data: { deletedAt: null }
+			});
+		},
+
+		/** Retire un objectif, même si l'étape a disparu ; sans effet s'il l'est déjà. */
+		async removeGoal(ownerId: string, stepId: string): Promise<void> {
+			await db.goal.updateMany({
+				where: { ownerId, stepId, deletedAt: null },
+				data: { deletedAt: new Date() }
 			});
 		},
 

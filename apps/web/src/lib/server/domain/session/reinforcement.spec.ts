@@ -1,9 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { buildCatalog } from '../../catalog/catalog';
 import type { Zone } from '../../catalog/schema';
-import { bestSets, pathTo, stepStates } from '../progress/progress';
-import type { SessionResult } from './dosage';
-import { reinforcementQueue } from './reinforcement';
+import { progressOf } from '../progress/progress';
+import { rankGoals, reinforcementQueue, zoneRotation, type GoalResult } from './reinforcement';
 
 const exercise = (zone: Zone) => ({
 	name: 'Exercice',
@@ -31,7 +30,7 @@ const step = (exerciseId: string, requires: string[] = [], reinforcedBy?: string
 
 /**
  * `sit` et `press` mènent à `figure`. Abdos : `crunch`, et `raise` après `knees`. Hanches : `lift` après `sit`, et
- * `kick`. Poussée : `decline` et `diamond`, après `push`.
+ * `kick`; `bridge` suit `lift`. Poussée : `decline` et `diamond`, après `push`.
  */
 const catalog = buildCatalog(
 	{
@@ -42,6 +41,7 @@ const catalog = buildCatalog(
 		knees: exercise('abs'),
 		raise: exercise('abs'),
 		lift: exercise('hips'),
+		bridge: exercise('hips'),
 		kick: exercise('hips'),
 		push: exercise('push'),
 		decline: exercise('push'),
@@ -56,6 +56,7 @@ const catalog = buildCatalog(
 			step('knees'),
 			step('raise', ['knees']),
 			step('lift', ['sit']),
+			step('bridge', ['lift'], ['crunch']),
 			step('kick'),
 			step('push'),
 			step('decline', ['push']),
@@ -65,30 +66,43 @@ const catalog = buildCatalog(
 );
 
 /** Une session par liste d'exercices, faits à 5. */
-const sessions = (...lists: string[][]): SessionResult[] =>
+const sessions = (...lists: string[][]): GoalResult[] =>
 	lists.flatMap((exercises, index) =>
 		exercises.map((exerciseId) => ({
 			exerciseId,
 			sessionId: `session-${index}`,
+			goalId: null,
 			date: '2026-12-29',
 			sets: [5],
 			session: { target: 5, feedback: 'good' as const, light: false }
 		}))
 	);
 
-function queueOf(results: SessionResult[], passed: string[] = []) {
+/** Les objectifs avant la session, leur ordre et la rotation. */
+function rankedOf(goals: string[], results: GoalResult[], passed: string[] = []) {
 	const { steps } = catalog;
 	const declared = new Map(passed.map((id) => [`${id}-1`, '2026-12-01']));
-	const states = stepStates(steps, bestSets(results), declared);
-	const path = pathTo(steps, 'figure-1');
-	const current = path.filter(({ id }) => states.get(id)?.status === 'current');
-	return reinforcementQueue(catalog, { path, current, states }, results);
+	const read = { goalIds: goals.map((id) => `${id}-1`), results, declared };
+	const { goals: targets, states } = progressOf(steps, read, '2026-12-29');
+	const rotation = zoneRotation(catalog, targets, results);
+	return { states, rotation, ranked: rankGoals(catalog, targets, rotation, results) };
+}
+
+/** Renforcement de la session de `goal`, à côté des `others`. */
+function queueOf(
+	results: GoalResult[],
+	passed: string[] = [],
+	goal = 'figure',
+	others: string[] = []
+) {
+	const { states, rotation, ranked } = rankedOf([goal, ...others], results, passed);
+	const target = ranked.find((each) => each.goal.id === `${goal}-1`);
+	assert.exists(target);
+	return reinforcementQueue(catalog, rotation, target, states, results);
 }
 const exercisesOf = (...args: Parameters<typeof queueOf>) =>
 	queueOf(...args).map(({ step }) => step.exercise);
-const zonesOf = (results: SessionResult[]) => [
-	...new Set(queueOf(results).map(({ zone }) => zone))
-];
+const zonesOf = (results: GoalResult[]) => [...new Set(queueOf(results).map(({ zone }) => zone))];
 
 describe('exercises of a zone', () => {
 	it('are the step in progress of each progression, or its last one once passed', () => {
@@ -131,5 +145,49 @@ describe('zones', () => {
 	it('ignore the figure and what was noted on the sheet of an exercise', () => {
 		const entry = sessions(['crunch']).map((result) => ({ ...result, sessionId: null }));
 		expect(zonesOf([...sessions(['sit']), ...entry])).toEqual(['abs', 'hips', 'push']);
+	});
+});
+
+describe('several goals', () => {
+	const orderOf = (goals: string[], results: GoalResult[], passed?: string[]) =>
+		rankedOf(goals, results, passed).ranked.map(({ goal }) => goal.exercise);
+	const zonesFor = (goal: string, others: string[], results: GoalResult[] = []) => [
+		...new Set(queueOf(results, [], goal, others).map(({ zone }) => zone))
+	];
+	/** `sit` demande les trois zones, `press` les hanches seulement. */
+	const goals = ['sit', 'press'];
+
+	it('suggest the one whose zone is the least recently trained', () => {
+		expect(orderOf(goals, [])).toEqual(['sit', 'press']);
+		expect(orderOf(goals, sessions(['crunch', 'knees', 'push']))).toEqual(['sit', 'press']);
+		// Les hanches d'abord : les deux les demandent, dans l'ordre d'ajout.
+		const push = sessions(['crunch'], ['push']);
+		expect(orderOf(goals, push)).toEqual(['sit', 'press']);
+		expect(orderOf(['press', 'sit'], push)).toEqual(['press', 'sit']);
+	});
+
+	it('suggest the least recently trained of those that share the zone', () => {
+		const last = sessions(['crunch'], ['push']).map((result) => ({ ...result, goalId: 'sit-1' }));
+		expect(orderOf(goals, last)).toEqual(['press', 'sit']);
+	});
+
+	it('start with a zone of the goal, then go around the others', () => {
+		expect(zonesFor('press', ['sit'])).toEqual(['hips', 'abs', 'push']);
+		expect(zonesFor('sit', ['press'])).toEqual(['abs', 'hips', 'push']);
+		expect(zonesFor('press', ['sit'], sessions(['kick']))).toEqual(['hips', 'abs', 'push']);
+	});
+
+	it('serve the zone of its own exercises when nothing reinforces one', () => {
+		expect(orderOf(['sit', 'push'], sessions(['crunch'], ['kick']))).toEqual(['sit', 'push']);
+		expect(orderOf(['push', 'sit'], sessions(['crunch'], ['kick']))).toEqual(['push', 'sit']);
+		// Ses résultats datent la zone, d'une étape à l'autre.
+		expect(orderOf(['push', 'sit'], sessions(['push']))).toEqual(['sit', 'push']);
+		expect(orderOf(['raise', 'press'], sessions(['knees']), ['knees'])).toEqual(['press', 'raise']);
+	});
+
+	it('never leave a zone first for ever, when all of it is on their paths', () => {
+		// `lift`, seul à renforcer `press`, est sur le chemin de `bridge`.
+		const { rotation } = rankedOf(['press', 'bridge'], sessions(['lift']), ['sit', 'lift']);
+		expect(rotation.map(({ zone }) => zone)).toEqual(['abs', 'hips']);
 	});
 });

@@ -74,7 +74,8 @@ export const warmUp: SessionPlan['warmUp'] = {
 export const plan: SessionPlan = {
 	sessionId: 'session-1',
 	today: '2026-12-29',
-	goal: 'open',
+	goal: { id: 'hold-1', name: 'Tenue', measure: 'seconds', criterion: 20 },
+	goals: { total: 1, open: 1 },
 	lightReason: null,
 	queue: [exercise],
 	warmUp: { normal: [], short: [] },

@@ -17,8 +17,12 @@ async function changeStep(change: Promise<void>) {
 	}
 }
 
-export const chooseGoal = form(stepSchema, ({ id }) =>
-	changeStep(progress.chooseGoal(ownerOf(getRequestEvent()), id))
+export const addGoal = form(stepSchema, ({ id }) =>
+	changeStep(progress.addGoal(ownerOf(getRequestEvent()), id))
+);
+
+export const removeGoal = form(stepSchema, ({ id }) =>
+	changeStep(progress.removeGoal(ownerOf(getRequestEvent()), id))
 );
 
 export const declareStep = form(stepSchema, ({ id }) =>

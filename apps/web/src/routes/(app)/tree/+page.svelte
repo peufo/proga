@@ -7,7 +7,7 @@
 		OptionsStore,
 		type ViewOptions
 	} from '#lib/components/tree/arrange.js';
-	import { stepLabel } from '#lib/components/tree/labels.js';
+	import { stepLabel, stepLabels } from '#lib/components/tree/labels.js';
 	import TreeGrid from '#lib/components/tree/TreeGrid.svelte';
 	import type { TreeStep, TreeView } from '#lib/server/web/tree.js';
 	import Button from '#lib/ui/Button.svelte';
@@ -18,7 +18,12 @@
 
 	let { data }: PageProps = $props();
 
-	const goal = $derived(data.tree.steps.find(({ id }) => id === data.tree.goalId));
+	const goalsText = $derived.by(() => {
+		const goals = stepLabels(data.tree.steps, data.tree.goalIds);
+		if (goals.length === 0) return 'Touche une étape pour choisir ton objectif.';
+		const names = new Intl.ListFormat('fr').format(goals);
+		return `${data.tree.goalIds.length > 1 ? 'Objectifs' : 'Objectif'}\u00a0: ${names}`;
+	});
 
 	// Lues sur le téléphone : le serveur affiche celles par défaut.
 	let options = $state.raw(DEFAULT_OPTIONS);
@@ -80,11 +85,7 @@
 <div class="flex h-[calc(100dvh-var(--tab-bar-height))] flex-col">
 	<div class="flex flex-col gap-3 px-4 pb-3">
 		<PageHeader title="Progression">
-			<p class="text-sm text-ink-2">
-				{goal
-					? `Objectif\u00a0: ${stepLabel(goal)}`
-					: 'Touche une étape pour choisir ton objectif.'}
-			</p>
+			<p class="text-sm text-ink-2">{goalsText}</p>
 		</PageHeader>
 		<div class="flex gap-2" role="group" aria-label="Affichage">
 			<ToggleChip
@@ -93,12 +94,12 @@
 			>
 				Renforcement
 			</ToggleChip>
-			{#if goal}
+			{#if data.tree.goalIds.length > 0}
 				<ToggleChip
 					pressed={options.goalOnly}
 					onclick={() => choose({ goalOnly: !options.goalOnly })}
 				>
-					Mon objectif seul
+					{data.tree.goalIds.length > 1 ? 'Mes objectifs seuls' : 'Mon objectif seul'}
 				</ToggleChip>
 			{/if}
 		</div>

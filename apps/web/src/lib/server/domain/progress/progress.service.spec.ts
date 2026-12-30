@@ -23,25 +23,27 @@ const stateOf = async (stepId: string, account = owner) =>
 describe('overview', () => {
 	it('is empty but complete for a new account', async () => {
 		expect(await progress.overview(owner, now)).toMatchObject({
-			goal: null,
-			path: [],
-			current: [],
+			goals: [],
 			streak: 0,
 			lastTrained: 'never'
 		});
 		expect((await stateOf('hang'))?.status).toBe('current');
 	});
 
-	it('gathers the goal, its path, the steps in progress and the streak', async () => {
-		await progress.chooseGoal(owner, 'hold-1');
+	it('gathers the goals, their paths, the steps in progress and the streak', async () => {
+		await progress.addGoal(owner, 'hold-1');
 		await results.create(owner, { exerciseId: 'hang', date: '2026-12-30', sets: [10] });
 		await results.create(owner, { exerciseId: 'stretch', date: '2026-12-28', sets: [0] });
 
 		const overview = await progress.overview(owner, now);
 
-		expect(overview.goal?.id).toBe('hold-1');
-		expect(overview.path.map(({ id }) => id)).toEqual(['hang', 'hold-1']);
-		expect(overview.current.map(({ id }) => id)).toEqual(['hold-1']);
+		expect(overview.goals).toMatchObject([
+			{
+				goal: { id: 'hold-1' },
+				path: [{ id: 'hang' }, { id: 'hold-1' }],
+				current: [{ id: 'hold-1' }]
+			}
+		]);
 		expect(overview.streak).toBe(2);
 		expect(overview.lastTrained).toBe('today');
 		expect(overview.calendar).toHaveLength(52 * 7 + 3);
@@ -55,12 +57,11 @@ describe('overview', () => {
 	});
 
 	it('has nothing in progress once the goal is passed', async () => {
-		await progress.chooseGoal(owner, 'hang');
+		await progress.addGoal(owner, 'hang');
 		await results.create(owner, { exerciseId: 'hang', date: '2026-12-30', sets: [10] });
 
 		expect(await progress.overview(owner, now)).toMatchObject({
-			goal: { id: 'hang' },
-			current: []
+			goals: [{ goal: { id: 'hang' }, current: [] }]
 		});
 	});
 
@@ -75,6 +76,7 @@ describe('overview', () => {
 
 	it('survives references that left the tree and the bank, and keeps their rows', async () => {
 		await db.goal.create({ data: { ownerId: owner, stepId: 'ghost' } });
+		await progress.addGoal(owner, 'hang');
 		const day = new Date('2026-12-30');
 		await db.declaredStep.create({ data: { ownerId: owner, stepId: 'ghost', declaredOn: day } });
 		await db.result.createMany({
@@ -86,34 +88,67 @@ describe('overview', () => {
 			}))
 		});
 
-		expect(await progress.overview(owner, now)).toMatchObject({ goal: null, streak: 1 });
-		expect(await db.goal.count()).toBe(1);
+		expect(await progress.overview(owner, now)).toMatchObject({
+			goals: [{ goal: { id: 'hang' } }],
+			streak: 1
+		});
+		expect(await db.goal.count({ where: { deletedAt: null } })).toBe(2);
 		expect(await db.declaredStep.count({ where: { deletedAt: null } })).toBe(1);
 		expect(await results.list(owner)).toHaveLength(2);
 	});
 
 	it('does not mix accounts', async () => {
 		const other = await createTestUser(db, 'other');
-		await progress.chooseGoal(other, 'hang');
+		await progress.addGoal(other, 'hang');
 		await progress.declareStep(other, 'hang', now);
 		await results.create(other, { exerciseId: 'hang', date: '2026-12-30', sets: [10] });
 
-		expect(await progress.overview(owner, now)).toMatchObject({ goal: null, streak: 0 });
+		expect(await progress.overview(owner, now)).toMatchObject({ goals: [], streak: 0 });
 		expect((await stateOf('hang'))?.status).toBe('current');
 	});
 });
 
-describe('chooseGoal', () => {
-	it('keeps a single goal, the last one chosen', async () => {
-		await progress.chooseGoal(owner, 'hang');
-		await progress.chooseGoal(owner, 'figure');
+describe('goals', () => {
+	const goalsOf = async (account = owner) =>
+		(await progress.overview(account, now)).goals.map(({ goal }) => goal.id);
 
-		expect((await progress.overview(owner, now)).goal?.id).toBe('figure');
-		expect(await db.goal.count()).toBe(1);
+	it('are kept in the order they were added, each once', async () => {
+		await progress.addGoal(owner, 'figure');
+		await progress.addGoal(owner, 'hang');
+		await progress.addGoal(owner, 'figure');
+
+		expect(await goalsOf()).toEqual(['figure', 'hang']);
+		expect(await db.goal.count()).toBe(2);
 	});
 
-	it('refuses an unknown step', async () => {
-		await expect(progress.chooseGoal(owner, 'ghost')).rejects.toThrow(NotFoundError);
+	it('can be removed, twice without error, then added again', async () => {
+		await progress.addGoal(owner, 'figure');
+		await progress.addGoal(owner, 'hang');
+		await progress.removeGoal(owner, 'figure');
+		await progress.removeGoal(owner, 'figure');
+		expect(await goalsOf()).toEqual(['hang']);
+
+		await progress.addGoal(owner, 'figure');
+		expect(await goalsOf()).toEqual(['figure', 'hang']);
+		expect(await db.goal.count()).toBe(2);
+	});
+
+	it('are those of the account only', async () => {
+		const other = await createTestUser(db, 'other');
+		await progress.addGoal(owner, 'hang');
+		await progress.addGoal(other, 'hang');
+		await progress.removeGoal(other, 'hang');
+		await progress.addGoal(owner, 'hang');
+
+		expect(await goalsOf()).toEqual(['hang']);
+		expect(await goalsOf(other)).toEqual([]);
+	});
+
+	it('refuse an unknown step, but let go of one that left the tree', async () => {
+		await expect(progress.addGoal(owner, 'ghost')).rejects.toThrow(NotFoundError);
+		await db.goal.create({ data: { ownerId: owner, stepId: 'ghost' } });
+		await progress.removeGoal(owner, 'ghost');
+		expect(await db.goal.count({ where: { deletedAt: null } })).toBe(0);
 	});
 });
 

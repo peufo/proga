@@ -14,6 +14,8 @@ interface BaseDraft {
 	date: string;
 	/** Session dont l'exercice fait partie, donnée par le serveur. */
 	sessionId: string;
+	/** Étape visée par cette session, donnée avec elle. */
+	goalId: string | null;
 	/**
 	 * Avant la première série, valeur de la série d'ouverture à confirmer, repos, ou retour après
 	 * la dernière série. Une tenue en cours n'est pas gardée. Un étirement n'a ni ouverture ni repos.
@@ -45,7 +47,7 @@ export interface StretchDraft extends BaseDraft {
 export type Draft = ExerciseDraft | StretchDraft;
 
 /** À monter dès que la forme du brouillon change : les anciens sont alors ignorés. */
-const VERSION = 4;
+const VERSION = 5;
 
 /**
  * Durée sans écriture après laquelle la session est finie, en millisecondes : celle du serveur
@@ -97,14 +99,15 @@ export function pendingDraft(draft: Draft | null, now: number): PendingDraft | n
 	return draft.sets.length > 0 ? { draft, action: 'save' } : null;
 }
 
-type Session = Pick<BaseDraft, 'date' | 'sessionId'>;
+type Session = Pick<BaseDraft, 'date' | 'sessionId' | 'goalId'>;
 
-const blank = ({ date, sessionId }: Session): BaseDraft => ({
+const blank = ({ date, sessionId, goalId }: Session): BaseDraft => ({
 	version: VERSION,
 	revision: 0,
 	touchedAt: 0,
 	date,
 	sessionId,
+	goalId,
 	phase: 'ready',
 	sets: [],
 	restEndsAt: null,
@@ -131,7 +134,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Vrai si `value` a la forme d'un brouillon : ce qui est écrit sur le téléphone a pu s'abîmer. */
 function isDraft(value: unknown): value is Draft {
 	if (!isRecord(value) || value.version !== VERSION) return false;
-	const { exercise, kind, count, sets, date, sessionId, touchedAt } = value;
+	const { exercise, kind, count, sets, date, sessionId, goalId, touchedAt } = value;
 	const isWhole = (exercise: Record<string, unknown>) =>
 		kind === 'stretch'
 			? typeof count === 'number' && typeof exercise.hold === 'number'
@@ -144,6 +147,7 @@ function isDraft(value: unknown): value is Draft {
 		Array.isArray(sets) &&
 		sets.every((set) => typeof set === 'number') &&
 		typeof sessionId === 'string' &&
+		(goalId === null || typeof goalId === 'string') &&
 		typeof date === 'string' &&
 		!Number.isNaN(Date.parse(date)) &&
 		typeof touchedAt === 'number'

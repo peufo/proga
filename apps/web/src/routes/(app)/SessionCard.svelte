@@ -5,6 +5,7 @@
 	import { formatSets } from '#lib/format/measures.js';
 	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
+	import SessionChoices from './SessionChoices.svelte';
 	import type { PendingDraft } from './session/draft.js';
 	import { isStarted, selectionOf } from './session/choices.js';
 	import {
@@ -12,6 +13,7 @@
 		canStartNew,
 		durationText,
 		exerciseSummary,
+		goalText,
 		overText,
 		passedStepsText,
 		unsentDraftText,
@@ -19,11 +21,14 @@
 	} from './session/text.js';
 
 	// La session en cours ou la prochaine, avec les règles et les mots de l'écran Session : le brouillon
-	// du téléphone passe d'abord, comme à son ouverture.
+	// du téléphone passe d'abord, comme à son ouverture. Dessous, les sessions qu'on peut lui préférer,
+	// sauf avec un brouillon à envoyer : le téléphone n'en garde qu'un.
 	type Props = {
 		plan: SessionPlan;
-		/** Durée choisie sur ce téléphone, ou celle par défaut. */
-		minutes: number;
+		/** Nouvelles sessions à choisir ; la suggérée n'y est que si une autre est en cours. */
+		others?: SessionPlan[];
+		/** Durée choisie sur ce téléphone pour une session, ou celle par défaut. */
+		minutesOf: (plan: SessionPlan) => number;
 		pending: PendingDraft | null;
 		/** À la place de la session, quand le jour a changé et qu'elle n'est pas relue. */
 		notice: string | null;
@@ -32,13 +37,15 @@
 		onretry?: () => void;
 	};
 
-	let { plan, minutes, pending, notice, reading, onretry }: Props = $props();
+	let { plan, others = [], minutesOf, pending, notice, reading, onretry }: Props = $props();
 
-	const selection = $derived(selectionOf(plan, minutes));
+	const selection = $derived(selectionOf(plan, minutesOf(plan)));
 	const { figure, reinforcement } = $derived(selection);
 	const names = new Intl.ListFormat('fr', { type: 'unit' });
 	const over = $derived(overText(plan));
 	const passed = $derived(passedStepsText(plan));
+	const goal = $derived(goalText(plan));
+	const started = $derived(isStarted(plan));
 </script>
 
 {#snippet card(title: string, content: Snippet, action?: Snippet)}
@@ -66,7 +73,9 @@
 {/snippet}
 
 {#snippet newSession()}
-	<Button size="lg" block href={resolve('session?new')}>Nouvelle session</Button>
+	{#if canStartNew(plan) && others.length === 0}
+		<Button size="lg" block href={resolve('session?new')}>Nouvelle session</Button>
+	{/if}
 {/snippet}
 
 {#if notice}
@@ -91,6 +100,7 @@
 	{@render card('Séries à enregistrer', content, action)}
 {:else if !selection.isEmpty}
 	{#snippet content()}
+		{#if goal}<p class="font-medium">{goal}</p>{/if}
 		<p class="text-sm text-ink-2 tabular-nums">
 			{durationText(plan, selection)}{selection.light ? '\u00a0· session légère' : ''}
 		</p>
@@ -113,15 +123,15 @@
 		</ul>
 	{/snippet}
 	{#snippet action()}
-		{@render openSession(isStarted(plan) ? 'Continuer la session' : 'Ouvrir la session')}
-		{#if canStartNew(plan)}{@render newSession()}{/if}
+		{@render openSession(started ? 'Continuer la session' : 'Ouvrir la session')}
+		{@render newSession()}
 	{/snippet}
-	{@render card('Session', content, action)}
+	{@render card(!started && others.length > 0 ? 'Session suggérée' : 'Session', content, action)}
 {:else}
 	{#snippet content()}
 		{#if over.advice}<p class="text-ink-2">{over.advice}</p>{/if}
 		{#if passed}<p>{passed}</p>{/if}
-		{#if plan.goal === 'open' && plan.done.length > 0}
+		{#if canStartNew(plan)}
 			<ul class="flex flex-col gap-2">
 				{#each plan.done as { name, measure, sets } (name)}
 					{@render line(name, formatSets(sets, measure))}
@@ -132,9 +142,13 @@
 	{#snippet action()}
 		{#if over.action}
 			<Button variant="primary" size="lg" block href={resolve('tree')}>{over.action}</Button>
-		{:else if canStartNew(plan)}
+		{:else}
 			{@render newSession()}
 		{/if}
 	{/snippet}
 	{@render card(over.title, content, action)}
+{/if}
+
+{#if !notice && !pending && others.length > 0}
+	<SessionChoices plans={others} {minutesOf} {started} />
 {/if}

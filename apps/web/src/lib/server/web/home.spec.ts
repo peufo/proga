@@ -2,6 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 import {
 	addDays,
 	calendarDate,
+	otherSessions,
 	planSession,
 	progressOf,
 	type DatedSets
@@ -21,30 +22,32 @@ const result = (daysAgo: number, exerciseId: string, ...sets: number[]): DatedSe
 });
 
 /** L'accueil pour ces résultats, sans passer par la base. */
-function home(goalId: string | null, results: DatedSets[] = [], acquired: string[] = []) {
+function home(goalIds: string[], results: DatedSets[] = [], acquired: string[] = []) {
 	const declared = new Map(acquired.map((id) => [id, today]));
-	const progress = progressOf(steps, { goalId, results, declared }, today);
-	const plan = planSession(
-		testCatalog,
-		progress,
-		results.map((dated) => ({ ...dated, sessionId: null, session: null })),
-		{ sessionId: 'session', today },
-		() => 'id'
-	);
-	return homeView(testCatalog, { progress, plan }, now);
+	const progress = progressOf(steps, { goalIds, results, declared }, today);
+	const noted = results.map((dated) => ({
+		...dated,
+		sessionId: null,
+		goalId: null,
+		session: null
+	}));
+	const at = { sessionId: 'session', today };
+	const plan = planSession(testCatalog, progress, noted, at, () => 'id');
+	const others = otherSessions(testCatalog, progress, plan, noted, at, () => 'id');
+	return homeView(testCatalog, { progress, plan, others }, now);
 }
 
-/** Objectif de l'accueil, qui doit exister. */
-function goalOf(...args: Parameters<typeof home>) {
-	const { goal } = home(...args);
+/** Le seul objectif de l'accueil, qui doit exister. */
+function goalOf(goalId: string, results?: DatedSets[], acquired?: string[]) {
+	const [goal] = home([goalId], results, acquired).goals;
 	assert.exists(goal);
 	return goal;
 }
 
 describe('goal', () => {
 	it('is absent without one, or once its step left the tree', () => {
-		expect(home(null).goal).toBeNull();
-		expect(home('ghost').goal).toBeNull();
+		expect(home([]).goals).toEqual([]);
+		expect(home(['ghost']).goals).toEqual([]);
 	});
 
 	it('starts at 0 %', () => {
@@ -79,6 +82,30 @@ describe('goal', () => {
 		const results = [result(0, 'hold', 12), result(0, 'balance', 27)];
 		expect(goalOf('figure', results).parts).toEqual([1, 1, 0.9, 0.6, 0]);
 	});
+
+	it('has its own share and steps in progress, beside the others', () => {
+		const { goals } = home(['hold-1', 'balance', 'ghost'], [result(0, 'balance', 15)]);
+		expect(goals).toMatchObject([
+			{ id: 'hold-1', percent: 0, total: 2, current: [{ id: 'hang' }] },
+			{ id: 'balance', percent: 50, total: 1, current: [{ id: 'balance', best: 15 }] }
+		]);
+	});
+});
+
+describe('sessions to choose', () => {
+	const goalsOf = (view: ReturnType<typeof home>) => view.others.map(({ goal }) => goal?.id);
+
+	it('are those of the other goals, the suggested one being the session shown', () => {
+		const view = home(['hold-1', 'balance', 'stretch']);
+		expect(view.plan.goal?.id).toBe('hold-1');
+		expect(goalsOf(view)).toEqual(['balance', 'stretch']);
+	});
+
+	it('are none with one goal left', () => {
+		expect(goalsOf(home(['hold-1']))).toEqual([]);
+		expect(goalsOf(home(['hold-1', 'balance'], [], ['balance']))).toEqual([]);
+		expect(goalsOf(home([]))).toEqual([]);
+	});
 });
 
 describe('streak', () => {
@@ -90,7 +117,7 @@ describe('streak', () => {
 		['earlier', [3, 4], 0]
 	] as const)('was last trained %s', (last, daysAgo, days) => {
 		const { streak } = home(
-			null,
+			[],
 			daysAgo.map((ago) => result(ago, 'stretch', 0))
 		);
 		expect(streak).toMatchObject({ last, days });

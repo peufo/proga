@@ -50,7 +50,12 @@ function memory(): DraftStorage {
 }
 
 /** Une page ouverte sur `plan` ; `storage` partagé : le même téléphone. */
-async function openPage(plan: SessionPlan, storage = memory(), after = planOf([])) {
+async function openPage(
+	plan: SessionPlan,
+	storage = memory(),
+	after = planOf([]),
+	goalId?: string
+) {
 	const save = vi.fn<(input: SessionResultInput) => Promise<SaveOutcome>>(async () => ({
 		status: 'saved',
 		plan: after
@@ -59,7 +64,15 @@ async function openPage(plan: SessionPlan, storage = memory(), after = planOf([]
 	const signal = vi.fn();
 	const store = new DraftStore('jonas', () => storage);
 	const choices = new ChoiceStore('jonas', () => storage);
-	const runner = new SessionRunner({ plan, store, choices, save, reload, signal });
+	const runner = new SessionRunner({
+		plan,
+		asked: { goalId },
+		store,
+		choices,
+		save,
+		reload,
+		signal
+	});
 	await runner.open();
 	return { runner, save, reload, signal, storage };
 }
@@ -177,6 +190,7 @@ describe('saving', () => {
 			id: exercise.ids.sets,
 			exerciseId: 'hold',
 			sessionId: `session-${TODAY}`,
+			goalId: 'hold-1',
 			date: TODAY,
 			sets: [12, 12, 12],
 			session: { target: 12, feedback: 'good', light: false }
@@ -818,6 +832,7 @@ describe('stretches', () => {
 			id: stretch.ids.sets,
 			exerciseId: 'lunge',
 			sessionId: `session-${TODAY}`,
+			goalId: 'hold-1',
 			date: TODAY,
 			sets: [30, 30, 30],
 			session: null
@@ -951,18 +966,18 @@ describe('a new session', () => {
 
 		reload.mockResolvedValue(other([planned()]));
 		await runner.startNew();
-		expect(reload).toHaveBeenLastCalledWith('new');
+		expect(reload).toHaveBeenLastCalledWith({ sessionId: 'new' });
 		expect(runner).toMatchObject({ screen: 'start', ended: false, starting: false });
 
 		// Rien n'y est encore noté : la relire demande son identifiant.
 		await runner.wake();
-		expect(reload).toHaveBeenLastCalledWith('other');
+		expect(reload).toHaveBeenLastCalledWith({ sessionId: 'other' });
 		runner.start();
 		await holdAll(runner);
 		expect(save.mock.lastCall?.[0].sessionId).toBe('other');
 		await runner.next();
 		await runner.wake();
-		expect(reload).toHaveBeenLastCalledWith(undefined);
+		expect(reload).toHaveBeenLastCalledWith({});
 	});
 
 	it('keeps the one finished without network, and says so', async () => {
@@ -992,9 +1007,59 @@ describe('a new session', () => {
 		});
 		await reopened.open();
 		expect(save).toHaveBeenCalledOnce();
-		expect(reload).toHaveBeenCalledExactlyOnceWith('new');
+		expect(reload).toHaveBeenCalledExactlyOnceWith({ sessionId: 'new' });
 		expect(reopened).toMatchObject({ draft: null, closing: false, screen: 'start' });
 		expect(reopened.plan.sessionId).toBe('other');
+	});
+});
+
+describe('a goal chosen', () => {
+	const goal = { id: 'handstand-3', name: 'Handstand', measure: 'seconds', criterion: 30 } as const;
+	const chosen = (exercises: PlannedExercise[]) => ({ ...planOf(exercises), goal });
+
+	it('is asked again until its first result, which carries it', async () => {
+		const { runner, reload, save } = await openPage(
+			chosen([planned()]),
+			memory(),
+			chosen([planned()]),
+			goal.id
+		);
+		await runner.wake();
+		expect(reload).toHaveBeenLastCalledWith({ goalId: goal.id });
+		expect(runner.askedGoalId).toBe(goal.id);
+
+		await runner.start();
+		expect(runner.draft?.goalId).toBe(goal.id);
+		await holdAll(runner);
+		expect(save.mock.lastCall?.[0].goalId).toBe(goal.id);
+		expect(runner.askedGoalId).toBeUndefined();
+	});
+
+	it('gives way to the suggested one with a new session, even before a set', async () => {
+		const done = [{ name: 'Tenue', measure: 'seconds' as const, sets: [12] }];
+		const { runner, reload } = await openPage(
+			{ ...chosen([planned()]), done },
+			memory(),
+			planOf([planned()]),
+			goal.id
+		);
+		await runner.startNew();
+		expect(reload).toHaveBeenLastCalledWith({ sessionId: 'new' });
+		expect(runner.askedGoalId).toBeUndefined();
+	});
+
+	it('still waits after the sets of a finished session on another goal', async () => {
+		const { runner: before, storage } = await openPage(planOf([planned()]));
+		await before.start();
+		hold(before, 12);
+		vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
+
+		const old = planOf([]);
+		const { runner, reload, save } = await openPage(chosen([planned()]), storage, old, goal.id);
+		expect(save.mock.lastCall?.[0].goalId).toBe('hold-1');
+		// L'envoi a rendu l'ancienne session : la nouvelle se demande sur l'objectif choisi.
+		expect(reload).toHaveBeenCalledExactlyOnceWith({ sessionId: 'new', goalId: goal.id });
+		expect(runner.askedGoalId).toBe(goal.id);
 	});
 });
 

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { AskedSession } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import CheckScreen from './CheckScreen.svelte';
@@ -25,7 +26,7 @@
 
 	let { data }: PageProps = $props();
 
-	async function reload(asked?: string) {
+	async function reload(asked: AskedSession) {
 		const plan = readPlan(asked);
 		await plan.refresh();
 		return plan;
@@ -35,7 +36,7 @@
 	// svelte-ignore state_referenced_locally
 	const runner = new SessionRunner({
 		plan: data.plan,
-		isNew: data.isNew,
+		asked: data.asked,
 		store: new DraftStore(data.user.id, () => localStorage),
 		choices: new ChoiceStore(data.user.id, () => localStorage),
 		save: saveResult,
@@ -51,9 +52,15 @@
 	const ignoreLateTouch = ignoreLateTouches(() => runner.screen);
 
 	onMount(() => void runner.open());
-	// Recharger la page reprendra la session au lieu d'en demander encore une nouvelle.
-	afterNavigate(() => {
-		if (data.isNew) replaceState(resolve('session'), {});
+	// Recharger la page reprendra la session au lieu d'en demander encore une nouvelle. Avant sa
+	// première série, seule l'adresse garde l'objectif choisi.
+	const address = $derived(
+		runner.askedGoalId ? resolve(`session?goal=${runner.askedGoalId}`) : resolve('session')
+	);
+	let navigated = $state(false);
+	afterNavigate(() => (navigated = true));
+	$effect(() => {
+		if (navigated) replaceState(address, {});
 	});
 
 	$effect(() => {

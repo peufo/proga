@@ -10,6 +10,7 @@ export * from './progress/progress.service';
 export * from './progress/streak';
 export * from './session/dosage';
 export * from './session/plan';
+export type { GoalResult } from './session/reinforcement';
 export * from './session/session.service';
 export * from './settings/avatars';
 export * from './settings/settings.service';
