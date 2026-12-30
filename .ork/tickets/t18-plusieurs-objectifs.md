@@ -19,7 +19,7 @@ updated: 2026-12-30
 ---
 
 ## Context
-Session de 4 à 10 minutes aujourd'hui ; Jonas en veut 45 à 50, et la moitié en allégée. Règles et raisons : `doc/story/sport.md`, « La suite : une session complète ».
+Session de 4 à 10 minutes aujourd'hui ; Jonas choisira la durée avec un curseur, de 10 à 80 min par pas de 10, à 40 par défaut. Règles et raisons : `doc/story/sport.md`, « La suite : une session complète ».
 
 Décision de Jonas du 2026-12-30, qui remplace « un seul suivi à la fois ».
 

@@ -19,7 +19,7 @@ updated: 2026-12-30
 ---
 
 ## Context
-Session de 4 à 10 minutes aujourd'hui ; Jonas en veut 45 à 50, et la moitié en allégée. Règles et raisons : `doc/story/sport.md`, « La suite : une session complète ».
+Session de 4 à 10 minutes aujourd'hui ; Jonas choisira la durée avec un curseur, de 10 à 80 min par pas de 10, à 40 par défaut. Règles et raisons : `doc/story/sport.md`, « La suite : une session complète ».
 
 L'écran enchaîne aujourd'hui les exercices sans les regrouper, et ne connaît que des séries dosées. L'échauffement et les étirements n'ont ni critère ni progression.
 
@@ -31,7 +31,7 @@ Choix proposés : l'échauffement ne s'enregistre pas ; un étirement s'enregist
 - [ ] L'écran de départ montre les quatre blocs, leur contenu et leur durée ; un bloc vide ne s'affiche pas.
 - [ ] L'échauffement se déroule avant la figure, avec son minuteur, et peut se passer. Il n'enregistre rien.
 - [ ] Les étirements se déroulent à la fin, avec le même chronomètre que les tenues, côté par côté si besoin. Ils sont enregistrés et ne demandent pas de retour.
-- [ ] La version allégée prend les durées courtes.
+- [ ] À 20 min ou moins, l'échauffement prend sa liste courte et la souplesse se réduit ; à 10 min, il n'y a pas de souplesse.
 - [ ] Recharger la page ou revenir dans la journée reprend au bon bloc, sans refaire l'échauffement.
 - [ ] L'écran est vérifié à 375 px, clair et sombre.
 - [ ] La story et `apps/web/DESIGN.md` sont à jour.
