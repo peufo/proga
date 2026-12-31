@@ -1,0 +1,83 @@
+# Pile de production de https://proga.poj.ch, exécutée par Dokploy.
+# `bun run release:check` essaie ce même fichier en local, sur une base vide.
+#
+# Variables exigées (sans elles, Compose refuse de démarrer) :
+#   POSTGRES_PASSWORD    `openssl rand -hex 32` : il entre tel quel dans une URL. Lu seulement à
+#                        la création du volume : le changer ensuite coupe l'app de sa base.
+#   BETTER_AUTH_SECRET   `openssl rand -base64 32`. Il signe les sessions : ne plus le changer.
+#   IMAGE_TAG            version de l'image, fixée par la mise en ligne.
+#
+# Le domaine est décrit par les labels Traefik : ne pas l'ajouter aussi dans Dokploy.
+
+# Sans ce nom (Dokploy impose le sien par `-p`), Compose prendrait celui du dossier, `proga` :
+# le projet et le volume de la base de dev.
+name: proga-production
+
+services:
+  proga-app:
+    image: ghcr.io/peufo/proga:${IMAGE_TAG:?}
+    restart: always
+    environment:
+      ORIGIN: https://proga.poj.ch
+      DATABASE_URL: postgres://proga:${POSTGRES_PASSWORD:?}@proga-db:5432/proga
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+    expose:
+      - 3000
+    networks:
+      - default
+      - dokploy-network
+    depends_on:
+      proga-db:
+        condition: service_healthy
+    # Traefik n'envoie personne vers un conteneur qui n'est pas encore sain. `start` applique
+    # d'abord les migrations : `start_period` leur laisse le temps.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.proga-web.rule=Host(`proga.poj.ch`)
+      - traefik.http.routers.proga-web.entrypoints=web
+      - traefik.http.routers.proga-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.proga-web.service=proga
+      - traefik.http.routers.proga-websecure.rule=Host(`proga.poj.ch`)
+      - traefik.http.routers.proga-websecure.entrypoints=websecure
+      - traefik.http.routers.proga-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.proga-websecure.service=proga
+      - traefik.http.services.proga.loadbalancer.server.port=3000
+
+  # Nom préfixé : sur `dokploy-network`, le service `db` d'une autre app répondrait à sa place.
+  proga-db:
+    image: postgres:18.6
+    restart: always
+    environment:
+      POSTGRES_USER: proga
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: proga
+    networks:
+      - default
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # Par TCP : à la création du volume, le serveur provisoire de l'image n'écoute que sur son
+    # socket, et passerait pour prêt.
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-q', '-h', '127.0.0.1', '-U', 'proga', '-d', 'proga']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  # Réseau de Traefik, créé par Dokploy.
+  dokploy-network:
+    external: true
+
+volumes:
+  pgdata:

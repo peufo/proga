@@ -27,6 +27,7 @@ bun run db:start            # Postgres Docker (compose.yaml racine), port 5434
 bun run db:migrate          # prisma migrate dev
 bun run stack:up            # image de prod en local (profil Compose `prod`), http://localhost:3100
 bun run stack:stop          # arrête app et proxy (jamais `docker compose down` : il arrête aussi db)
+bun run release:check       # essaie compose.prod.yml sur une base vide avec l'image du dossier (plusieurs minutes)
 bun run sandbox             # Postgres si besoin, sandbox:reset, puis l'app sur http://localhost:5474 branchée sur proga_sandbox
 bun run sandbox:reset       # recrée proga_sandbox (migrations) et charge la seed
 bun run sandbox:seed        # recharge seulement la seed (vide d'abord toutes les tables)
@@ -103,6 +104,7 @@ Il n'y a aucune form action : tous les formulaires, auth comprise, sont des remo
   - appelle `auth.api.getSession()`, qui accepte un cookie **ou** un `Authorization: Bearer`, grâce au plugin `bearer` ;
   - remplit `event.locals.user` et `event.locals.session` ;
   - `svelteKitHandler` sert `/api/auth/*` (Better Auth) avant le routage.
+- **`GET /api/health` :** route SvelteKit à part (`src/routes/api/health/`), sans connexion et hors contrat : état de la base et `BUILD_COMMIT`, ou 503.
 - **Le reste de `/api/*` :** `src/routes/api/[...path]/+server.ts` appelle `api.fetch(request, { locals })`.
 - **Côté Hono :** le middleware `requireAuth` réutilise `c.env.locals`. Il ne rappelle `getSession` que si ces `locals` sont absents (app montée seule).
 - **App Hono :** `api/index.ts` (basePath `/api`), avec les routes versionnées dans `api/v1/`. Toute sous-app se crée avec `createApp()` (`api/factory.ts`), qui partage le `defaultHook` : erreur 422 `validation_error`.
@@ -151,7 +153,11 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
 - **Base de dev :** Postgres Docker exposé sur **5434** (le 5433 est celui de Poj, le 5432 d'un Postgres natif). Projet Compose `proga`.
 - **Ports :** ils découlent tous d'`ORIGIN` (`vite.config.ts`, `playwright.config.ts`, `scripts/sandbox.ts`). Le dev prend le port d'`ORIGIN`, le bac à sable ce port + 1 et le preview ce port − 1000. Le checkout principal garde donc 5473, 5474 et 4473. Un port déjà pris fait échouer le lancement (`strictPort`).
 - **Fichier d'environnement :** `apps/web/.env`, modèle dans `apps/web/.env.example`.
-- **Déploiement :** pas encore en place. Le `.env` racine (modèle `.env.example`) ne sert qu'à la stack Docker locale (port 3100).
+- **Production :** pas encore en ligne. `compose.prod.yml` décrit la pile pour Dokploy (app, Postgres, domaine Traefik) ; ses secrets sont nommés dans son en-tête, jamais écrits.
+  - `bun run release:check` construit l'image et essaie ce fichier : variables exigées, migrations, santé, compte gardé après recréation, 503 sans la base. `--tag <tag>` essaie une image `ghcr.io/peufo/proga:<tag>` déjà présente, qui doit porter le commit courant.
+  - Chaque essai a son projet Docker (`proga-check-<id>`), sans port publié, et le supprime à la fin.
+  - Les commandes `docker compose -f compose.prod.yml` ne se lancent pas à la main en local.
+- **`.env` racine** (modèle `.env.example`) : il ne sert qu'à la stack Docker locale (port 3100).
 
 ## Git, worktrees et intégration
 

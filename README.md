@@ -13,6 +13,7 @@ warm-up.json          l'échauffement, commun à toutes les sessions
 animation/            avatars et outils des mouvements : Blender et Python        → animation/README.md
 doc/                  vision, décisions, stories, maquettes
 compose.yaml          PostgreSQL de dev (port 5434) ; profil `prod` : l'image de prod en local
+compose.prod.yml      pile de production (Dokploy) : app, PostgreSQL, domaine
 Dockerfile            image de production de l'app web
 ```
 
@@ -37,6 +38,7 @@ Les ports (5434, 5473, 5474, 4473, 3100) sont choisis pour tourner en même temp
 | `bun run check` / `lint` / `test`   | vérifications et tests du web                                |
 | `bun run db:start` / `db:migrate`   | Postgres Docker / migrations Prisma                          |
 | `bun run stack:up` / `stack:stop`   | image de prod en local (http://localhost:3100, base `proga`) |
+| `bun run release:check`             | essaie `compose.prod.yml` et l'image sur une base vide       |
 | `bun run sandbox` / `sandbox:reset` | bac à sable : port 5474, base `proga_sandbox` + seed         |
 | `bun run catalog:check`             | contrôle la banque et l'arbre, liste les points de départ    |
 | `bun run api:export` / `api:check`  | exporte / vérifie le contrat OpenAPI                         |
