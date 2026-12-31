@@ -150,15 +150,19 @@ model Goal {
   @@map("goals")
 }
 
-/// Préférences d'affichage. Pas de `deletedAt` : une ligne par compte, créée au premier choix.
+/// Réglages du compte. Pas de `deletedAt` : une ligne par compte, créée au premier choix.
 model Settings {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  ownerId   String   @unique @map("owner_id") @db.Uuid
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  /// Avatar des animations. Du texte : la liste vit dans le code, et un avatar peut en sortir.
-  avatar    String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id               String   @id @default(uuid(7)) @db.Uuid
+  ownerId          String   @unique @map("owner_id") @db.Uuid
+  owner            User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Avatar des animations, absent sans choix. Du texte : la liste vit dans le code, et un avatar peut
+  /// en sortir.
+  avatar           String?
+  /// Matériel absent par défaut, du texte aussi. Vide, tout est disponible : un matériel ajouté plus
+  /// tard à la banque l'est donc d'office.
+  missingEquipment String[] @default([]) @map("missing_equipment")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
   @@map("settings")
 }

@@ -9,6 +9,7 @@
 	import type { Avatar } from '#lib/server/domain/index.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import { InstantChoice } from './instant-choice.svelte.js';
 	import { chooseAvatar } from './settings.remote.js';
 
 	// Choix de l'avatar des animations, enregistré dès qu'on le touche.
@@ -17,31 +18,18 @@
 	const IMAGES: Record<Avatar, string> = { stickman, classic, robot, ninja, hero, anatomical };
 
 	let form = $state<HTMLFormElement>();
-	/** Choix pas encore enregistré. */
-	let wanted = $state<Avatar>();
-	let failed = $state(false);
-	const shown = $derived(wanted ?? saved);
-
-	function choose(avatar: Avatar) {
-		wanted = avatar;
-		failed = false;
-		// Un envoi à la fois : le dernier choix part à la fin de l'envoi en cours.
-		if (chooseAvatar.pending === 0) form?.requestSubmit();
-	}
-
-	const enhanced = chooseAvatar.enhance(async ({ submit }) => {
-		const sent = wanted;
-		try {
-			failed = !(await submit());
-		} catch {
-			failed = true;
-		}
-		if (wanted === sent) wanted = undefined;
-		else form?.requestSubmit();
+	const choice = new InstantChoice<Avatar>({
+		request: () => form?.requestSubmit(),
+		isPending: () => chooseAvatar.pending > 0
 	});
+	const shown = $derived(choice.wanted ?? saved);
 </script>
 
-<form {...enhanced} bind:this={form} class="flex flex-col gap-3">
+<form
+	{...chooseAvatar.enhance(({ submit }) => choice.send(submit))}
+	bind:this={form}
+	class="flex flex-col gap-3"
+>
 	<fieldset class="grid grid-cols-3 gap-2" aria-labelledby="avatar-title">
 		{#each avatars as id (id)}
 			<label
@@ -51,7 +39,7 @@
 					{...chooseAvatar.fields.avatar.as('radio', id)}
 					class="sr-only"
 					checked={id === shown}
-					onchange={() => choose(id)}
+					onchange={() => choice.choose(id)}
 				/>
 				<img src={IMAGES[id]} alt="" width="300" height="360" class="h-auto w-full max-w-28" />
 				<span class="text-sm font-medium">{AVATAR_LABELS[id]}</span>
@@ -61,7 +49,7 @@
 			</label>
 		{/each}
 	</fieldset>
-	{#if failed}
+	{#if choice.failed}
 		<Notice tone="danger" title="Avatar pas enregistré">Vérifie ta connexion et réessaie.</Notice>
 	{/if}
 </form>

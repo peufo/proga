@@ -68,6 +68,15 @@ export async function hold(page: Page, url: RegExp, method: 'HEAD' | 'POST') {
 	return release;
 }
 
+/** À appeler avant d'envoyer : attend ensuite la réponse des `count` envois de `action`. */
+export function saved(page: Page, action: string, count: number) {
+	let saves = 0;
+	page.on('response', (response) => {
+		if (response.url().endsWith(`/${action}`)) saves++;
+	});
+	return () => expect.poll(() => saves).toBe(count);
+}
+
 /** Un bouton par son nom exact. */
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 

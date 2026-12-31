@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, reseed, signIn } from './helpers';
+import { open, reseed, saved, signIn } from './helpers';
 
 // Animations des exercices : lecture, mouvement réduit, chargement à la demande, choix de l'avatar, crédits.
 
@@ -108,13 +108,10 @@ test.describe('avatar choice', () => {
 		await expect(avatar(page, 'Bonhomme')).toBeChecked();
 
 		// Deux choix de suite : le dernier l'emporte, même pendant l'envoi du premier.
-		let saves = 0;
-		page.on('response', (response) => {
-			if (response.url().endsWith('/chooseAvatar')) saves++;
-		});
+		const both = saved(page, 'chooseAvatar', 2);
 		await page.getByText('Ninja', { exact: true }).click();
 		await page.getByText('Robot', { exact: true }).click();
-		await expect.poll(() => saves).toBe(2);
+		await both();
 		await page.reload();
 		await expect(avatar(page, 'Robot')).toBeChecked();
 

@@ -5,6 +5,7 @@
 	import { logout } from '#lib/remote/logout.remote.js';
 	import type { PageProps } from './$types';
 	import AvatarChoice from './AvatarChoice.svelte';
+	import DefaultEquipment from './DefaultEquipment.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -13,6 +14,15 @@
 
 <div class="flex flex-col gap-6 px-4 pb-12">
 	<PageHeader title="Réglages" back={{ href: '/', label: 'Aujourd’hui' }} />
+
+	<section class="flex flex-col gap-4" aria-labelledby="equipment-title">
+		<h2 id="equipment-title" class="text-lg font-semibold text-ink">Matériel</h2>
+		<DefaultEquipment
+			options={data.allEquipment}
+			saved={data.equipment}
+			labelledby="equipment-title"
+		/>
+	</section>
 
 	<section class="flex flex-col gap-4" aria-labelledby="avatar-title">
 		<div class="flex flex-col gap-1">

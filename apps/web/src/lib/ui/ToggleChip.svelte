@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 
-	// Option d'affichage, activée ou non d'un toucher. La coche la dit sans la couleur.
+	// Option activée ou non d'un toucher : affichage, matériel. La coche la dit sans la couleur.
 	type Props = { pressed: boolean; onclick: () => void; children: Snippet };
 
 	let { pressed, onclick, children }: Props = $props();
