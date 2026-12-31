@@ -104,7 +104,9 @@
 			{/if}
 		</div>
 		<!-- La feuille ouverte cache la page : elle affiche alors les échecs elle-même. -->
-		{#if !open}{@render notice()}{/if}
+		{#if !open && failures.length > 0}
+			<div class="flex max-w-120 flex-col gap-3">{@render notice()}</div>
+		{/if}
 	</div>
 	<!-- Une autre disposition se rouvre sur l'étape en cours. -->
 	{#key options}

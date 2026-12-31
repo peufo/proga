@@ -187,7 +187,7 @@ Une seule famille, la police système. La hiérarchie vient de la taille, de la 
 
 ## Layout
 
-L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), la même sur tous les écrans, centrée et bordée d'un filet au-delà. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Une barre d'onglets au pouce (4rem) mène aux écrans racines, Accueil, Progression et Exercices ; les autres écrans s'empilent dessus, avec un retour en haut. L'option `focus` d'`AppShell` masque la barre pour une tâche en plein écran.
+L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), centrée et bordée d'un filet au-delà. Seule Progression prend toute la largeur de la fenêtre (option `wide`), pour l'arbre ; ses onglets gardent leur place et le filet de la barre la traverse. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Une barre d'onglets au pouce (4rem) mène aux écrans racines, Accueil, Progression et Exercices ; les autres écrans s'empilent dessus, avec un retour en haut. L'option `focus` d'`AppShell` masque la barre pour une tâche en plein écran.
 
 L'arbre remplit la hauteur restante et défile seul, dans les deux sens, sans la gouttière. Une étape se place juste à droite de ce qu'elle demande, sans en-tête de colonne ; trois colonnes tiennent sur un téléphone de 375 px. Une étape franchie a un fond gris et une coche, une étape en cours un bord teal épais et une barre, une étape à venir un bord en pointillé ; un objectif ajoute un drapeau et un fond `accent-soft`. Les liens qui restent à parcourir vers les objectifs sont en teal, les autres en gris.
 

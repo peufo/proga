@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { act, holdThenFail, open, signIn } from './helpers';
 
-// L'arbre au format téléphone. La seed : les deux points de départ sont franchis, le L-sit groupé
+// L'arbre, au format téléphone sauf mention contraire. La seed : les deux points de départ sont franchis, le L-sit groupé
 // est en cours et l'objectif est le L-sit de 30 s. Chaque test remet les objectifs et les acquis.
 
 test.use({ viewport: { width: 375, height: 812 } });
@@ -35,6 +35,21 @@ test('opens on the current step, without scrolling the page', async ({ page }) =
 		return [scrollWidth - clientWidth, scrollHeight - clientHeight];
 	});
 	expect(overflow).toEqual([0, 0]);
+});
+
+test('takes the whole width of a large screen, unlike the other pages', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const main = page.getByRole('heading', { level: 1 });
+	// Le titre et la première colonne de l'arbre partent de la même marge.
+	await expect.poll(async () => (await main.boundingBox())?.x).toBe(16);
+	expect((await step(page, /^L-sit, talons au sol, /).boundingBox())?.x).toBe(16);
+	const crunch = await step(page, /^Crunch, /).boundingBox();
+	const lsit = await step(page, lsit30).boundingBox();
+	expect(Math.max(crunch?.x ?? 0, lsit?.x ?? 0)).toBeGreaterThan(480);
+
+	await page.getByRole('link', { name: 'Exercices' }).click();
+	await expect(main).toHaveText(/^Exercices/);
+	await expect.poll(async () => (await main.boundingBox())?.x).toBe((1280 - 480) / 2 + 17);
 });
 
 test('says what reinforces a step, without an arrow for it', async ({ page }) => {
