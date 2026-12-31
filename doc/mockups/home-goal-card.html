@@ -112,13 +112,13 @@ a { color: inherit; text-decoration: none; }
 
 /* ───── A. L'étape pend sous l'objectif, comme une branche ───── */
 .a .steps { padding-bottom: 0.375rem; }
-.a .step { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem 0.5rem 5.375rem; }
+.a .step { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem 0.5rem 2.25rem; }
 .a .step > div:last-child { display: grid; gap: 0.25rem; }
 /* Du bas de la vignette de l'objectif à celle de l'étape ; le tronc continue jusqu'à la dernière. */
-.a .step::before { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 50%; width: 2.25rem; border: solid var(--line-strong); border-width: 0 0 1px 1px; border-bottom-left-radius: 0.75rem; pointer-events: none; }
-.a li:not(:last-child) .step::after { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 0; border-left: 1px solid var(--line-strong); pointer-events: none; }
+.a .step::before { content: ''; position: absolute; left: 1.375rem; top: 0; bottom: 50%; width: 0.625rem; border: solid var(--line-strong); border-width: 0 0 1px 1px; border-bottom-left-radius: 0.5rem; pointer-events: none; }
+.a li:not(:last-child) .step::after { content: ''; position: absolute; left: 1.375rem; top: 0; bottom: 0; border-left: 1px solid var(--line-strong); pointer-events: none; }
 .a .goal.parent { position: relative; }
-.a .goal.parent::after { content: ''; position: absolute; left: 2.5625rem; bottom: 0; height: calc(50% - 1.875rem); border-left: 1px solid var(--line-strong); }
+.a .goal.parent::after { content: ''; position: absolute; left: 1.375rem; bottom: 0; height: calc(50% - 1.875rem); border-left: 1px solid var(--line-strong); }
 
 /* ───── B. La case de la barre s'ouvre sur l'étape, comme sous une loupe ───── */
 .b .panel { --tint: color-mix(in oklab, var(--level-0) 55%, var(--surface)); }

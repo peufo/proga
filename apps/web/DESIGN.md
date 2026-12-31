@@ -205,7 +205,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 
 - **Une étape, en trois formats :** toujours l'illustration, le nom, l'état et la meilleure série sur la cible, « 11/20 s », jamais sans unité. Maquette : [step-formats.html](../../doc/mockups/step-formats.html).
   - _Ultra compact_ (`TreeGrid`) : une carte de l'arbre, illustration en haut.
-  - _Compact_ (`StepRow`) : une ligne qui mène au détail, illustration à gauche, sa barre et sa valeur sous le nom. À l'accueil, chaque objectif à atteindre et ses étapes en cours partagent un panneau bordé. L'objectif porte le drapeau de l'arbre et un titre plus grand ; ses étapes, plus petites, pendent sous sa vignette, reliées par un trait d'un pixel en `line-strong`. Les objectifs atteints partagent un seul panneau, une ligne chacun, sous leur titre.
+  - _Compact_ (`StepRow`) : une ligne qui mène au détail, illustration à gauche, sa barre et sa valeur sous le nom. À l'accueil, chaque objectif à atteindre et ses étapes en cours partagent un panneau bordé. L'objectif porte le drapeau de l'arbre et un titre plus grand ; ses étapes, plus petites, pendent sous sa vignette avec un léger retrait (1,5rem), reliées par un trait d'un pixel en `line-strong`. Les objectifs atteints partagent un seul panneau, une ligne chacun, sous leur titre.
   - _Détaillé_ (`Performance`) : le graphique, sur la fiche d'un exercice.
   - `StepArt` est l'illustration : la miniature de l'exercice (`ExerciseThumbnail`), ou le même bonhomme partout pour ceux qui n'ont pas encore de mouvement.
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).

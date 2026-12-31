@@ -6,14 +6,14 @@
 	import type { HomeGoal } from '#lib/server/web/home.js';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	// Une étape en cours, sous son objectif : l'illustration, en retrait, le nom, puis la barre et sa
-	// valeur. Mène à la fiche de son exercice.
+	// Une étape en cours, sous son objectif : l'illustration, un peu en retrait, le nom, puis la barre
+	// et sa valeur. Mène à la fiche de son exercice.
 	let { step }: { step: HomeGoal['current'][number] } = $props();
 </script>
 
 <a
 	href={resolve(`exercises/${step.exerciseId}`)}
-	class="flex items-center gap-3 py-2 pr-3 pl-21.5 transition-colors duration-150 hover:bg-hover focus-visible:-outline-offset-2"
+	class="flex items-center gap-2.5 py-2 pr-3 pl-9 transition-colors duration-150 hover:bg-hover focus-visible:-outline-offset-2"
 >
 	<StepArt thumbnail={step.thumbnail} size={24} class="size-10 rounded-lg" />
 	<div class="flex min-w-0 flex-1 flex-col gap-1">

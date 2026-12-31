@@ -10,8 +10,8 @@
 
 	const titleId = $props.id();
 
-	/** Au milieu de la vignette de l'objectif : 0,75rem de marge et la moitié de ses 3,75rem. */
-	const line = 'pointer-events-none absolute left-10.5 border-line-strong';
+	/** Sous le bord gauche de la vignette de l'objectif, juste avant celles des étapes. */
+	const line = 'pointer-events-none absolute left-5.5 border-line-strong';
 </script>
 
 <section
@@ -38,7 +38,7 @@
 		{#each goal.current as step, index (step.id)}
 			<li class="relative">
 				<StepRow {step} />
-				<span class={[line, 'top-0 h-1/2 w-9 rounded-bl-xl border-b border-l']}></span>
+				<span class={[line, 'top-0 h-1/2 w-2.5 rounded-bl-lg border-b border-l']}></span>
 				{#if index < goal.current.length - 1}
 					<span class={[line, 'inset-y-0 border-l']}></span>
 				{/if}
