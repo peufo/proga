@@ -77,7 +77,10 @@ test('shows two goals, the suggested session on top', async ({ page }) => {
 	await open(page, '/');
 	await expect(heading(page, 'Session suggérée')).toBeVisible();
 	await expect(link(page, 'Ouvrir la session')).toBeInViewport({ ratio: 1 });
-	const other = page.getByRole('link', { name: /^Handstand \(30\ss\) .*Position piquée/ });
+	// Le L-sit a eu sa séance dure hier, le handstand jamais.
+	const card = page.getByRole('region', { name: 'Session suggérée' });
+	await expect(card).toContainText('Position piquée');
+	const other = page.getByRole('link', { name: /^L‑sit \(30\ss\) .*L-sit groupé/ });
 	await expect(other).toBeVisible();
 	const top = async (target: ReturnType<typeof link>) => (await target.boundingBox())?.y ?? 0;
 	expect(await top(link(page, 'Ouvrir la session'))).toBeLessThan(await top(other));
@@ -91,23 +94,23 @@ test('shows two goals, the suggested session on top', async ({ page }) => {
 
 test('suggests the session whose figure the equipment of the day allows', async ({ page }) => {
 	await addHandstand(page);
+	await act(page, /^Position piquée, \d+\ss/, 'Je sais déjà le faire');
 	await open(page, '/session');
-	await expect(page.getByText(/^Objectif\s: L‑sit/)).toBeVisible();
-	await button(page, 'cales').click();
-	await button(page, 'poignées').click();
+	await expect(page.getByText(/^Objectif\s: Handstand/)).toBeVisible();
+	await button(page, 'support stable').click();
 
 	await open(page, '/');
 	const card = page.getByRole('region', { name: 'Session suggérée' });
-	await expect(card).toContainText('Handstand (30\u00a0s)');
-	await expect(card).toContainText('Position piquée');
-	const other = page.getByRole('link', { name: /^L‑sit \(30\ss\) .* · sans cales ni poignées$/ });
+	await expect(card).toContainText('L‑sit (30\u00a0s)');
+	await expect(card).toContainText('L-sit groupé');
+	const other = page.getByRole('link', { name: /^Handstand \(30\ss\) .* · sans support stable$/ });
 	await expect(other).toBeVisible();
 	expect(await overflow(page)).toBe(0);
 
 	// La session ouverte est bien celle de la carte.
 	await link(page, 'Ouvrir la session').click();
-	await expect(page.getByText(/^Objectif\s: Handstand/)).toBeVisible();
-	await expect(heading(page, 'Position piquée')).toBeVisible();
+	await expect(page.getByText(/^Objectif\s: L‑sit/)).toBeVisible();
+	await expect(heading(page, 'L-sit groupé')).toBeVisible();
 });
 
 test('tells the sets of a day touched, up to a year back', async ({ page }) => {
