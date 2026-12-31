@@ -34,7 +34,7 @@ function home(goalIds: string[], results: DatedSets[] = [], acquired: string[] =
 	const at = { sessionId: 'session', today, equipment: [] };
 	const plan = planSession(testCatalog, progress, noted, at, () => 'id');
 	const others = otherSessions(testCatalog, progress, plan, noted, at, () => 'id');
-	return homeView(testCatalog, { progress, plan, others }, now);
+	return homeView(testCatalog, { progress, plan, others });
 }
 
 /** Le seul objectif de l'accueil, atteint ou non, qui doit exister. */

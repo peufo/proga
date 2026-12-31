@@ -603,7 +603,7 @@ for (const after of ['given up', 'saved']) {
 			await correctFirst(page, '19');
 			await tapOutside(page);
 			await home.click();
-			await expect(page.getByRole('heading', { name: 'Aujourd’hui', exact: true })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Proga', exact: true })).toBeVisible();
 			answerSave();
 			await trying;
 		}

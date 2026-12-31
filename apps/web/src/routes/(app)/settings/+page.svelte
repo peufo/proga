@@ -13,7 +13,7 @@
 <svelte:head><title>Réglages · Proga</title></svelte:head>
 
 <div class="flex flex-col gap-6 px-4 pb-12">
-	<PageHeader title="Réglages" back={{ href: '/', label: 'Aujourd’hui' }} />
+	<PageHeader title="Réglages" />
 
 	<section class="flex flex-col gap-4" aria-labelledby="equipment-title">
 		<h2 id="equipment-title" class="text-lg font-semibold text-ink">Matériel</h2>

@@ -19,7 +19,6 @@ vi.mock('./home.remote.js', () => ({
 }));
 
 const home: HomeView = {
-	now: new Date(),
 	plan: {
 		...plan,
 		today: calendarDay(),
@@ -65,6 +64,11 @@ it('shows the goal above the tabs of a small phone, with two exercises on a ligh
 	expect(goal.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
 		tabs.getBoundingClientRect().top
 	);
+});
+
+it('has the name of the app for title', async () => {
+	await show();
+	await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Proga');
 });
 
 const headings = () =>

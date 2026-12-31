@@ -26,7 +26,7 @@ test('creates the first account', async ({ page }) => {
 
 	await page.getByLabel('Email').fill('jonas@proga.local');
 	await page.getByRole('button', { name: 'Créer mon compte' }).click();
-	await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Proga' })).toBeVisible();
 
 	// Sans objectif, l'accueil mène à l'arbre ; ensuite, il propose de se situer.
 	await expect(page.getByText('Entraînements')).toBeHidden();
@@ -40,7 +40,7 @@ test('creates the first account', async ({ page }) => {
 	await expect(page.getByText('0/2 étape franchie')).toBeVisible();
 
 	// Le compte existe : l'inscription est fermée.
-	await page.getByRole('link', { name: 'Réglages et compte' }).click();
+	await page.getByRole('link', { name: 'Réglages' }).click();
 	await expect(page.getByText('jonas@proga.local')).toBeVisible();
 	await page.getByRole('button', { name: 'Se déconnecter' }).click();
 	await expect(page).toHaveURL(/\/login$/);

@@ -14,7 +14,7 @@ test('refuses a wrong password, then signs in', async ({ page }) => {
 
 	await page.getByLabel('Mot de passe').fill(SANDBOX_ACCOUNT.password);
 	await page.getByRole('button', { name: 'Se connecter' }).click();
-	await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Proga' })).toBeVisible();
 });
 
 test('returns to the requested page after signing in', async ({ page }) => {
@@ -26,7 +26,7 @@ test('returns to the requested page after signing in', async ({ page }) => {
 
 test('signs out from the settings', async ({ page }) => {
 	await signIn(page);
-	await page.getByRole('link', { name: 'Réglages et compte' }).click();
+	await page.getByRole('link', { name: 'Réglages' }).click();
 	await page.getByRole('button', { name: 'Se déconnecter' }).click();
 	await expect(page).toHaveURL(/\/login$/);
 

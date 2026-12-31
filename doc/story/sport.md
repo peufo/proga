@@ -189,11 +189,12 @@ La progression : l'arbre en lecture, l'objectif et son chemin, la saisie des ré
 
 Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise pour la suite de jours, et la barre d'onglets de son `AppShell`.
 
-**Trois écrans, plus celui de la session, ouvert depuis l'accueil :**
+**Quatre écrans, un par onglet, plus celui de la session, ouvert depuis l'accueil :**
 
 - **Accueil :** dans cet ordre (Jonas, 2026-12-31), la session en cours, ou la suggérée et les autres, ou l'ajout d'un objectif ; chaque objectif à atteindre, avec la part du chemin parcourue et ses étapes en cours ; « Entraînements », la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite ; les objectifs atteints. Une section vide ne s'affiche pas. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, matériel nécessaire, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
+- **Réglages :** le matériel habituel, l'avatar et le compte.
 
 **Dans la banque, hors de l'arbre :** les étirements et les exercices d'échauffement. Le handstand a son chemin depuis t21 : voir [content-import.md](content-import.md). La session les guide avant et après les exercices, sans jamais les doser ; un étirement se note aussi sur sa fiche.
 

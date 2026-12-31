@@ -21,11 +21,12 @@
 	const tabs = [
 		{ label: 'Accueil', icon: 'home', root: '/', href: resolve('/(app)') },
 		{ label: 'Progression', icon: 'tree', root: '/tree', href: resolve('tree') },
-		{ label: 'Exercices', icon: 'body', root: '/exercises', href: resolve('exercises') }
+		{ label: 'Exercices', icon: 'body', root: '/exercises', href: resolve('exercises') },
+		{ label: 'Réglages', icon: 'settings', root: '/settings', href: resolve('settings') }
 	] as const;
 
-	// Un écran hors des autres onglets s'empile sur l'accueil, réglages compris. `root` et non `href`,
-	// que `resolve` rend relatif pendant le rendu serveur.
+	// Un écran hors des autres onglets s'empile sur l'accueil. `root` et non `href`, que `resolve` rend
+	// relatif pendant le rendu serveur.
 	const current = $derived(
 		tabs.find(({ root }) => pathname === root || pathname.startsWith(`${root}/`)) ?? tabs[0]
 	);

@@ -3,20 +3,19 @@
 	import type { ResolvedPathname } from '$app/types';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	// En-tête d'écran : retour éventuel, grand titre (style iOS), actions à droite.
-	// `compact` : une barre de navigation seule (retour et actions) ; le titre reste lu
-	// mais n'est pas affiché, le contenu de l'écran tient lieu de titre.
+	// En-tête d'écran : retour éventuel, grand titre (style iOS).
+	// `compact` : une barre de navigation seule ; le titre reste lu mais n'est pas affiché, le contenu
+	// de l'écran tient lieu de titre.
 	type Props = {
 		title: string;
 		/** Complément discret du titre (ex. le nombre d'éléments). */
 		count?: number;
 		back?: { href: ResolvedPathname; label: string };
 		compact?: boolean;
-		actions?: Snippet;
 		children?: Snippet;
 	};
 
-	let { title, count, back, compact = false, actions, children }: Props = $props();
+	let { title, count, back, compact = false, children }: Props = $props();
 </script>
 
 {#snippet backLink(link: { href: ResolvedPathname; label: string })}
@@ -29,22 +28,20 @@
 {/snippet}
 
 {#if compact}
-	<header class="flex min-h-11 items-center justify-between gap-3 pt-3">
+	<header class="flex min-h-11 items-center pt-3">
 		{#if back}{@render backLink(back)}{/if}
 		<h1 class="sr-only">{title}</h1>
-		{#if actions}<div class="flex shrink-0 items-center gap-2">{@render actions()}</div>{/if}
 	</header>
 {:else}
 	<header class="flex flex-col gap-1 pt-3">
 		{#if back}{@render backLink(back)}{/if}
-		<div class={['flex min-h-11 items-center justify-between gap-3', !back && 'pt-6']}>
+		<div class={['flex min-h-11 items-center', !back && 'pt-6']}>
 			<h1 class="text-2xl font-bold tracking-tight">
 				{title}
 				{#if count !== undefined}<span class="ml-1 font-semibold text-ink-3 tabular-nums">
 						{count}
 					</span>{/if}
 			</h1>
-			{#if actions}<div class="flex shrink-0 items-center gap-2">{@render actions()}</div>{/if}
 		</div>
 		{@render children?.()}
 	</header>

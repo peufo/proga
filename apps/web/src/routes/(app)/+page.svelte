@@ -1,14 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import GoalProgress from '#lib/components/home/GoalProgress.svelte';
 	import ReachedGoals from '#lib/components/home/ReachedGoals.svelte';
 	import StreakDays from '#lib/components/home/StreakDays.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { formatToday } from '#lib/format/dates.js';
 	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import type { HomeView } from '#lib/server/web/home.js';
-	import IconLink from '#lib/ui/IconLink.svelte';
 	import type { PageProps } from './$types';
 	import { refreshedHome } from './home.remote.js';
 	import { ChoiceStore, defaultChoices } from './session/choices.js';
@@ -91,7 +87,7 @@
 	});
 </script>
 
-<svelte:head><title>Aujourd’hui · Proga</title></svelte:head>
+<svelte:head><title>Accueil · Proga</title></svelte:head>
 <!-- Minuit a pu passer sans que l’écran s’éteigne. Sans attente affichée : elle retirerait le bouton
      sous le doigt. -->
 <svelte:window
@@ -108,12 +104,7 @@
 
 <div class="flex flex-col gap-6 px-4 pb-10">
 	<div class="flex flex-col gap-3">
-		<PageHeader title="Aujourd’hui">
-			{#snippet actions()}
-				<IconLink href={resolve('settings')} icon="settings" label="Réglages et compte" />
-			{/snippet}
-			<p class="text-sm text-ink-2">{formatToday(stale ? new Date() : home.now)}</p>
-		</PageHeader>
+		<h1 class="pt-6 text-lg font-semibold tracking-tight">Proga</h1>
 		<SessionCard
 			plan={home.plan}
 			others={home.others}

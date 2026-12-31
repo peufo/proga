@@ -22,7 +22,8 @@ describe('AppShell', () => {
 	it.each([
 		['/exercises', 'Exercices'],
 		['/exercises/l-sit', 'Exercices'],
-		['/settings', 'Accueil'],
+		['/settings', 'Réglages'],
+		['/settings/credits', 'Réglages'],
 		['/treehouse', 'Accueil']
 	])('puts %s under the tab %s', async (pathname, name) => {
 		await render(AppShell, { pathname, children });

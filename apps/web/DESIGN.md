@@ -187,7 +187,7 @@ Une seule famille, la police système. La hiérarchie vient de la taille, de la 
 
 ## Layout
 
-L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), centrée et bordée d'un filet au-delà. Seule Progression prend toute la largeur de la fenêtre (option `wide`), pour l'arbre ; ses onglets gardent leur place et le filet de la barre la traverse. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Une barre d'onglets au pouce (4rem) mène aux écrans racines, Accueil, Progression et Exercices ; les autres écrans s'empilent dessus, avec un retour en haut. L'option `focus` d'`AppShell` masque la barre pour une tâche en plein écran.
+L'application est une colonne à la largeur d'un téléphone (`AppShell`, 30rem au plus), centrée et bordée d'un filet au-delà. Seule Progression prend toute la largeur de la fenêtre (option `wide`), pour l'arbre ; ses onglets gardent leur place et le filet de la barre la traverse. Gouttière de 1rem ; 0,75rem à 1rem entre éléments voisins, 1,5rem à 2rem entre blocs. Une barre d'onglets au pouce (4rem) mène aux écrans racines, Accueil, Progression, Exercices et Réglages ; les autres écrans s'empilent dessus, avec un retour en haut. L'option `focus` d'`AppShell` masque la barre pour une tâche en plein écran.
 
 L'arbre remplit la hauteur restante et défile seul, dans les deux sens, sans la gouttière. Une étape se place juste à droite de ce qu'elle demande, sans en-tête de colonne ; trois colonnes tiennent sur un téléphone de 375 px. Une étape franchie a un fond gris et une coche, une étape en cours un bord teal épais et une barre, une étape à venir un bord en pointillé ; un objectif ajoute un drapeau et un fond `accent-soft`. Les liens qui restent à parcourir vers les objectifs sont en teal, les autres en gris.
 
@@ -210,7 +210,7 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
   - `StepArt` est l'illustration : la miniature de l'exercice (`ExerciseThumbnail`), ou le même bonhomme partout pour ceux qui n'ont pas encore de mouvement.
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
 - **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
-- **PageHeader :** retour éventuel, grand titre, actions à droite (`IconLink`, 44 px à toucher).
+- **PageHeader :** retour éventuel et grand titre. L'accueil n'a que le nom de l'app, « Proga », en `title-sm`.
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.
 - **Curseur de durée :** en tête de l'écran de départ, un `input` natif de type `range` en teal, haut de 44 px, sa valeur en gras à droite du libellé. Dessous, les blocs, leurs minutes et leurs séries changent avec lui. « session légère » s'écrit à côté de la valeur tant qu'elle l'est, sans dire pourquoi.

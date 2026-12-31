@@ -35,7 +35,6 @@ export interface HomeStreak {
 }
 
 export interface HomeView {
-	now: Date;
 	plan: SessionPlan;
 	/** Les nouvelles sessions qu'on peut lui préférer, voir `otherSessions`. */
 	others: SessionPlan[];
@@ -52,8 +51,7 @@ export function homeView(
 		progress: { goals, states, streak, calendar },
 		plan,
 		others
-	}: { progress: Progress; plan: SessionPlan; others: SessionPlan[] },
-	now: Date
+	}: { progress: Progress; plan: SessionPlan; others: SessionPlan[] }
 ): HomeView {
 	const view = ({ id, exercise, criterion }: Step): HomeStep => {
 		const found = exercises.get(exercise);
@@ -76,7 +74,6 @@ export function homeView(
 	});
 
 	return {
-		now,
 		plan,
 		others,
 		streak: { days: streak, calendar },

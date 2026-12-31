@@ -1,22 +1,9 @@
-const today = new Intl.DateTimeFormat('fr-CH', {
-	weekday: 'long',
-	day: 'numeric',
-	month: 'long',
-	timeZone: 'Europe/Zurich'
-});
-
 // Format suédois : `AAAA-MM-JJ`.
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' });
 
 /** Jour civil de `now` à Zurich, `AAAA-MM-JJ`, comme `calendarDate` sur le serveur. */
 export function calendarDay(now = new Date()): string {
 	return calendar.format(now);
-}
-
-/** Date du jour, en tête de l'accueil : « Mardi 29 décembre ». */
-export function formatToday(now: Date): string {
-	const text = today.format(now);
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 const shortDay = new Intl.DateTimeFormat('fr-CH', {
