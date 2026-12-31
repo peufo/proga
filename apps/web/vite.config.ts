@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => ({
 					isolate: false,
 					// Requis par Vitest pour un projet sans parallélisme : passe après `client`.
 					sequence: { groupOrder: 1 },
-					include: ['src/**/*.{test,spec}.{js,ts}'],
+					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}

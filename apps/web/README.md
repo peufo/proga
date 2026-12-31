@@ -32,6 +32,7 @@ scripts/export-openapi.ts  export du contrat vers packages/api-contract/openapi.
 scripts/check-catalog.ts   contrôle de la banque et de l'arbre, aussi lancé avant le build
 scripts/sandbox.ts         bac à sable : reset, seed, serveur de dev sur la base proga_sandbox
 scripts/release-check.ts   essai de l'image et de compose.prod.yml sur une base vide
+scripts/deploy.ts          mise en ligne par l'API de Dokploy, lancée par la CI (doc/deployment.md)
 src/routes/
   api/health/            état de la base et commit, sans connexion (hors contrat)
   api/[...path]/         délègue toutes les méthodes HTTP à l'app Hono
