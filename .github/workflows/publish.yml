@@ -141,6 +141,6 @@ jobs:
         with:
           commit: ${{ github.sha }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          dokploy-url: ${{ secrets.DOKPLOY_URL }}
+          dokploy-url: ${{ vars.DOKPLOY_URL }}
           dokploy-api-key: ${{ secrets.DOKPLOY_API_KEY }}
-          dokploy-compose-id: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          dokploy-compose-id: ${{ vars.DOKPLOY_COMPOSE_ID }}

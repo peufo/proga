@@ -9,13 +9,13 @@ inputs:
     description: Jeton du job, avec packages:write
     required: true
   dokploy-url:
-    description: Secret DOKPLOY_URL
+    description: Variable DOKPLOY_URL
     required: true
   dokploy-api-key:
     description: Secret DOKPLOY_API_KEY
     required: true
   dokploy-compose-id:
-    description: Secret DOKPLOY_COMPOSE_ID
+    description: Variable DOKPLOY_COMPOSE_ID
     required: true
 
 runs:

@@ -37,12 +37,12 @@ Dokploy lit `compose.prod.yml` directement dans le dépôt GitHub, sur `main`. L
    - **Create key**, puis copier la clé, montrée une seule fois.
 6. **GitHub, l'environnement.** Settings → Environments → New environment, nommé `production` :
    - Deployment branches and tags : **Selected branches and tags**, avec la seule branche `main` ;
-   - **Environment secrets**, et non les secrets du dépôt :
+   - **Environment secrets**, et non les secrets du dépôt : `DOKPLOY_API_KEY`, la clé de l'étape 5 ;
+   - **Environment variables**, car ces deux valeurs ne sont pas secrètes :
 
-   | Secret               | Valeur                            |
+   | Variable             | Valeur                            |
    | -------------------- | --------------------------------- |
    | `DOKPLOY_URL`        | adresse de Dokploy, en `https://` |
-   | `DOKPLOY_API_KEY`    | la clé de l'étape 5               |
    | `DOKPLOY_COMPOSE_ID` | l'identifiant noté à l'étape 2    |
 
 7. **GitHub, les pull requests.** Settings → Actions → General : exiger une approbation pour tous les contributeurs externes.
