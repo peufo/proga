@@ -1,0 +1,146 @@
+name: Tests et publication
+
+# Une pull request s'arrête après les tests. Un push sur `main` publie ensuite sur proga.poj.ch :
+# image construite et essayée, puis mise en ligne par Dokploy. Voir doc/deployment.md.
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+# Un nouveau push annule les tests en cours sur une pull request, jamais une publication.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/peufo/proga
+  SITE: https://proga.poj.ch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: proga
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    # Les variables de `src/env.ts` sont exigées dès le chargement des modules serveur
+    # (svelte-check, export du contrat, tests) : toutes sont définies, même en factice.
+    # La suite crée et migre elle-même `proga_test` (vitest.global-setup.ts).
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/proga
+      DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/proga_test
+      ORIGIN: http://localhost:5473
+      BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+    steps:
+      # Actions épinglées par commit : un tag peut changer de contenu, un commit non.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Même version que le Dockerfile. Les tests lancent des scripts TypeScript par `node`.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # Même version que celle qui a écrit `bun.lock` (voir aussi le Dockerfile).
+          bun-version: 1.2.22
+      # `prepare` génère aussi le client Prisma (ignoré par git).
+      - run: bun install --frozen-lockfile
+      # Le projet Vitest `client` tourne dans Chromium.
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check
+      - run: bun run lint
+      # La banque d'exercices et l'arbre (`exercises/`, `tree.json`).
+      - run: bun run catalog:check
+      # L'anatomie des mouvements, et le contrôle lui-même (Python seul, sans dépendance).
+      - run: python3 animation/movements/check.py
+      - run: python3 animation/movements/check.py --self-test
+      - run: bun run test
+      # Le contrat OpenAPI versionné doit correspondre aux routes.
+      - run: bun run api:check
+
+  # Construit l'image, l'essaie sur une base vide, puis l'envoie sous le tag de son commit.
+  image:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.2.22
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          # Dans le Docker du job seulement : l'envoi attend l'essai.
+          load: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          # `.git` est exclu du contexte : le sha entre par cet argument.
+          build-args: BUILD_COMMIT=${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: bun run release:check --tag "$TAG"
+      - name: Connexion à GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+      - run: docker push "$IMAGE:$TAG"
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Limité à `main` dans les réglages du dépôt : lui seul donne accès aux secrets de Dokploy.
+    environment:
+      name: production
+      url: ${{ env.SITE }}
+    # Une mise en ligne à la fois, retours arrière compris (rollback.yml).
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Dokploy lit `compose.prod.yml` à la pointe de `main`, pas au commit de cette image.
+      - name: Refus si compose.prod.yml a changé sur main depuis ce commit
+        run: |
+          git fetch --depth=1 origin main
+          if ! git diff --quiet HEAD FETCH_HEAD -- compose.prod.yml; then
+            echo "::error::compose.prod.yml a changé sur main depuis ce commit. Rien n'a été mis en ligne : la publication du commit suivant s'en charge."
+            exit 1
+          fi
+      - uses: ./.github/actions/release
+        with:
+          commit: ${{ github.sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          dokploy-url: ${{ secrets.DOKPLOY_URL }}
+          dokploy-api-key: ${{ secrets.DOKPLOY_API_KEY }}
+          dokploy-compose-id: ${{ secrets.DOKPLOY_COMPOSE_ID }}

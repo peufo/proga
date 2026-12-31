@@ -1,0 +1,46 @@
+name: Mise en ligne
+description: Déplace le tag production vers l'image d'un commit, puis fait relancer le service par Dokploy.
+# `IMAGE` et `SITE` viennent du workflow, comme le checkout, au commit qui le lance.
+inputs:
+  commit:
+    description: Sha complet, dont l'image est déjà sur GHCR
+    required: true
+  github-token:
+    description: Jeton du job, avec packages:write
+    required: true
+  dokploy-url:
+    description: Secret DOKPLOY_URL
+    required: true
+  dokploy-api-key:
+    description: Secret DOKPLOY_API_KEY
+    required: true
+  dokploy-compose-id:
+    description: Secret DOKPLOY_COMPOSE_ID
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22.23.0
+    - name: Connexion à GHCR
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+    # Le tag que suit compose.prod.yml. Échoue si l'image de ce commit n'a jamais été publiée.
+    # `--prefer-index=false` : l'image essayée, à l'identique.
+    - name: Déplacement du tag production
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
+      run: docker buildx imagetools create --prefer-index=false --tag "$IMAGE:production" "$IMAGE:sha-$COMMIT"
+    - name: Mise en ligne
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
+        DOKPLOY_URL: ${{ inputs.dokploy-url }}
+        DOKPLOY_API_KEY: ${{ inputs.dokploy-api-key }}
+        DOKPLOY_COMPOSE_ID: ${{ inputs.dokploy-compose-id }}
+      run: node apps/web/scripts/deploy.ts --site "$SITE" --commit "$COMMIT"

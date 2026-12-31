@@ -11,7 +11,7 @@ exercises/            la banque : un dossier par exercice (fiche et mouvement)
 tree.json             l'arbre : les étapes et leurs liens
 warm-up.json          l'échauffement, commun à toutes les sessions
 animation/            avatars et outils des mouvements : Blender et Python        → animation/README.md
-doc/                  vision, décisions, stories, maquettes
+doc/                  vision, décisions, stories, maquettes, mise en ligne (deployment.md)
 compose.yaml          PostgreSQL de dev (port 5434) ; profil `prod` : l'image de prod en local
 compose.prod.yml      pile de production (Dokploy) : app, PostgreSQL, domaine
 Dockerfile            image de production de l'app web

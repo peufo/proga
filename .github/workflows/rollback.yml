@@ -1,0 +1,59 @@
+name: Retour arrière
+
+# Remet en ligne l'image d'un ancien commit de `main`, déjà publiée. Ne ramène ni le schéma de la
+# base, ni `compose.prod.yml`, ni les réglages de Dokploy. Voir doc/deployment.md.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit de main à remettre en ligne (7 à 40 caractères)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/peufo/proga
+  SITE: https://proga.poj.ch
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ env.SITE }}
+    # Le même groupe que la mise en ligne de publish.yml.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Vérification du commit
+        id: commit
+        env:
+          INPUT: ${{ inputs.commit }}
+        run: |
+          if [[ ! "$INPUT" =~ ^[0-9a-f]{7,40}$ ]] || ! commit=$(git rev-parse --verify --quiet "$INPUT^{commit}") || ! git merge-base --is-ancestor "$commit" HEAD; then
+            echo "::error::Ce n'est pas un commit de main."
+            exit 1
+          fi
+          if ! git diff --quiet "$commit" HEAD -- compose.prod.yml; then
+            echo "::warning::compose.prod.yml a changé depuis ce commit : l'ancienne image tournera avec le fichier actuel."
+          fi
+          echo "sha=$commit" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/release
+        with:
+          commit: ${{ steps.commit.outputs.sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          dokploy-url: ${{ secrets.DOKPLOY_URL }}
+          dokploy-api-key: ${{ secrets.DOKPLOY_API_KEY }}
+          dokploy-compose-id: ${{ secrets.DOKPLOY_COMPOSE_ID }}

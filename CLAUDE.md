@@ -153,8 +153,12 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
 - **Base de dev :** Postgres Docker exposé sur **5434** (le 5433 est celui de Poj, le 5432 d'un Postgres natif). Projet Compose `proga`.
 - **Ports :** ils découlent tous d'`ORIGIN` (`vite.config.ts`, `playwright.config.ts`, `scripts/sandbox.ts`). Le dev prend le port d'`ORIGIN`, le bac à sable ce port + 1 et le preview ce port − 1000. Le checkout principal garde donc 5473, 5474 et 4473. Un port déjà pris fait échouer le lancement (`strictPort`).
 - **Fichier d'environnement :** `apps/web/.env`, modèle dans `apps/web/.env.example`.
-- **Production :** pas encore en ligne. `compose.prod.yml` décrit la pile pour Dokploy (app, Postgres, domaine Traefik) ; ses secrets sont nommés dans son en-tête, jamais écrits.
-  - `bun run release:check` construit l'image et essaie ce fichier : variables exigées, migrations, santé, compte gardé après recréation, 503 sans la base. `--tag <tag>` essaie une image `ghcr.io/peufo/proga:<tag>` déjà présente, qui doit porter le commit courant.
+- **Déploiement :** https://proga.poj.ch, étapes et retour arrière dans `doc/deployment.md`. Première mise en ligne pas encore faite, aucune sauvegarde de la base.
+  - Un push sur `main` lance `.github/workflows/publish.yml` : tests, image essayée puis envoyée sur GHCR, tag `production` déplacé vers elle, mise en ligne demandée à Dokploy (`apps/web/scripts/deploy.ts`). Pousser `main`, c'est donc publier.
+  - Dokploy lit `compose.prod.yml` (app, Postgres, domaine Traefik) sur `main`, sans Autodeploy. Ses secrets sont nommés dans son en-tête, jamais écrits.
+  - Le dépôt et les journaux de la CI sont publics : `deploy.ts` n'affiche jamais une réponse de Dokploy. Ses tests passent par un faux serveur local : ne jamais le lancer à la main vers le vrai.
+  - Workflows : actions épinglées par sha complet, droits minimaux par job, jamais `pull_request_target`.
+  - `bun run release:check` construit l'image et essaie ce fichier : secrets exigés, migrations, santé, compte gardé après recréation, 503 sans la base. `--tag <tag>` essaie une image `ghcr.io/peufo/proga:<tag>` déjà présente, qui doit porter le commit courant.
   - Chaque essai a son projet Docker (`proga-check-<id>`), sans port publié, et le supprime à la fin.
   - Les commandes `docker compose -f compose.prod.yml` ne se lancent pas à la main en local.
 - **`.env` racine** (modèle `.env.example`) : il ne sert qu'à la stack Docker locale (port 3100).
