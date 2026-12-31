@@ -8,6 +8,7 @@ import type {
 import { stepLabel } from '#lib/components/tree/labels.js';
 import { ZONE_LABELS } from '#lib/format/domains.js';
 import { formatDay } from '#lib/format/dates.js';
+import { withoutText } from '#lib/format/equipment.js';
 import { formatValue } from '#lib/format/measures.js';
 import { isStarted, type ChosenStretch, type Selection } from './choices.js';
 import type { Draft } from './draft.js';
@@ -111,10 +112,18 @@ export function goalText({ goal, goals }: SessionPlan): string | null {
 	return goal && goals.total > 1 ? stepLabel(goal) : null;
 }
 
-/** Une session à choisir, en une ligne : « 38 min · poussée · Position piquée ». */
-export function sessionSummary({ minutes, zones, figure }: Selection): string {
+/**
+ * Une session à choisir, en une ligne : « 38 min · poussée · Position piquée », ou « … · sans mur » si
+ * la figure est infaisable.
+ */
+export function sessionSummary({ minutes, zones, figure, blocked }: Selection): string {
 	const [zone] = zones;
-	return [`${minutes}\u00a0min`, zone && ZONE_LABELS[zone], ...figure.map(({ name }) => name)]
+	const missing = new Set(blocked.flatMap(({ equipment }) => equipment));
+	return [
+		`${minutes}\u00a0min`,
+		zone && ZONE_LABELS[zone],
+		...(missing.size > 0 ? [withoutText([...missing])] : figure.map(({ name }) => name))
+	]
 		.filter(Boolean)
 		.join(' · ');
 }

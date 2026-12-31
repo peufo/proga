@@ -164,6 +164,42 @@ test('fits the session to the time chosen, on the home page too', async ({ page 
 	await expect(duration(page)).toHaveValue('60');
 });
 
+test('fits the session to the equipment of the day, without changing the settings', async ({
+	page
+}) => {
+	await signIn(page);
+	await page.clock.install();
+	await open(page, '/session');
+	await duration(page).fill('40');
+	const figure = page.getByText('3 × 12 s · repos 1 min');
+	const without = page.getByText('sans cales ni poignées');
+	await expect(figure).toBeVisible();
+
+	// Hors réseau aussi : la figure laisse son temps au renforcement.
+	await page.context().setOffline(true);
+	await button(page, 'cales').click();
+	await expect(figure).toBeVisible();
+	await button(page, 'poignées').click();
+	await expect(figure).toBeHidden();
+	await expect(without).toBeVisible();
+	await expect(heading(page, 'L-sit groupé')).toHaveCount(0);
+	await expect(page.getByRole('listitem').getByRole('heading')).not.toHaveCount(0);
+	await page.context().setOffline(false);
+
+	await page.reload();
+	await expect(without).toBeVisible();
+	await open(page, '/');
+	await expect(without).toBeVisible();
+	await open(page, '/settings');
+	await expect(button(page, 'cales')).toHaveAttribute('aria-pressed', 'true');
+
+	// Le lendemain, le réglage par défaut.
+	await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+	await open(page, '/session');
+	await expect(button(page, 'cales')).toHaveAttribute('aria-pressed', 'true');
+	await expect(without).toBeHidden();
+});
+
 test('goes through the reinforcement to the end of a short session', async ({ page }) => {
 	await signIn(page);
 	await page.clock.install();

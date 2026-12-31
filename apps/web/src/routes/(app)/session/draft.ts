@@ -128,7 +128,7 @@ export function newStretchDraft(
 	return { ...blank(session), exercise, count, kind: 'stretch' };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null;
 
 /** Vrai si `value` a la forme d'un brouillon : ce qui est écrit sur le téléphone a pu s'abîmer. */

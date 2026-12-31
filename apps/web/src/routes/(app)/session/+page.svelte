@@ -144,7 +144,7 @@
 		{#if runner.screen === 'end'}
 			<EndScreen {runner} />
 		{:else}
-			<StartScreen {runner} />
+			<StartScreen {runner} allEquipment={data.allEquipment} />
 		{/if}
 	{/if}
 </div>

@@ -1,11 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Equipment } from '#lib/server/catalog/schema.js';
 import {
 	SETUP_SECONDS as SERVER_SETUP_SECONDS,
 	type PlannedExercise,
 	type SessionPlan
 } from '#lib/server/domain/index.js';
-import { ChoiceStore, defaultMinutes, selectionOf, SETUP_SECONDS } from './choices';
-import { exercise, fold, plan as bare, reinforcement, stretch, warmUp } from './fixtures';
+import {
+	ChoiceStore,
+	defaultMinutes,
+	rankByEquipment,
+	selectionOf,
+	SETUP_SECONDS,
+	type Choices
+} from './choices';
+import { exercise, fold, memory, plan as bare, reinforcement, stretch, warmUp } from './fixtures';
 
 const plan: SessionPlan = { ...bare, warmUp, stretches: [fold, stretch] };
 
@@ -23,8 +31,12 @@ const of = (
 	...changes
 });
 const done = [{ name: 'Tenue', measure: 'seconds' as const, sets: [12] }];
-const select = (queue: PlannedExercise[], minutes: number, changes: Partial<SessionPlan> = {}) =>
-	selectionOf({ ...plan, queue, ...changes }, minutes);
+const select = (
+	queue: PlannedExercise[],
+	minutes: number,
+	changes: Partial<SessionPlan> = {},
+	equipment: Choices['equipment'] = plan.equipment
+) => selectionOf({ ...plan, queue, ...changes }, { minutes, equipment });
 const names = (...args: Parameters<typeof select>) =>
 	select(...args).exercises.map(({ exerciseId }) => exerciseId);
 
@@ -118,6 +130,148 @@ describe('selectionOf', () => {
 	});
 });
 
+describe('the equipment available', () => {
+	const needing = (...equipment: Equipment[]) => ({ equipment });
+	const abs = { zone: 'abs' } as const;
+	const hips = { zone: 'hips' } as const;
+	/** Exercices proposés en 80 min avec `equipment` seulement. */
+	const possible = (
+		queue: PlannedExercise[],
+		equipment: Equipment[],
+		changes?: Partial<SessionPlan>
+	) => select(queue, 80, changes, equipment).exercises.map(({ exerciseId }) => exerciseId);
+
+	it('leaves out what it does not allow, one of the list being enough', () => {
+		const queue = [of('sit', 5, needing('blocks', 'handles')), of('raise', 5, needing('bar'))];
+		expect(possible(queue, ['handles'])).toEqual(['sit']);
+		expect(possible(queue, ['bar'])).toEqual(['raise']);
+		expect(select(queue, 80, {}, ['bar']).blocked).toEqual([]);
+	});
+
+	it('goes back to the most advanced step it allows, or skips the progression', () => {
+		const queue = [
+			of('figure', 5),
+			of('incline', 5, { ...abs, ...needing('support'), fallbackFor: ['push', 'decline'] }),
+			of('decline', 5, { ...abs, ...needing('bar') }),
+			of('push', 5, { ...abs, ...needing('wall'), fallbackFor: ['decline'] })
+		];
+		expect(possible(queue, ['bar', 'wall', 'support'])).toEqual(['figure', 'decline']);
+		expect(possible(queue, ['wall', 'support'])).toEqual(['figure', 'push']);
+		expect(possible(queue, ['support'])).toEqual(['figure', 'incline']);
+		expect(possible(queue, [])).toEqual(['figure']);
+	});
+
+	it('names once an exercise that serves two progressions', () => {
+		const queue = [
+			of('figure', 5),
+			of('decline', 5, { ...abs, ...needing('support') }),
+			of('push', 5, { ...abs, fallbackFor: ['decline'] }),
+			of('push', 5, hips)
+		];
+		expect(possible(queue, [])).toEqual(['figure', 'push']);
+		expect(select(queue, 80).zones).toEqual(['abs', 'hips']);
+	});
+
+	it('gives the time of a zone with nothing possible to the next one', () => {
+		const queue = [of('figure', 5), of('raise', 10, { ...abs, ...needing('bar') })];
+		const next = Array.from({ length: 4 }, (_, index) => of(`kick-${index}`, 10, hips));
+		const selection = select([...queue, ...next], 40, {}, []);
+		expect(selection.zones).toEqual(['hips']);
+		expect(selection.minutes).toBe(35);
+	});
+
+	it('gives the time of a figure not possible to the reinforcement, and says so', () => {
+		const handstand = of('handstand', 5, { balance: true, ...needing('wall') });
+		const small = Array.from({ length: 70 }, (_, index) => of(`small-${index}`, 1, abs));
+		const queue = [handstand, ...small];
+		expect(select(queue, 40, {}, ['bar'])).toMatchObject({
+			blocked: [{ exerciseId: 'handstand' }],
+			figure: [],
+			balance: null,
+			times: { figure: 0, reinforcement: 30 },
+			minutes: 40
+		});
+		const reason = { lightReason: 'failure' } as const;
+		expect(select(queue, 20, reason, ['bar']).light).toBe(false);
+		expect(select(queue, 20, reason, ['wall']).light).toBe(true);
+	});
+
+	it('keeps three exercises of the figure at most, those done included', () => {
+		const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => of(id, 1));
+		if (!a || !b || !c || !d) throw new Error('The figure is empty');
+		expect(names([a, b, c, d], 80)).toEqual(['a', 'b', 'c']);
+		expect(names([{ ...a, done: true }, b, c, d], 80, { done })).toEqual(['b', 'c']);
+		expect(names([{ ...a, done: true }, b, { ...d, opened: true }], 80, { done })).toEqual([
+			'b',
+			'd'
+		]);
+		// Le matériel passe avant la limite.
+		expect(possible([{ ...a, ...needing('bar') }, b, c, d], [])).toEqual(['b', 'c', 'd']);
+	});
+
+	it('leaves out a step opened on the way too', () => {
+		const queue = [of('a', 1, { done: true }), of('b', 1, { opened: true, ...needing('bar') })];
+		expect(possible(queue, [], { done })).toEqual([]);
+	});
+
+	it('still counts what was done with it', () => {
+		const queue = [
+			of('figure', 5, { done: true, ...needing('bar') }),
+			of('decline', 5, { ...abs, done: true, ...needing('support') }),
+			of('push', 5, { ...abs, fallbackFor: ['decline'] }),
+			of('kick', 5, hips)
+		];
+		const selection = select(queue, 80, { done }, []);
+		expect(selection.exercises.map(({ exerciseId }) => exerciseId)).toEqual(['kick']);
+		expect(selection).toMatchObject({ blocked: [], zones: ['abs', 'hips'] });
+	});
+
+	it('sorts the warm-up and the stretches too', () => {
+		const [first, ...rest] = warmUp.normal;
+		if (!first) throw new Error('The warm-up is empty');
+		const around = {
+			warmUp: { ...warmUp, normal: [{ ...first, ...needing('support') }, ...rest] },
+			stretches: [{ ...fold, ...needing('wall') }, stretch]
+		};
+		const selection = select([exercise], 40, around, []);
+		expect(selection.warmUp).toEqual(rest);
+		expect(selection.stretches.map(({ stretch }) => stretch.exerciseId)).toEqual(['lunge']);
+	});
+
+	it('is not the end of a session it keeps from starting', () => {
+		const none = { stretches: [] };
+		const queue = [of('sit', 5, needing('blocks'))];
+		expect(select(queue, 40, none, [])).toMatchObject({ isEmpty: true, isOver: false });
+		expect(select(queue, 40, { ...none, done }, [])).toMatchObject({ isEmpty: true, isOver: true });
+		expect(select([], 40, none, [])).toMatchObject({ isEmpty: true, isOver: true });
+	});
+
+	it('says too hard only what it allows', () => {
+		const tooHard = [{ exerciseId: 'sit', name: 'Tenue', previous: [] }];
+		const queue = [of('sit', 5, needing('blocks'))];
+		expect(select(queue, 40, { tooHard }).tooHard).toEqual(tooHard);
+		expect(select(queue, 40, { tooHard }, []).tooHard).toEqual([]);
+	});
+
+	it('puts first the sessions whose figure it allows', () => {
+		const planOf = (sessionId: string, ...equipment: Equipment[]) => ({
+			...plan,
+			sessionId,
+			queue: [of('figure', 5, { equipment })]
+		});
+		const plans = [planOf('wall', 'wall'), planOf('any'), planOf('bar', 'bar'), planOf('none')];
+		const ranked = (equipment: Equipment[]) =>
+			rankByEquipment(plans, () => ({ minutes: 40, equipment })).map(({ sessionId }) => sessionId);
+		expect(ranked(['bar', 'wall'])).toEqual(['wall', 'any', 'bar', 'none']);
+		expect(ranked(['bar'])).toEqual(['any', 'bar', 'none', 'wall']);
+		const without = rankByEquipment([planOf('wall', 'wall'), planOf('bar', 'bar')], () => ({
+			minutes: 40,
+			equipment: []
+		}));
+		expect(without.map(({ sessionId }) => sessionId)).toEqual(['wall', 'bar']);
+	});
+});
+
 describe('warm-up and stretches', () => {
 	const chosen = (minutes: number, changes: Partial<SessionPlan> = {}) =>
 		select([exercise], minutes, changes).stretches.map(({ stretch, count }) => [
@@ -126,8 +280,8 @@ describe('warm-up and stretches', () => {
 		]);
 
 	it('take their short list up to 20 min', () => {
-		expect(select([exercise], 20).warmUp).toBe(warmUp.short);
-		expect(select([exercise], 30).warmUp).toBe(warmUp.normal);
+		expect(select([exercise], 20).warmUp).toEqual(warmUp.short);
+		expect(select([exercise], 30).warmUp).toEqual(warmUp.normal);
 	});
 
 	it.each([
@@ -228,6 +382,48 @@ describe('ChoiceStore', () => {
 		});
 		denied.write({ sessionId: plan.sessionId, minutes: 60, started: true });
 		expect(denied.choicesFor(plan).minutes).toBe(40);
+	});
+});
+
+describe('the equipment of the day', () => {
+	afterEach(() => void vi.useRealTimers());
+
+	/** Un téléphone à midi, et de quoi passer au lendemain. */
+	function phone() {
+		vi.useFakeTimers({ now: new Date('2026-12-29T12:00:00Z') });
+		const storage = memory();
+		const store = new ChoiceStore('jonas', () => storage);
+		return { store, storage, sleep: () => vi.setSystemTime(new Date('2026-12-29T23:30:00Z')) };
+	}
+	const other: SessionPlan = { ...plan, sessionId: 'session-2' };
+
+	it('is the default one until it is adjusted, then lasts for the day', () => {
+		const { store, sleep } = phone();
+		const equipment = ['bar' as const];
+		expect(store.choicesFor({ ...plan, equipment }).equipment).toEqual(['bar']);
+		store.writeEquipment(plan, []);
+		expect(store.choicesFor(plan)).toMatchObject({ minutes: 40, equipment: [] });
+		expect(store.choicesFor({ ...other, equipment }).equipment).toEqual([]);
+		sleep();
+		expect(store.choicesFor({ ...other, equipment }).equipment).toEqual(['bar']);
+	});
+
+	it('goes on past midnight in the session started with it', () => {
+		const { store, sleep } = phone();
+		store.writeEquipment(plan, ['wall']);
+		store.write({ sessionId: other.sessionId, minutes: 40, started: true });
+		sleep();
+		store.write({ sessionId: other.sessionId, minutes: 40, started: true });
+		expect(store.choicesFor({ ...other, done }).equipment).toEqual(['wall']);
+		expect(store.choicesFor(plan).equipment).toEqual(plan.equipment);
+	});
+
+	it('ignores what it cannot read', () => {
+		const { store, storage } = phone();
+		for (const text of ['{', '3', JSON.stringify({ day: '2026-12-29', sessionId: 'a' })]) {
+			storage.setItem('proga.equipment.jonas', text);
+			expect(store.choicesFor(plan).equipment).toEqual(plan.equipment);
+		}
 	});
 });
 

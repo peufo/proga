@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from '../../catalog/catalog';
+import { EQUIPMENT } from '../../catalog/schema';
 import { testCatalog } from '../../testing/test-catalog';
 import { progressOf } from '../progress/progress';
 import { addDays } from '../time';
@@ -32,7 +33,7 @@ interface Options {
 	catalog?: Catalog;
 }
 
-const AT = { sessionId: 'session-0', today: TODAY };
+const AT = { sessionId: 'session-0', today: TODAY, equipment: EQUIPMENT };
 
 function overviewOf(
 	results: GoalResult[],
@@ -77,20 +78,17 @@ describe('exercises of the session', () => {
 		).toEqual(['hang', 'balance']);
 	});
 
-	it('are three at most, those already done included', () => {
-		const base = testCatalog.steps.get('stretch');
-		if (!base) throw new Error('stretch is missing');
-		const start = (exercise: string) => ({ ...base, id: exercise, exercise });
-		const starts = ['hang', 'hold', 'balance', 'stretch'].map(start);
-		const goal = { ...start('figure'), requires: starts.map(({ id }) => id) };
-		const steps = new Map([...starts, goal].map((step) => [step.id, step]));
-		const catalog = { ...testCatalog, steps };
-
-		expect(exercisesOf([], { catalog })).toEqual(['hang', 'hold', 'balance']);
-		const done = result(0, 'hang', [4], good(4));
-		expect(exercisesOf([done], { catalog })).toEqual(['hold', 'balance']);
-		const passed = result(0, 'hang', [100]);
-		expect(exercisesOf([passed], { catalog })).toEqual(['hold', 'balance']);
+	it('tell the equipment they need, and the default one stays apart', () => {
+		const hang = testCatalog.exercises.get('hang');
+		if (!hang) throw new Error('hang is missing');
+		const needing = { ...hang, equipment: ['bar' as const] };
+		const exercises = new Map([...testCatalog.exercises, ['hang', needing]]);
+		const session = plan([], { catalog: { ...testCatalog, exercises } });
+		expect(session.equipment).toBe(EQUIPMENT);
+		expect(session.exercises).toMatchObject([
+			{ exerciseId: 'hang', equipment: ['bar'], fallbackFor: [] },
+			{ exerciseId: 'balance', equipment: [], fallbackFor: [] }
+		]);
 	});
 
 	it('are none without a goal, or once it is passed', () => {
@@ -197,7 +195,7 @@ it('still proposes a step held at 0 two sessions in a row, and says it is too ha
 	expect(exercises).toMatchObject([
 		{ exerciseId: 'hold', normal: { opening: 'situate' }, objective: null }
 	]);
-	expect(tooHard).toEqual([{ name: 'Exercice', previous: ['Exercice'] }]);
+	expect(tooHard).toEqual([{ exerciseId: 'hold', name: 'Exercice', previous: ['Exercice'] }]);
 });
 
 describe('the goal of the session', () => {
@@ -375,7 +373,8 @@ describe('warm-up and stretches', () => {
 					name: 'Jumping jacks',
 					cues: ['Doucement'],
 					oneSided: false,
-					seconds: 90
+					seconds: 90,
+					equipment: []
 				}
 			],
 			short: [expect.objectContaining({ seconds: 60 })]

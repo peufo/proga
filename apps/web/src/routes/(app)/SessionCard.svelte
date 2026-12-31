@@ -2,12 +2,13 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { formatDay } from '#lib/format/dates.js';
+	import { withoutText } from '#lib/format/equipment.js';
 	import { formatSets } from '#lib/format/measures.js';
 	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
 	import SessionChoices from './SessionChoices.svelte';
 	import type { PendingDraft } from './session/draft.js';
-	import { isStarted, selectionOf } from './session/choices.js';
+	import { isStarted, rankByEquipment, selectionOf, type Choices } from './session/choices.js';
 	import {
 		BLOCKS,
 		canStartNew,
@@ -24,13 +25,14 @@
 	// La session en cours ou la prochaine, ou l'ajout d'un objectif s'il n'en reste aucun à atteindre,
 	// avec les règles et les mots de l'écran Session : le brouillon du téléphone passe d'abord, comme à
 	// son ouverture. Dessous, les sessions qu'on peut lui préférer, sauf avec un brouillon à envoyer : le
-	// téléphone n'en garde qu'un.
+	// téléphone n'en garde qu'un. La suggérée est la première dont le matériel du jour permet la figure.
 	type Props = {
+		/** Session en cours, ou celle que suggère le serveur. */
 		plan: SessionPlan;
 		/** Nouvelles sessions à choisir ; la suggérée n'y est que si une autre est en cours. */
 		others?: SessionPlan[];
-		/** Durée choisie sur ce téléphone pour une session, ou celle par défaut. */
-		minutesOf: (plan: SessionPlan) => number;
+		/** Durée et matériel choisis sur ce téléphone pour une session, ou ceux par défaut. */
+		choicesOf: (plan: SessionPlan) => Choices;
 		pending: PendingDraft | null;
 		/** À la place de la session, quand le jour a changé et qu'elle n'est pas relue. */
 		notice: string | null;
@@ -39,14 +41,24 @@
 		onretry?: () => void;
 	};
 
-	let { plan, others = [], minutesOf, pending, notice, reading, onretry }: Props = $props();
+	let { plan: given, others = [], choicesOf, pending, notice, reading, onretry }: Props = $props();
 
-	const selection = $derived(selectionOf(plan, minutesOf(plan)));
-	const { figure, reinforcement } = $derived(selection);
+	const started = $derived(isStarted(given));
+	const { plan, choices } = $derived.by(() => {
+		// Un exercice commencé se reprend dans la session qu'ouvre le serveur.
+		if (started || pending) return { plan: given, choices: rankByEquipment(others, choicesOf) };
+		const [plan = given, ...choices] = rankByEquipment([given, ...others], choicesOf);
+		return { plan, choices };
+	});
+	const selection = $derived(selectionOf(plan, choicesOf(plan)));
+	const { figure, reinforcement, blocked, stretches } = $derived(selection);
 	const names = new Intl.ListFormat('fr', { type: 'unit' });
 	const passed = $derived(passedStepsText(plan));
 	const goal = $derived(goalText(plan));
-	const started = $derived(isStarted(plan));
+	/** Ouverte sans son objectif, la page Session prendrait la suggérée du serveur. */
+	const address = $derived(
+		plan !== given && plan.goal ? resolve(`session?goal=${plan.goal.id}`) : resolve('session')
+	);
 </script>
 
 {#snippet card(title: string, content?: Snippet, action?: Snippet)}
@@ -70,7 +82,7 @@
 {/snippet}
 
 {#snippet openSession(label: string)}
-	<Button variant="primary" size="lg" block href={resolve('session')}>{label}</Button>
+	<Button variant="primary" size="lg" block href={address}>{label}</Button>
 {/snippet}
 
 {#snippet newSession()}
@@ -99,13 +111,18 @@
 	{#snippet content()}<p class="text-ink-2">{unsentDraftText(pending.draft)}</p>{/snippet}
 	{#snippet action()}{@render openSession('Ouvrir la session')}{/snippet}
 	{@render card('Séries à enregistrer', content, action)}
-{:else if !selection.isEmpty}
+{:else if !selection.isOver}
 	{#snippet content()}
 		{#if goal}<p class="font-medium">{goal}</p>{/if}
-		<p class="text-sm text-ink-2 tabular-nums">
-			{durationText(plan, selection)}{selection.light ? `\u00a0· ${LIGHT_LABEL}` : ''}
-		</p>
+		{#if !selection.isEmpty}
+			<p class="text-sm text-ink-2 tabular-nums">
+				{durationText(plan, selection)}{selection.light ? `\u00a0· ${LIGHT_LABEL}` : ''}
+			</p>
+		{/if}
 		<ul class="flex flex-col gap-2">
+			{#each blocked as { exerciseId, name, equipment } (exerciseId)}
+				{@render line(name, withoutText(equipment))}
+			{/each}
 			{#each figure as exercise (exercise.exerciseId)}
 				{@render line(exercise.name, exerciseSummary(exercise, selection.light))}
 			{/each}
@@ -115,11 +132,8 @@
 					names.format(reinforcement.map(({ name }) => name))
 				)}
 			{/if}
-			{#if selection.exercises.length === 0}
-				{@render line(
-					BLOCKS.stretches,
-					names.format(selection.stretches.map(({ stretch }) => stretch.name))
-				)}
+			{#if selection.exercises.length === 0 && stretches.length > 0}
+				{@render line(BLOCKS.stretches, names.format(stretches.map(({ stretch }) => stretch.name)))}
 			{/if}
 		</ul>
 	{/snippet}
@@ -148,5 +162,5 @@
 {/if}
 
 {#if !notice && !pending && others.length > 0}
-	<SessionChoices plans={others} {minutesOf} {started} />
+	<SessionChoices plans={choices} {choicesOf} {started} />
 {/if}

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import EquipmentChoice from '#lib/components/form/EquipmentChoice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import { withoutText } from '#lib/format/equipment.js';
 	import { formatValue } from '#lib/format/measures.js';
+	import type { Equipment } from '#lib/server/catalog/schema.js';
 	import type { PlannedExercise } from '#lib/server/domain/index.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
@@ -23,14 +26,17 @@
 		zonesText
 	} from './text.js';
 
-	// La durée à choisir, et ce qu'elle laisse faire.
-	let { runner }: { runner: SessionRunner } = $props();
+	// La durée et le matériel à choisir, et ce qu'ils laissent faire.
+	type Props = { runner: SessionRunner; allEquipment: readonly Equipment[] };
+
+	let { runner, allEquipment }: Props = $props();
 
 	const plan = $derived(runner.plan);
 	const selection = $derived(runner.selection);
 	const goal = $derived(goalText(plan));
-	const { figure, reinforcement } = $derived(selection);
+	const { figure, reinforcement, blocked } = $derived(selection);
 	const minutesId = $props.id();
+	const equipmentId = `${minutesId}-equipment`;
 </script>
 
 {#snippet item(exercise: PlannedExercise)}
@@ -100,13 +106,31 @@
 			aria-valuetext="{runner.minutes} minutes{selection.light ? `, ${LIGHT_LABEL}` : ''}"
 			oninput={(event) => runner.setMinutes(event.currentTarget.valueAsNumber)}
 		/>
-		{#if selection.isEmpty}<p>Rien de plus à faire à cette durée.</p>{/if}
 	</div>
+
+	<div class="flex flex-col gap-2">
+		<p id={equipmentId} class="font-semibold">Matériel</p>
+		<EquipmentChoice
+			options={allEquipment}
+			available={runner.equipment}
+			onchange={(equipment) => runner.setEquipment(equipment)}
+			labelledby={equipmentId}
+		/>
+	</div>
+
+	{#if selection.isEmpty}<p>Rien de plus à faire avec ces choix.</p>{/if}
 
 	{#if selection.warmUp.length > 0}
 		<Block title={BLOCKS.warmUp} minutes={selection.times.warmUp}>
 			{@render lines(
 				selection.warmUp.map(({ name, seconds }) => ({ name, detail: restText(seconds) }))
+			)}
+		</Block>
+	{/if}
+	{#if blocked.length > 0}
+		<Block title={BLOCKS.figure}>
+			{@render lines(
+				blocked.map(({ name, equipment }) => ({ name, detail: withoutText(equipment) }))
 			)}
 		</Block>
 	{/if}
@@ -139,7 +163,7 @@
 			)}
 		</Block>
 	{/if}
-	<TooHard steps={plan.tooHard} />
+	<TooHard steps={selection.tooHard} />
 </div>
 
 <ActionBar>

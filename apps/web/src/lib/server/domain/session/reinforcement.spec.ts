@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
-import { buildCatalog } from '../../catalog/catalog';
-import type { Zone } from '../../catalog/schema';
+import { buildCatalog, type Catalog } from '../../catalog/catalog';
+import type { Equipment, Zone } from '../../catalog/schema';
 import { progressOf } from '../progress/progress';
 import { rankGoals, reinforcementQueue, zoneRotation, type GoalResult } from './reinforcement';
 
@@ -79,13 +79,18 @@ const sessions = (...lists: string[][]): GoalResult[] =>
 	);
 
 /** Les objectifs avant la session, leur ordre et la rotation. */
-function rankedOf(goals: string[], results: GoalResult[], passed: string[] = []) {
-	const { steps } = catalog;
+function rankedOf(
+	goals: string[],
+	results: GoalResult[],
+	passed: string[] = [],
+	bank: Catalog = catalog
+) {
+	const { steps } = bank;
 	const declared = new Map(passed.map((id) => [`${id}-1`, '2026-12-01']));
 	const read = { goalIds: goals.map((id) => `${id}-1`), results, declared };
 	const { goals: targets, states } = progressOf(steps, read, '2026-12-29');
-	const rotation = zoneRotation(catalog, targets, results);
-	return { states, rotation, ranked: rankGoals(catalog, targets, rotation, results) };
+	const rotation = zoneRotation(bank, targets, results);
+	return { states, rotation, ranked: rankGoals(bank, targets, rotation, results) };
 }
 
 /** Renforcement de la session de `goal`, à côté des `others`. */
@@ -93,12 +98,13 @@ function queueOf(
 	results: GoalResult[],
 	passed: string[] = [],
 	goal = 'figure',
-	others: string[] = []
+	others: string[] = [],
+	bank: Catalog = catalog
 ) {
-	const { states, rotation, ranked } = rankedOf([goal, ...others], results, passed);
+	const { states, rotation, ranked } = rankedOf([goal, ...others], results, passed, bank);
 	const target = ranked.find((each) => each.goal.id === `${goal}-1`);
 	assert.exists(target);
-	return reinforcementQueue(catalog, rotation, target, states, results);
+	return reinforcementQueue(bank, rotation, target, states, results);
 }
 const exercisesOf = (...args: Parameters<typeof queueOf>) =>
 	queueOf(...args).map(({ step }) => step.exercise);
@@ -122,6 +128,47 @@ describe('exercises of a zone', () => {
 
 	it('are only those that help the steps in progress', () => {
 		expect(exercisesOf([], ['sit', 'press'])).toEqual(['crunch']);
+	});
+});
+
+describe('steps before one that needs equipment', () => {
+	const needing = (needed: Record<string, Equipment[]>): Catalog => ({
+		...catalog,
+		exercises: new Map(
+			[...catalog.exercises].map(([id, each]) => [id, { ...each, equipment: needed[id] }])
+		)
+	});
+	/** « exercice < ceux qu'il remplace ». */
+	const fallbacks = (bank: Catalog, passed: string[], goal?: string, others?: string[]) =>
+		queueOf([], passed, goal, others, bank)
+			.filter(({ step }) => ['push', 'decline', 'diamond', 'sit', 'lift'].includes(step.exercise))
+			.map(({ step, fallbackFor }) => [step.exercise, ...fallbackFor].join(' < '));
+
+	it('follow it, the most advanced first, down to one that needs nothing', () => {
+		expect(fallbacks(needing({ decline: ['support'] }), ['push'])).toEqual([
+			'decline',
+			'push < decline',
+			'diamond'
+		]);
+		expect(fallbacks(needing({ push: ['support'] }), ['push'])).toEqual(['decline', 'diamond']);
+		// Rien avant la première étape : la progression n'a qu'elle.
+		expect(fallbacks(needing({ push: ['support'] }), [])).toEqual(['push']);
+	});
+
+	it('follow the last step of a progression all passed', () => {
+		const bank = needing({ decline: ['support'], push: ['support'] });
+		expect(fallbacks(bank, ['decline', 'diamond'])).toEqual([
+			'decline',
+			'push < decline',
+			'diamond'
+		]);
+	});
+
+	it('stand in for a step of the figure, itself never a reinforcement', () => {
+		// `lift`, en cours dans la figure, renforce aussi `press`.
+		const ask = (bank: Catalog) => fallbacks(bank, ['sit'], 'lift', ['press']);
+		expect(ask(catalog)).toEqual([]);
+		expect(ask(needing({ lift: ['bar'] }))).toEqual(['sit < lift']);
 	});
 });
 

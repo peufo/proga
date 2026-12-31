@@ -11,7 +11,7 @@
 	// Fin de la session, ou rien à proposer.
 	let { runner }: { runner: SessionRunner } = $props();
 
-	const { done, tooHard } = $derived(runner.plan);
+	const { done } = $derived(runner.plan);
 	const over = $derived(overText(runner.plan));
 	const title = $derived(runner.selection.isEmpty ? over.title : 'Session arrêtée');
 	const announced = $derived(runner.message ?? passedStepsText(runner.plan));
@@ -35,7 +35,7 @@
 				{/each}
 			</dl>
 		{/if}
-		<TooHard steps={tooHard} />
+		<TooHard steps={runner.selection.tooHard} />
 
 		{#snippet actions()}
 			{#if over.action}

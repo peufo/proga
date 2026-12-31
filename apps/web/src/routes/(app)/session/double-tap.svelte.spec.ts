@@ -2,6 +2,7 @@ import { page } from 'vitest/browser';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { calendarDay } from '#lib/format/dates.js';
+import { EQUIPMENT } from '#lib/server/catalog/schema.js';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import '../../layout.css';
 import Page from './+page.svelte';
@@ -84,7 +85,7 @@ const state = () => ({
 async function openPage(planned: SessionPlan, answers: typeof server.answers) {
 	server.answers = answers;
 	const user = { id: 'jonas', name: 'Jonas', email: 'jonas@proga.local' };
-	const data = { plan: planned, asked: {}, user };
+	const data = { plan: planned, asked: {}, allEquipment: EQUIPMENT, user };
 	await render(Page, { data, params: {}, form: null });
 	await pass(0);
 }

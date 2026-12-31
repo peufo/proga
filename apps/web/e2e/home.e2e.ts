@@ -89,6 +89,27 @@ test('shows two goals, the suggested session on top', async ({ page }) => {
 	expect(await overflow(page)).toBe(0);
 });
 
+test('suggests the session whose figure the equipment of the day allows', async ({ page }) => {
+	await addHandstand(page);
+	await open(page, '/session');
+	await expect(page.getByText(/^Objectif\s: L‑sit/)).toBeVisible();
+	await button(page, 'cales').click();
+	await button(page, 'poignées').click();
+
+	await open(page, '/');
+	const card = page.getByRole('region', { name: 'Session suggérée' });
+	await expect(card).toContainText('Handstand (30\u00a0s)');
+	await expect(card).toContainText('Position piquée');
+	const other = page.getByRole('link', { name: /^L‑sit \(30\ss\) .* · sans cales ni poignées$/ });
+	await expect(other).toBeVisible();
+	expect(await overflow(page)).toBe(0);
+
+	// La session ouverte est bien celle de la carte.
+	await link(page, 'Ouvrir la session').click();
+	await expect(page.getByText(/^Objectif\s: Handstand/)).toBeVisible();
+	await expect(heading(page, 'Position piquée')).toBeVisible();
+});
+
 test('tells the sets of a day touched, up to a year back', async ({ page }) => {
 	const cells = page.locator('[data-date]');
 	await expect(cells.last()).toBeInViewport();

@@ -1,3 +1,4 @@
+import { EQUIPMENT } from '#lib/server/catalog/schema.js';
 import { NEW_SESSION, type AskedSession } from '#lib/server/domain/index.js';
 import { ownerOf } from '#lib/server/web/guards.js';
 import { chosenGoalSchema } from '#lib/server/web/schemas/results.js';
@@ -18,5 +19,5 @@ export const load: PageServerLoad = async (event) => {
 		sessionId: isNew ? plan.sessionId : undefined,
 		goalId: plan.goal?.id === goalId ? goalId : undefined
 	};
-	return { plan, asked };
+	return { plan, asked, allEquipment: EQUIPMENT };
 };

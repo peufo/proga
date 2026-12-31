@@ -3,18 +3,18 @@
 	import { stepLabel } from '#lib/components/tree/labels.js';
 	import type { SessionPlan } from '#lib/server/domain/index.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { selectionOf } from './session/choices.js';
+	import { selectionOf, type Choices } from './session/choices.js';
 	import { sessionSummary } from './session/text.js';
 
 	// Les nouvelles sessions qu'on peut démarrer, une ligne par objectif. Avec une session en cours, la
 	// première est la suggérée ; sinon elle a sa carte au-dessus.
 	type Props = {
 		plans: SessionPlan[];
-		minutesOf: (plan: SessionPlan) => number;
+		choicesOf: (plan: SessionPlan) => Choices;
 		started: boolean;
 	};
 
-	let { plans, minutesOf, started }: Props = $props();
+	let { plans, choicesOf, started }: Props = $props();
 
 	const titleId = $props.id();
 </script>
@@ -37,7 +37,7 @@
 								{/if}
 							</span>
 							<span class="truncate text-sm text-ink-2 tabular-nums">
-								{sessionSummary(selectionOf(plan, minutesOf(plan)))}
+								{sessionSummary(selectionOf(plan, choicesOf(plan)))}
 							</span>
 						</span>
 						<Icon name="chevron-right" size={18} class="shrink-0 text-ink-3" />

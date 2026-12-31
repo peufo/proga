@@ -16,8 +16,12 @@ function planOf(results: GoalResult[]) {
 	const { steps } = testCatalog;
 	const declared = new Map([['hang', today]]);
 	const progress = progressOf(steps, { goalIds: ['hold-2'], results, declared }, today);
-	return planSession(testCatalog, progress, results, { sessionId: 'session', today }, () =>
-		crypto.randomUUID()
+	return planSession(
+		testCatalog,
+		progress,
+		results,
+		{ sessionId: 'session', today, equipment: [] },
+		() => crypto.randomUUID()
 	);
 }
 

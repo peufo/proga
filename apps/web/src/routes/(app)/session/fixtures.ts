@@ -5,6 +5,7 @@ import type {
 	SessionPlan,
 	WarmUpMove
 } from '#lib/server/domain/index.js';
+import type { DraftStorage } from './draft';
 
 export const exercise: PlannedExercise = {
 	ids: { opening: 'opening-1', sets: 'sets-1' },
@@ -15,11 +16,13 @@ export const exercise: PlannedExercise = {
 	cues: [],
 	criterion: 20,
 	rest: 60,
+	equipment: [],
 	objective: { target: 12, reason: 'good', change: 1, holdLeft: 0 },
 	normal: { opening: null, count: 3 },
 	light: { opening: null, count: 1 },
 	next: null,
 	zone: null,
+	fallbackFor: [],
 	balance: false,
 	seconds: { normal: 200, light: 50 },
 	opened: false,
@@ -45,6 +48,7 @@ export const stretch: PlannedStretch = {
 	oneSided: true,
 	cues: ['Bassin en avant'],
 	hold: 30,
+	equipment: [],
 	done: false
 };
 
@@ -62,7 +66,8 @@ const move = (exerciseId: string, name: string, seconds: number): WarmUpMove => 
 	name,
 	cues: ['Doucement'],
 	oneSided: exerciseId === 'swing',
-	seconds
+	seconds,
+	equipment: []
 });
 
 /** 5 min, ou 3 en version courte, mise en place comprise. */
@@ -76,6 +81,7 @@ export const plan: SessionPlan = {
 	today: '2026-12-29',
 	goal: { id: 'hold-1', name: 'Tenue', measure: 'seconds', criterion: 20 },
 	goals: { total: 1, open: 1 },
+	equipment: ['bar', 'blocks', 'handles', 'support', 'wall'],
 	lightReason: null,
 	queue: [exercise],
 	warmUp: { normal: [], short: [] },
@@ -84,3 +90,13 @@ export const plan: SessionPlan = {
 	done: [],
 	passed: []
 };
+
+/** Le stockage d'un téléphone. */
+export function memory(): DraftStorage {
+	const items = new Map<string, string>();
+	return {
+		getItem: (key) => items.get(key) ?? null,
+		setItem: (key, value) => void items.set(key, value),
+		removeItem: (key) => void items.delete(key)
+	};
+}

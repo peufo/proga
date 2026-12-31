@@ -7,6 +7,7 @@ import {
 	type ResultView
 } from '#lib/server/web/exercises.js';
 import { results, sessions } from '#lib/server/web/services.js';
+import { possibleQueue } from '../../session/choices.js';
 
 export interface ExerciseHistory {
 	results: ResultView[];
@@ -17,7 +18,8 @@ export interface ExerciseHistory {
 	setsFirstObjective: boolean;
 	/**
 	 * Critère de l'étape de la figure que la session propose encore avec cet exercice, ou `null`. Pas
-	 * le renforcement : ce qu'il en reste dépend de la durée choisie sur le téléphone.
+	 * le renforcement : ce qu'il en reste dépend de la durée choisie sur le téléphone. Le matériel est
+	 * celui par défaut : l'ajustement du jour est aussi sur le téléphone.
 	 */
 	plannedCriterion: number | null;
 }
@@ -28,7 +30,7 @@ export async function historyOf(owner: string, exerciseId: string): Promise<Exer
 		results.list(owner, { exerciseId }),
 		sessions.today(owner)
 	]);
-	const planned = plan.queue.find(
+	const planned = possibleQueue(plan.queue, plan.equipment).find(
 		(exercise) => exercise.exerciseId === exerciseId && exercise.zone === null && !exercise.done
 	);
 	return {

@@ -5,6 +5,7 @@ import type { Progress } from '../progress/progress';
 import { createProgressService } from '../progress/progress.service';
 import { createResultsService } from '../results/results.service';
 import type { Result } from '../results/types';
+import { createSettingsService } from '../settings/settings.service';
 import { calendarDate } from '../time';
 import { otherSessions, planSession, type SessionPlan } from './plan';
 
@@ -39,22 +40,25 @@ function openSession(results: readonly Result[], now: Date, goalId?: string): st
 	return now.getTime() - last.createdAt.getTime() < SESSION_IDLE_MS ? last.sessionId : null;
 }
 
-/** La session à faire, d'après les objectifs, les acquis et tous les résultats. */
+/** La session à faire, d'après les objectifs, les acquis, tous les résultats et le matériel. */
 export function createSessionService(db: Db, catalog: Catalog) {
 	const progress = createProgressService(db, catalog);
 	const history = createResultsService(db, catalog);
+	const settings = createSettingsService(db);
 
 	async function read(ownerId: string, now: Date, { sessionId, goalId }: AskedSession = {}) {
-		const [overview, newestFirst] = await Promise.all([
+		const [overview, newestFirst, equipment] = await Promise.all([
 			progress.overview(ownerId, now),
-			history.list(ownerId)
+			history.list(ownerId),
+			settings.equipmentOf(ownerId)
 		]);
 		const results = newestFirst.toReversed();
 		const asked = sessionId === NEW_SESSION ? randomUUID() : sessionId;
 		const at = {
 			sessionId: asked ?? openSession(newestFirst, now, goalId) ?? randomUUID(),
 			goalId,
-			today: calendarDate(now)
+			today: calendarDate(now),
+			equipment
 		};
 		const plan = planSession(catalog, overview, results, at, randomUUID);
 		return { progress: overview, plan, results };
@@ -75,7 +79,8 @@ export function createSessionService(db: Db, catalog: Catalog) {
 			now = new Date()
 		): Promise<{ progress: Progress; plan: SessionPlan; others: SessionPlan[] }> {
 			const { progress, plan, results } = await read(ownerId, now);
-			const at = { sessionId: randomUUID(), today: plan.today };
+			const { today, equipment } = plan;
+			const at = { sessionId: randomUUID(), today, equipment };
 			const others = otherSessions(catalog, progress, plan, results, at, randomUUID);
 			return { progress, plan, others };
 		},

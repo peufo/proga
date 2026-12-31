@@ -31,7 +31,7 @@ function home(goalIds: string[], results: DatedSets[] = [], acquired: string[] =
 		goalId: null,
 		session: null
 	}));
-	const at = { sessionId: 'session', today };
+	const at = { sessionId: 'session', today, equipment: [] };
 	const plan = planSession(testCatalog, progress, noted, at, () => 'id');
 	const others = otherSessions(testCatalog, progress, plan, noted, at, () => 'id');
 	return homeView(testCatalog, { progress, plan, others }, now);

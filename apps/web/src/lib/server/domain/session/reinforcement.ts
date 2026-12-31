@@ -16,6 +16,11 @@ export interface ReinforcementStep {
 	step: Step;
 	/** Zone de la progression, celle de l'étape citée. */
 	zone: Zone;
+	/**
+	 * Exercices plus avancés de la progression : l'étape ne sert que si le matériel n'en permet
+	 * aucun. Vide pour l'étape en cours.
+	 */
+	fallbackFor: string[];
 }
 
 /** Une zone que les objectifs demandent. */
@@ -34,7 +39,7 @@ export interface ZoneWork {
 function demandOf(
 	{ exercises, steps }: Bank,
 	{ current }: GoalPath
-): { cited: ReinforcementStep[]; zones: Set<Zone> } {
+): { cited: Pick<ReinforcementStep, 'step' | 'zone'>[]; zones: Set<Zone> } {
 	const ids = new Set(current.flatMap(({ reinforcedBy = [] }) => reinforcedBy));
 	const cited = [...ids].map((id) => {
 		const step = steps.get(id);
@@ -140,7 +145,9 @@ export function rankGoals(
 
 /**
  * Tous les exercices de renforcement possibles : la zone principale de l'objectif d'abord, puis les
- * autres de la rotation. Dans une zone, le moins récemment travaillé d'abord.
+ * autres de la rotation. Dans une zone, le moins récemment travaillé d'abord. Une étape qui demande du
+ * matériel est suivie de celles d'avant, jusqu'à une qui n'en demande pas : le téléphone, qui sait ce
+ * qu'il y a ce jour-là, garde la plus avancée. Le même exercice peut donc y être deux fois.
  *
  * @param target objectif de la session
  * @param results résultats d'avant la session, du plus ancien au plus récent
@@ -153,30 +160,39 @@ export function reinforcementQueue(
 	results: readonly SessionResult[]
 ): ReinforcementStep[] {
 	const ofFigure = new Set(target.current.map(({ exercise }) => exercise));
-	const stepsOf = ({ cited }: ZoneWork) =>
-		cited.flatMap((last) => {
+	const isPassed = ({ id }: Step) => states.get(id)?.status === 'passed';
+	const needsEquipment = (id: string) => bank.exercises.get(id)?.equipment !== undefined;
+	const stepsOf = ({ cited, zone }: ZoneWork) =>
+		cited.flatMap((last): ReinforcementStep[] => {
+			const { path = [], current = [] } = goalPath(bank.steps, last.id, states) ?? {};
 			// Tout franchi, la progression garde sa dernière étape.
-			const open = goalPath(bank.steps, last.id, states)?.current ?? [];
-			const step = (open.length > 0 ? open : [last]).find(
-				({ exercise }) => !ofFigure.has(exercise)
-			);
-			return step ?? [];
+			const open = current.length > 0 ? current : [last];
+			const apart = open.filter(({ exercise }) => !ofFigure.has(exercise));
+			const passed = path.filter((step) => !open.includes(step) && isPassed(step)).reverse();
+			// En cours dans la figure, l'étape n'est pas à renforcer : celles d'avant ne servent que sans elle.
+			const fallbackFor = apart.length > 0 ? [] : open.map(({ exercise }) => exercise);
+			const steps: ReinforcementStep[] = [];
+			for (const step of [...apart, ...passed]) {
+				if (fallbackFor.some((id) => !needsEquipment(id))) break;
+				if (ofFigure.has(step.exercise) || fallbackFor.includes(step.exercise)) continue;
+				steps.push({ step, zone, fallbackFor: [...fallbackFor] });
+				fallbackFor.push(step.exercise);
+			}
+			return steps;
 		});
 
 	const main = rotation[mainZone(bank, rotation, target)];
 	const zones = main ? [main, ...rotation.filter((work) => work !== main)] : rotation;
-	const lastWorked = ({ exercise }: Step) =>
+	const lastWorked = ({ step: { exercise } }: ReinforcementStep) =>
 		results.findLastIndex(({ exerciseId }) => exerciseId === exercise);
 	const queue = zones.flatMap((work) =>
-		stepsOf(work)
-			.sort((a, b) => lastWorked(a) - lastWorked(b))
-			.map((step): ReinforcementStep => ({ step, zone: work.zone }))
+		stepsOf(work).sort((a, b) => lastWorked(a) - lastWorked(b))
 	);
-	// Deux progressions au même exercice n'en donnent qu'un.
+	// Deux progressions au même exercice n'en donnent qu'un, sauf s'il en remplace un autre.
 	const kept = new Set<string>();
-	return queue.filter(({ step: { exercise } }) => {
+	return queue.filter(({ step: { exercise }, fallbackFor }) => {
 		const isNew = !kept.has(exercise);
-		kept.add(exercise);
+		if (fallbackFor.length === 0) kept.add(exercise);
 		return isNew;
 	});
 }

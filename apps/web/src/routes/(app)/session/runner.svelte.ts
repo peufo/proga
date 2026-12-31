@@ -1,6 +1,7 @@
 // Déroulé de la session sur le téléphone. Le serveur dit quoi faire (`SessionPlan`) ; le runner
 // enchaîne les séries, garde le brouillon et envoie chaque exercice dès sa dernière série.
 import { isHttpError } from '@sveltejs/kit';
+import type { Equipment } from '#lib/server/catalog/schema.js';
 import type {
 	AskedSession,
 	Feedback,
@@ -23,6 +24,7 @@ import {
 } from './draft.js';
 import {
 	ChoiceStore,
+	defaultChoices,
 	defaultMinutes,
 	isStarted,
 	selectionOf,
@@ -143,6 +145,8 @@ export class SessionRunner {
 	plan: SessionPlan;
 	/** Durée choisie. */
 	minutes: number;
+	/** Matériel disponible pour cette session. */
+	equipment: readonly Equipment[];
 	draft: Draft | null = $state.raw(null);
 	work: Work | null = $state.raw(null);
 	warmUp: WarmUp | null = $state.raw(null);
@@ -175,7 +179,7 @@ export class SessionRunner {
 	#asked: AskedSession;
 	/** Le brouillon est d'une session finie : rien ne s'enchaîne après lui. */
 	#late = false;
-	/** Le curseur a bougé : on reste au départ, même s'il ne laisse rien à faire. */
+	/** Un choix a changé : on reste au départ, même s'il ne laisse rien à faire. */
 	#adjusting = $state(false);
 	#warmUpProgress: WarmUpProgress;
 	/** Ce que « Réessayer » doit terminer. */
@@ -184,7 +188,9 @@ export class SessionRunner {
 	constructor({ plan, asked = {}, store, choices, save, reload, signal = () => {} }: Options) {
 		this.plan = $state.raw(plan);
 		// Les choix gardés se lisent à l'ouverture : le serveur ne les a pas.
-		this.minutes = $state(defaultMinutes(plan));
+		const { minutes, equipment } = defaultChoices(plan);
+		this.minutes = $state(minutes);
+		this.equipment = $state.raw(equipment);
 		this.#asked = $state.raw(asked);
 		this.#store = store;
 		this.#choices = choices;
@@ -193,13 +199,20 @@ export class SessionRunner {
 		this.#signal = signal;
 	}
 
-	/** La session à la durée choisie. */
-	readonly selection = $derived.by(() => selectionOf(this.plan, this.minutes));
+	/** La session, avec les choix faits. */
+	readonly selection = $derived.by(() => selectionOf(this.plan, this));
 
 	setMinutes(minutes: number) {
 		this.minutes = minutes;
 		this.#adjusting = true;
 		this.#keepChoices();
+	}
+
+	/** Ajuste le matériel du jour. Le réglage par défaut ne change pas. */
+	setEquipment(equipment: readonly Equipment[]) {
+		this.equipment = equipment;
+		this.#adjusting = true;
+		this.#choices.writeEquipment(this.plan, equipment);
 	}
 
 	#keepChoices(started = isStarted(this.plan)) {
@@ -306,8 +319,9 @@ export class SessionRunner {
 	}
 
 	#readChoices() {
-		const { minutes, warmUp } = this.#choices.choicesFor(this.plan);
+		const { minutes, equipment, warmUp } = this.#choices.choicesFor(this.plan);
 		this.minutes = minutes;
+		this.equipment = equipment;
 		this.#warmUpProgress = warmUp;
 	}
 
@@ -339,13 +353,13 @@ export class SessionRunner {
 		if (!this.opened) return undefined;
 		if (this.closing) return 'closing';
 		if (warmUp) return `warm-up ${warmUp.index} ${warmUp.time ? 'on' : 'paused'}`;
-		if (!draft) return this.ended || this.#isEmpty ? 'end' : 'start';
+		if (!draft) return this.ended || this.#isOver ? 'end' : 'start';
 		return work?.stage ?? `${draft.phase} ${draft.kind} ${draft.exercise.exerciseId}`;
 	}
 
-	/** Plus rien à faire à la durée choisie. */
-	get #isEmpty(): boolean {
-		return this.selection.isEmpty && !this.#adjusting;
+	/** Plus rien à faire, et rien à y changer. */
+	get #isOver(): boolean {
+		return this.selection.isOver && !this.#adjusting;
 	}
 
 	/** Le mouvement en cours, et si c'est le dernier. */
@@ -431,7 +445,7 @@ export class SessionRunner {
 		if (this.adopt() || this.starting) return;
 		if (this.#reading || this.#isStale()) {
 			const proposed = defaultMinutes(this.plan);
-			const { minutes } = this;
+			const { minutes, equipment } = this;
 			this.starting = true;
 			await this.#reading;
 			const ready = !this.#isStale() || (await this.#read());
@@ -440,9 +454,10 @@ export class SessionRunner {
 			if (this.adopt() || this.draft) return;
 			this.outdated = !ready;
 			if (!ready) return;
-			// La durée proposée n'est plus la même : à revoir avant de commencer.
-			if (defaultMinutes(this.plan) !== proposed) {
-				this.message = 'La session a changé. Vérifie sa durée, puis commence.';
+			// La durée proposée ou le matériel ne sont plus les mêmes : à revoir avant de commencer.
+			const isOther = equipment.join() !== this.equipment.join();
+			if (isOther || defaultMinutes(this.plan) !== proposed) {
+				this.message = 'La session a changé. Vérifie-la, puis commence.';
 				return;
 			}
 			// Un choix trop ancien n'a pas suivi : on commence ce qui était affiché.

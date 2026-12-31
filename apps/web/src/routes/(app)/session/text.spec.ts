@@ -20,6 +20,7 @@ import {
 	zonesText
 } from './text';
 
+const CHOICES = { minutes: 40, equipment: plan.equipment };
 const done: SessionPlan['done'] = [{ name: 'Pompe', measure: 'reps', sets: [12] }];
 
 it('sums up an exercise on a normal and in a light session', () => {
@@ -43,7 +44,7 @@ it('sums up a stretch, and names the block under way', () => {
 it('tells the time and the zones', () => {
 	const kick = { ...reinforcement, exerciseId: 'kick', zone: 'hips' as const };
 	const full = { ...plan, queue: [exercise, reinforcement, kick] };
-	const selection = selectionOf(full, 40);
+	const selection = selectionOf(full, CHOICES);
 	expect(durationText(full, selection)).toBe('Environ 13\u00a0min');
 	expect(zonesText(selection)).toBe('Renforcement\u00a0: abdos, puis hanches');
 
@@ -74,8 +75,11 @@ it('names the goal of the session only when there are others', () => {
 
 it('sums up a session to choose in one line', () => {
 	const full = { ...plan, queue: [exercise, reinforcement] };
-	expect(sessionSummary(selectionOf(full, 40))).toBe('8\u00a0min · abdos · Tenue');
-	expect(sessionSummary(selectionOf(plan, 40))).toBe('3\u00a0min · Tenue');
+	expect(sessionSummary(selectionOf(full, CHOICES))).toBe('8\u00a0min · abdos · Tenue');
+	expect(sessionSummary(selectionOf(plan, CHOICES))).toBe('3\u00a0min · Tenue');
+	const queue = [{ ...exercise, equipment: ['wall' as const] }, reinforcement];
+	const blocked = selectionOf({ ...plan, queue }, { minutes: 40, equipment: ['bar'] });
+	expect(sessionSummary(blocked)).toBe('5\u00a0min · abdos · sans mur');
 });
 
 it('lists the steps passed', () => {

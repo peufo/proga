@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SessionPlan } from '#lib/server/domain/index.js';
 import '../layout.css';
+import type { Choices } from './session/choices.js';
 import { newDraft, type PendingDraft } from './session/draft.js';
 import { exercise, plan as session, reinforcement } from './session/fixtures.js';
 import SessionCard from './SessionCard.svelte';
@@ -20,17 +21,22 @@ function pending(action: PendingDraft['action'], date: string): PendingDraft {
 	return { action, draft: { ...draft, sets: [12, 12] } };
 }
 
+/** Les choix d'une session de `minutes`, avec tout le matériel ou `equipment`. */
+const during =
+	(minutes: number, equipment = session.equipment) =>
+	(): Choices => ({ minutes, equipment });
+
 const show = (props: {
 	plan?: SessionPlan;
 	others?: SessionPlan[];
-	minutesOf?: () => number;
+	choicesOf?: () => Choices;
 	pending?: PendingDraft;
 	notice?: string;
 	onretry?: () => void;
 }) =>
 	render(SessionCard, {
 		plan,
-		minutesOf: () => 40,
+		choicesOf: during(40),
 		pending: null,
 		notice: null,
 		reading: false,
@@ -62,17 +68,17 @@ describe('SessionCard', () => {
 		await expect.element(page.getByText('Renforcement : abdos')).toBeVisible();
 		await expect.element(page.getByText(/Crunch.*Battement/)).toBeVisible();
 
-		await rerender({ plan: full, minutesOf: () => 20 });
+		await rerender({ plan: full, choicesOf: during(20) });
 		await expect.element(page.getByText('Battement')).not.toBeInTheDocument();
 	});
 
 	it('tells a light session, up to 20 min', async () => {
 		const light: SessionPlan = { ...plan, lightReason: 'failure' };
-		const { rerender } = await show({ plan: light, minutesOf: () => 20 });
+		const { rerender } = await show({ plan: light, choicesOf: during(20) });
 		await expect.element(page.getByText(/session légère/)).toBeVisible();
 		await expect.element(page.getByText('1 × 12 s')).toBeVisible();
 
-		await rerender({ plan: light, minutesOf: () => 40 });
+		await rerender({ plan: light, choicesOf: during(40) });
 		await expect.element(page.getByText('3 × 12 s · repos 1 min')).toBeVisible();
 	});
 
@@ -105,6 +111,22 @@ describe('SessionCard', () => {
 		await expect.element(link('Ajouter un objectif')).toHaveAttribute('href', '/tree');
 		await expect.element(title('Prochain objectif')).toBeVisible();
 		expect(page.getByText(/Tenue/).query()).toBeNull();
+	});
+
+	it('says what the figure lacks, and still opens when nothing is possible', async () => {
+		const sit = { ...exercise, equipment: ['blocks' as const, 'handles' as const] };
+		const { rerender } = await show({
+			plan: { ...plan, queue: [sit, reinforcement] },
+			choicesOf: during(40, [])
+		});
+		await expect.element(page.getByText('sans cales ni poignées')).toBeVisible();
+		await expect.element(page.getByText('Environ 5 min')).toBeVisible();
+		await expect.element(page.getByText('Crunch')).toBeVisible();
+
+		await rerender({ plan: { ...plan, queue: [sit] }, choicesOf: during(40, []) });
+		await expect.element(page.getByText('sans cales ni poignées')).toBeVisible();
+		expect(page.getByText(/^Environ/).query()).toBeNull();
+		await expect.element(link('Ouvrir la session')).toHaveAttribute('href', '/session');
 	});
 
 	it('resumes a session, with its day when it is another one', async () => {
@@ -201,6 +223,39 @@ describe('sessions to choose', () => {
 		await rerender({ pending: null, notice: 'Mise à jour…' });
 		await expect.element(page.getByText('Mise à jour…')).toBeVisible();
 		expect(choice(/Handstand/).query()).toBeNull();
+	});
+
+	it('suggest the first whose figure is possible, the others last', async () => {
+		const wall = { ...exercise, equipment: ['wall' as const] };
+		const blocked: SessionPlan = { ...several, queue: [wall, reinforcement] };
+		const { rerender } = await show({
+			plan: blocked,
+			others: [other],
+			choicesOf: during(40, ['bar'])
+		});
+		await expect.element(title('Session suggérée')).toBeVisible();
+		await expect.element(page.getByText('Position piquée')).toBeVisible();
+		// Sans l'objectif, la page Session prendrait la suggérée du serveur.
+		await expect
+			.element(link('Ouvrir la session'))
+			.toHaveAttribute('href', '/session?goal=handstand-3');
+		await expect
+			.element(choice(/^Tenue \(20\ss\) 5\smin · abdos · sans mur$/))
+			.toHaveAttribute('href', '/session?goal=hold-1');
+
+		// Avec le mur, l'ordre du serveur.
+		await rerender({ plan: blocked, others: [other], choicesOf: during(40) });
+		await expect.element(link('Ouvrir la session')).toHaveAttribute('href', '/session');
+		await expect.element(choice(/^Handstand/)).toBeVisible();
+
+		// En cours, la session reste en haut.
+		await rerender({
+			plan: { ...blocked, done },
+			others: [blocked, other],
+			choicesOf: during(40, [])
+		});
+		await expect.element(link('Continuer la session')).toHaveAttribute('href', '/session');
+		await expect.element(choice(/^Handstand \(30\ss\) Suggérée/)).toBeVisible();
 	});
 
 	it('change nothing with a single goal', async () => {

@@ -5,6 +5,7 @@ import { useTestDatabase } from '../../testing/db';
 import { createTestUser } from '../../testing/users';
 import { createProgressService } from '../progress/progress.service';
 import { createResultsService } from '../results/results.service';
+import { createSettingsService } from '../settings/settings.service';
 import { createSessionService, NEW_SESSION } from './session.service';
 
 const db = useTestDatabase();
@@ -115,6 +116,13 @@ it('gives the progress the session was planned from', async () => {
 			passed: [{ criterion: 10 }]
 		}
 	});
+});
+
+it('carries the default equipment, for every session to choose', async () => {
+	await progress.addGoal(owner, 'balance');
+	await createSettingsService(db).chooseEquipment(owner, ['wall']);
+	const { plan, others } = await sessions.choices(owner, now);
+	expect([plan, ...others].map(({ equipment }) => equipment)).toEqual([['wall'], ['wall']]);
 });
 
 describe('the session under way', () => {

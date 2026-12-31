@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlannedExercise, SessionPlan } from '#lib/server/domain/index.js';
 import { ChoiceStore } from './choices.js';
-import { exercise, plan as bare, stretch, warmUp } from './fixtures.js';
+import { exercise, memory, plan as bare, stretch, warmUp } from './fixtures.js';
 import { DraftStore, pendingDraft, type DraftStorage } from './draft.js';
 import { READ_TIMEOUT_MS } from './in-time.js';
 import { SessionRunner, SETUP_MS, type SessionResultInput } from './runner.svelte.js';
@@ -39,15 +39,6 @@ const lightOf = (exercises: PlannedExercise[]): SessionPlan => ({
 	...planOf(exercises),
 	lightReason: 'failure'
 });
-
-function memory(): DraftStorage {
-	const items = new Map<string, string>();
-	return {
-		getItem: (key) => items.get(key) ?? null,
-		setItem: (key, value) => void items.set(key, value),
-		removeItem: (key) => void items.delete(key)
-	};
-}
 
 /** Une page ouverte sur `plan` ; `storage` partagé : le même téléphone. */
 async function openPage(
@@ -929,6 +920,56 @@ describe('the time chosen', () => {
 	});
 });
 
+describe('the equipment chosen', () => {
+	const queue = () => [
+		planned({ exerciseId: 'sit', equipment: ['blocks'] }),
+		planned({ exerciseId: 'crunch', zone: 'abs' })
+	];
+	const left = ({ selection }: SessionRunner) =>
+		selection.exercises.map(({ exerciseId }) => exerciseId);
+
+	it('changes what is left to do, at once, after a reload and in the next session', async () => {
+		const plan = planOf(queue());
+		const { runner, storage } = await openPage(plan);
+		expect(left(runner)).toEqual(['sit', 'crunch']);
+		runner.setEquipment(['wall']);
+		expect(left(runner)).toEqual(['crunch']);
+		expect(runner.minutes).toBe(40);
+
+		const next = { ...plan, sessionId: 'session-next' };
+		expect(left((await openPage(next, storage)).runner)).toEqual(['crunch']);
+	});
+
+	it('is the default one again the next day', async () => {
+		const { runner, storage } = await openPage(planOf(queue()));
+		runner.setEquipment([]);
+		vi.setSystemTime(NOON.getTime() + 24 * 60 * 60_000);
+		const tomorrow = await openPage(planOf(queue(), '2026-12-30'), storage);
+		expect(left(tomorrow.runner)).toEqual(['sit', 'crunch']);
+	});
+
+	it('is to check again before starting on a page left open since yesterday', async () => {
+		const { runner } = await openPage(planOf(queue()), memory(), planOf(queue(), '2026-12-30'));
+		runner.setEquipment([]);
+		vi.setSystemTime(NOON.getTime() + 24 * 60 * 60_000);
+		await runner.start();
+		expect(runner.screen).toBe('start');
+		expect(left(runner)).toEqual(['sit', 'crunch']);
+		expect(runner.message).toBe('La session a changé. Vérifie-la, puis commence.');
+	});
+
+	it('stays on the start screen when it allows nothing, even after a reload', async () => {
+		const plan = planOf([planned({ equipment: ['blocks'] })]);
+		const { runner, storage } = await openPage(plan);
+		runner.setEquipment([]);
+		expect(runner.screen).toBe('start');
+		const reloaded = (await openPage(plan, storage)).runner;
+		expect(reloaded.screen).toBe('start');
+		reloaded.setEquipment(['blocks']);
+		expect(left(reloaded)).toEqual(['hold']);
+	});
+});
+
 describe('reinforcement', () => {
 	it('keeps its sets in a light session, and counts as a normal one', async () => {
 		const crunch = planned({ exerciseId: 'crunch', zone: 'abs' });
@@ -1249,7 +1290,7 @@ describe('coming back to the page', () => {
 			});
 			await runner.start();
 			expect(runner).toMatchObject({ draft: null, outdated: false });
-			expect(runner.message).toBe('La session a changé. Vérifie sa durée, puis commence.');
+			expect(runner.message).toBe('La session a changé. Vérifie-la, puis commence.');
 		});
 
 		it('starts when only the reason for the same time has changed', async () => {
