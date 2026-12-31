@@ -31,17 +31,17 @@ python3 animation/movements/make.py <id>          # environ 5 s
 python3 animation/movements/make.py <id> 1:3      # la planche entre 1 s et 3 s seulement
 ```
 
-1. **Lire la fiche** (`exercise.json`) : ce que disent les points d'attention doit se voir. Décider du départ, de la tenue et du retour, qui bouclent.
+1. **Lire la fiche** (`exercise.json`) : ce que disent les points d'attention doit se voir. Décider du départ, de la tenue et du retour, qui bouclent. Un exercice fait d'un côté puis de l'autre (`oneSided`) montre les deux dans la même boucle : l'app ne retourne pas le mouvement.
 2. **Partir du mouvement le plus proche** et copier son `movement.py`. Il contient :
    - `DURATION`, en secondes, et au besoin `BLOCKS`, les cales (centre et taille en mètres, Z vers le haut) ;
    - `CONTACTS`, ce qui touche quoi : `part` (`palm`, `heel` ou `forefoot`, les deux côtés), `on` (`floor` ou `block`), au besoin `since` et `until` en secondes, et `slides=True` si l'appui glisse exprès ;
    - `pose(rig, t)`, qui rend le corps à l'instant `t` avec les fonctions de [`rig.py`](movements/rig.py) ;
    - au besoin `KEY`, l'instant de la miniature, de 0 à 1 (0,5 par défaut : la tenue doit y être), et `NAME`, réservé aux trois premiers mouvements.
-3. **Poser les appuis d'abord**, puis en déduire les articulations : bras tendus sur les mains (`over_hands`), jambe posée sur son talon (`leg_on_heel`), équilibre sur les mains (`support`). Un appui visé tombe juste ; des angles réglés à la main, jamais.
+3. **Poser les appuis d'abord**, puis en déduire les articulations : bras tendus sur les mains (`over_hands`), jambe posée sur son talon (`leg_on_heel`), pied qui ne bouge pas puis se décolle (`planted_foot`), équilibre sur les mains (`support`). Un appui visé tombe juste ; des angles réglés à la main, jamais.
 4. **Lancer la commande.** Un refus (`-`) se corrige. Un signalement (`~`) se justifie : au-delà de l'amplitude courante, mais possible.
 5. **Regarder la planche**, dont le chemin s'affiche : de profil puis de trois quarts comme dans l'app, avec le corps anatomique puis le bonhomme bâton. Chercher un corps qui traverse une cale, un dos ou une nuque raides, un genou qui part du mauvais côté. Le contrôle ne voit rien de tout cela.
 6. **Regarder dans l'app** (`bun run sandbox`), en mouvement : une planche ne montre pas un à-coup.
-7. **Lancer les tests.** `movement.svelte.spec.ts` vérifie les avatars sur quelques mouvements : n'y ajouter que celui dont les appuis sont d'un genre nouveau. Le premier à animer `tuck-l-sit` devra choisir un autre exercice sans mouvement dans `e2e/animations.e2e.ts`.
+7. **Lancer les tests.** `movement.svelte.spec.ts` vérifie les avatars sur quelques mouvements : n'y ajouter que celui dont les appuis sont d'un genre nouveau. Le premier à animer `jumping-jacks` devra choisir un autre exercice sans mouvement dans `e2e/animations.e2e.ts` et `catalog/index.spec.ts`.
 8. **Compléter le tableau** ci-dessous.
 
 Tous les avatars gardent les mêmes proportions : c'est ce qui permet à un mouvement de servir à tous. Un mouvement refusé ne remplace pas le fichier existant : son JSON et sa planche vont dans le dossier temporaire. `movement.json` contient la position du bassin et la rotation des os, à 12 images/s, et les cales.
@@ -53,6 +53,7 @@ L'animation seule, à l'horloge, avec le nombre de planches et ce qui a coincé.
 | Exercice | Temps | Planches | Ce qui a coincé |
 |---|---|---|---|
 | `foot-supported-l-sit` | 4 min, de la première version à l'app (Claude, 2026-12-31) ; sans compter 7 min de plan, où la pose avait déjà été essayée, ni 7 min pour écrire les outils | 3 | le genou qui claque en fin d'extension, le pied à plat, les pieds qui glissent pendant la poussée |
+| `tuck-l-sit` et `one-leg-l-sit` | 3 min pour les deux, de la première version à l'app (Claude, 2026-12-31) | 1 et 2 | le bassin partait trop en arrière au départ ; `planted_foot` ajouté à `rig.py` |
 
 Faux départs à ne pas refaire, trouvés sur ce premier exercice :
 

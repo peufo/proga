@@ -98,13 +98,21 @@ def legs(R, p, thigh, shank, foot, toes=None):
     for s, k in SIDES:
         t, h, f, o = (v[s] if isinstance(v, dict) else v for v in (thigh, shank, foot, toes))
         place(R, p, 'fem.' + s, t); place(R, p, 'tib.' + s, h); place(R, p, 'foot.' + s, f); place(R, p, 'toes.' + s, o or f)
+def foot_down(R, p, s, x, F):
+    """Jambe qui amène au sol un pied orienté par `F`, cheville en `x` et genou vers l'avant."""
+    limb(R, p, 'fem', 'tib', 'foot', V((x, p['fem.' + s].y, heel_height(s, F))), V((.3, 0, 1)), s); R['foot.' + s] = F; place(R, p, 'toes.' + s, F)
 def leg_on_heel(R, p, s, foot, knee):
     """Jambe visée par son appui : talon posé au sol, devant la hanche, pied incliné de `foot` degrés, genou plié de `knee`.
     C'est l'angle du genou qui est donné, pas l'avancée du talon : près de la jambe tendue, quelques millimètres l'ouvrent d'un coup."""
     place(R, p, 'fem.' + s, M.Identity(3)); hip = p['fem.' + s]; F = foot_at(foot); ankle = heel_height(s, F)
     a, b = (J['tib.' + s] - J['fem.' + s]).length, (J['foot.' + s] - J['tib.' + s]).length; chain = a * a + b * b + 2 * a * b * math.cos(rad(knee))
     if chain < (hip.z - ankle) ** 2: raise ValueError(f'talon hors de portée : hanche à {hip.z:.2f} m, genou plié de {knee:.0f}°')
-    limb(R, p, 'fem', 'tib', 'foot', V((hip.x + math.sqrt(chain - (hip.z - ankle) ** 2), hip.y, ankle)), V((.3, 0, 1)), s); R['foot.' + s] = F; place(R, p, 'toes.' + s, F)
+    foot_down(R, p, s, hip.x + math.sqrt(chain - (hip.z - ankle) ** 2), F)
+def planted_foot(R, p, s, x, foot, lift):
+    """Pied qui reste posé pendant que le bassin bouge : cheville en `x`, incliné de `foot` degrés. La jambe doit déjà être placée comme en l'air :
+    `lift`, de 0 à 1, l'y mène depuis le sol."""
+    air = {n: R[f'{n}.{s}'] for n in ('fem', 'tib', 'foot', 'toes')}; foot_down(R, p, s, x, foot_at(foot))
+    for n, r in air.items(): place(R, p, f'{n}.{s}', R[f'{n}.{s}'].to_quaternion().slerp(r.to_quaternion(), lift).to_matrix())
 
 # --- Équilibre ---
 MASS = [('head', 'crown', 'head', .5, .081)] + [(f'{a}.{s}', f'{b}.{s}', f'{a}.{s}', f, m) for s in 'LR' for a, b, f, m in

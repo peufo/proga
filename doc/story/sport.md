@@ -173,7 +173,7 @@ Hors de l'app, en créant son dossier avec Claude. L'app lit la banque et ne l'�
 Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec three.js (`apps/web/src/lib/components/animation/`), pas encore essayées sur un iPhone.
 
 - Un fichier d'avatar (GLB) et un petit fichier de mouvement par exercice, sur un squelette commun de 25 os, au lieu de vidéos. L'avatar, le décor et la vue deviennent des choix.
-- *Mesuré :* avatars de 91 à 716 Ko, 91 pour celui par défaut ; mouvement 2 à 8 Ko compressé, contre 245 à 541 Ko par vidéo.
+- *Mesuré :* avatars de 91 à 716 Ko, 91 pour celui par défaut ; mouvement 2 à 14 Ko compressé, contre 245 à 541 Ko par vidéo.
 - **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Six avatars, tous aux mêmes proportions pour que chaque mouvement serve à tous (choix du 2026-12-30) : un **bonhomme bâton, par défaut**, quatre des [six mannequins articulés](../../animation/mannequins/sheet.png) (Mannequin, Robot, Ninja et Super-héros) et le corps anatomique. Le choix se fait dans les réglages et suit le compte.
 - **Les exercices ont des miniatures 2D**, dans leur liste et sur les étapes, à l'accueil et dans l'arbre (décision du 2026-12-30) : le bonhomme bâton, de trois quarts et en gris neutre, quel que soit l'avatar choisi. Elles sont calculées à partir du mouvement, jamais dessinées à la main : à terme, chaque exercice aura son animation. D'ici là, un exercice sans mouvement n'a pas de miniature, et ses étapes gardent un bonhomme commun.
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
