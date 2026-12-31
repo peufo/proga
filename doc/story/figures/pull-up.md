@@ -45,7 +45,7 @@ Un palier `pull-up-4` à 10 répétitions n'a d'intérêt qu'avec le muscle-up :
 
 ## 5. La sécurité
 
-- **Récupération :** Brieuc conseille deux ou trois séances de tirage par semaine, avec un jour de pause au moins ([B, 2:16](https://www.youtube.com/watch?v=dhV4Ea8JpQs&t=136s)). Il oppose le tirage aux pompes, possibles presque chaque jour ([B, 2:41](https://www.youtube.com/watch?v=dhV4Ea8JpQs&t=161s)). Calimove dit trois séances et un jour de repos entre deux.
+- **Récupération :** Brieuc conseille deux ou trois séances de tirage par semaine, avec un jour de pause au moins ([B, 2:16](https://www.youtube.com/watch?v=dhV4Ea8JpQs&t=136s)). Les pompes, au contraire, sont possibles presque chaque jour ([B, 2:41](https://www.youtube.com/watch?v=dhV4Ea8JpQs&t=161s)). Calimove dit trois séances et un jour de repos entre deux.
 - **Coudes :** une douleur à l'intérieur du coude vient souvent d'une prise trop serrée et trop fréquente. Desserrer, raccourcir les suspensions ([Yellow Dude, 6:44](https://www.youtube.com/watch?v=MnBZHpR22M0&t=404s)).
 - **Épaules :** partir d'une suspension complète et contrôlée, jamais se laisser tomber en bas. Ne pas sauter pour attraper la barre quand l'effort est maximal ([Brieuc B, 8:36](https://www.youtube.com/watch?v=dhV4Ea8JpQs&t=516s)).
 - **Sortie :** aucune à apprendre. Prévoir de quoi reposer les pieds.

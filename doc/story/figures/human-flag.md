@@ -31,11 +31,11 @@ Overcoming Gravity : groupé 5, groupé avancé 6, jambes écartées 7, complet 
 
 | Sujet | Les avis | Recommandation | Confiance |
 | --- | --- | --- | --- |
-| Partir du haut ou du sol | Fitness Volt : drapeau vertical, puis descendre. Brieuc : se lancer du sol à l'horizontale, puis freiner la chute. Il reconnaît que d'autres partent du haut (B). | Fitness Volt, dont chaque étape se mesure. Garder le début de Brieuc, pieds au sol. | 6 |
+| Partir du haut ou du sol | Fitness Volt : drapeau vertical, puis descendre. Brieuc : se lancer du sol à l'horizontale, puis freiner la chute, tout en signalant que d'autres partent du haut (B). | Fitness Volt, dont chaque étape se mesure. Garder le début de Brieuc, pieds au sol. | 6 |
 | Force de base | Fitness Volt : 8 tractions et 10 pompes piquées. Brieuc : 30 s de gainage latéral, sans plus. | Les deux : l'arbre a déjà presque tout. | 7 |
 | Lancer les jambes | Brieuc en fait une étape. Fitness Volt : l'élan cache les faiblesses. | Pas d'étape. | 6 |
 
-La voie de Brieuc est plus rapide pour lui : un mois et demi dans B, deux mois dans A. Il avait déjà une base.
+Brieuc annonce un mois et demi dans B, deux mois dans A : c'est un cas personnel, pas une moyenne.
 
 ## 3. Renforcement et étirements
 
@@ -79,6 +79,6 @@ Tous `oneSided`. Domaine `core`, zone abdos, secondaires `pull` et `push`.
 
 ## 8. À trancher
 
-1. **Voie du haut, avec le début de Brieuc ?** Recommandé : oui. C'est le seul endroit où le dossier s'écarte de lui.
+1. **Voie du haut, avec le début de Brieuc ?** Recommandé : oui. Le dossier s'écarte ici de Brieuc.
 2. **Ajouter `pole` au matériel ?** Recommandé : oui, sinon la session le proposerait à la maison.
 3. **Avancer le drapeau avant la montée en force ?** Recommandé : oui si un support existe près de chez toi.

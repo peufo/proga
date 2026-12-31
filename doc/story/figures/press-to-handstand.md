@@ -2,9 +2,9 @@
 
 État : prêt à trancher. Confiance : 8/10. 5 exercices nouveaux.
 
-Il s'agit de la version bras pliés, celle de Brieuc. La version bras tendus demande beaucoup de souplesse, il le dit lui-même : elle est laissée de côté.
+Il s'agit de la version bras pliés, celle de Brieuc. La version bras tendus demande beaucoup de souplesse, Brieuc le dit aussi : elle est laissée de côté.
 
-Sources : A. [Brieuc, Réussir la montée en force](https://www.youtube.com/watch?v=BlxdYllF2jI) (31 minutes, lue en entier) ; B. [Andry Strong, version bras pliés](https://www.youtube.com/watch?v=w4KK0BnYVMg) ; C. [Tom Merrick, version bras tendus](https://www.youtube.com/watch?v=hCscG9mhXHE), lue jusqu'à 11 minutes seulement.
+Sources : A. [Brieuc, Réussir la montée en force](https://www.youtube.com/watch?v=BlxdYllF2jI) (31 minutes, lue en entier) ; B. [Andry Strong, version bras pliés](https://www.youtube.com/watch?v=w4KK0BnYVMg) ; C. [Tom Merrick, version bras tendus](https://www.youtube.com/watch?v=hCscG9mhXHE).
 
 ## 1. Le chemin
 
@@ -27,7 +27,7 @@ Overcoming Gravity met la version bras et corps pliés au niveau 5, corps tendu 
 
 | Sujet | Les avis | Recommandation | Confiance |
 | --- | --- | --- | --- |
-| Handstand demandé | Brieuc 20 s, Merrick 10 à 15 s, Andry Strong 5 s, et il l'a apprise sans tenir. | 20 s : la figure finit en handstand. | 8 |
+| Handstand demandé | Brieuc 20 s, Merrick 10 à 15 s, Andry Strong 5 s, après l'avoir apprise sans équilibre régulier. | 20 s : la figure finit en handstand. | 8 |
 | Comment apprendre à se déplier | Brieuc : une seule progression, la descente de plus en plus lente. Andry Strong : d'abord sur la tête, puis des pompes piquées avec jambes levées. | La descente. L'appui sur la tête charge le cou. | 8 |
 | Élan des jambes | Andry Strong commence avec un saut, plus facile. Merrick interdit tout saut sur la version bras tendus. | Pas d'élan au critère. | 7 |
 | L-sit | Brieuc : 10 s suffisent, 15 à 20 s confortables ([A, 28:08](https://www.youtube.com/watch?v=BlxdYllF2jI&t=1688s)). Les autres n'en parlent pas. | `l-sit-1` (10 s) en renforcement, sans bloquer. | 7 |
@@ -45,6 +45,7 @@ Overcoming Gravity met la version bras et corps pliés au niveau 5, corps tendu 
 ## 5. La sécurité
 
 - **Sortie :** celle du handstand, sur le côté. Déjà obligatoire avant `handstand-1`.
+- **Volume :** deux fois par semaine, 10 à 25 répétitions par séance au total ([C, 13:12](https://www.youtube.com/watch?v=hCscG9mhXHE&t=792s)), sur la version bras tendus.
 - **Au mur d'abord,** puis sans mur (Brieuc).
 - **Atterrissage :** serrer les abdos pour freiner le bassin. Les orteils prennent le choc quand on lâche tout.
 - **Tendinites :** commencer par des séries longues et faciles pendant deux ou trois semaines ([A, 2:21](https://www.youtube.com/watch?v=BlxdYllF2jI&t=141s)).

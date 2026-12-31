@@ -33,8 +33,9 @@ Overcoming Gravity : groupée 5, avancée 6, jambes écartées 8, une jambe 9, c
 
 ## 3. Renforcement et étirements
 
-- **Existants :** `scapular-push-up-1`, `hollow-hold-1`, `diamond-push-up-1`, `frog-stand-1`.
+- **Existants :** `hollow-hold-1`, `diamond-push-up-1`, `frog-stand-1`.
 - **Partagés :** `pseudo-planche-push-up-1` ([ninety-degree-hold.md](ninety-degree-hold.md)), `dip-1` ([muscle-up.md](muscle-up.md)), `reverse-leg-raise-1` ([press-to-handstand.md](press-to-handstand.md)). Heria demande 15 relevés de jambes inversés ([D, 5:46](https://www.youtube.com/watch?v=OmKfROtB45Q&t=346s)).
+- **Pompe scapulaire :** `scapular-push-up` existe, mais sans étape dans l'arbre. Lui en donner une à 10 rép. (estimé, d'après l'échauffement de FitCraft) la rendrait utilisable ici.
 - **Planche inclinée :** elle vient sûrement avec la planche groupée. Non comptée ici.
 - **Étirement :** `wrist-circles` à l'échauffement ; `seated-straddle-lift` aide l'écart des jambes (estimé).
 

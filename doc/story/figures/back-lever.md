@@ -47,7 +47,7 @@ Les [tableaux d'Overcoming Gravity](https://docs.google.com/spreadsheets/d/19l4t
 
 ## 5. La sécurité
 
-- **Biceps :** Brieuc s'en méfie plus que des épaules, car ils travaillent bras tendus et étirés ([C, 0:00](https://www.youtube.com/watch?v=n2ZGNWLE_rg)). Il montre où la tension est normale et où elle ne l'est pas : à regarder dans la vidéo.
+- **Biceps :** Brieuc s'en méfie plus que des épaules, car ils travaillent bras tendus et étirés ([C, 0:00](https://www.youtube.com/watch?v=n2ZGNWLE_rg)). La vidéo montre où la tension est normale et où elle ne l'est pas : à regarder.
 - **Descendre par petits arrêts** de 5 s, tout le corps serré, jamais se laisser tomber en bas.
 - **Volume :** trois jours par semaine (FitnessFAQs), deux ou trois avec un jour entre deux (Fitness Volt).
 - **Sortie :** la suspension arrière est la sortie du back lever. Elle s'apprend donc avant, sur une barre assez basse pour poser les pieds.

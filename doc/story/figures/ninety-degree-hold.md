@@ -2,7 +2,7 @@
 
 État : prêt à trancher. Confiance : 7/10. 10 exercices nouveaux, dont 3 de renforcement.
 
-Tenue horizontale bras pliés, coudes de chaque côté du corps. Brieuc a quatre vidéos dessus ; il précise que ce n'est pas l'équilibre sur les coudes.
+Tenue horizontale bras pliés, coudes de chaque côté du corps. Brieuc a quatre vidéos dessus et précise que ce n'est pas l'équilibre sur les coudes.
 
 Sources : A. [Brieuc, Décoller les pieds](https://www.youtube.com/watch?v=nDpbsjZFw7Q) ; B. [Brieuc, Tuto 90 degrés](https://www.youtube.com/watch?v=HcesUifxNLo) ; C. [Brieuc, Faisable chez soi](https://www.youtube.com/watch?v=kyPOrAO1y-w) ; D. [Brieuc, Tutorial 90 degrés](https://www.youtube.com/watch?v=8MGjRHrk7s8) ; E. [Cruz Kotarski](https://www.youtube.com/watch?v=RkhugS15xFU).
 
