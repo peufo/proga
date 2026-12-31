@@ -160,7 +160,7 @@ La spec est construite à partir des `createRoute` et des schémas Zod de `@hono
 - **Commits :**
   - message en anglais, en minuscules, à l'impératif, sans préfixe de scope (`add accounts service`) ;
   - pas de trailer `Co-Authored-By` ;
-  - jamais de sorties de build ni d'état d'outils (`build/`, `test-results/`, `animation/avatar-*.blend`).
+  - jamais de sorties de build ni d'état d'outils (`build/`, `test-results/`).
 - **Préparer un worktree :** `bun install`, puis `bun run worktree:setup`, puis `bun --filter @proga/web db:generate` (le `prepare` de `bun install` échoue sans `.env`).
   - `worktree:setup` copie `apps/web/.env` depuis le checkout principal s'il manque. Il y écrit ensuite les bases du worktree (`proga_test_wt_<slug>`, `proga_sandbox_wt_<slug>`, d'après le nom du dossier) et un `ORIGIN` libre parmi 5483, 5493…, qu'aucun autre worktree n'utilise. On peut le relancer sans risque.
   - 5473, 5474 et 4473 restent réservés au checkout principal. Dans un worktree, Vite, le bac à sable et les tests refusent un `.env` non isolé et renvoient vers `worktree:setup`.
