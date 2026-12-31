@@ -4,7 +4,7 @@ L'avatar anatomique (`avatar.blend` et `avatar.glb` dans `animation/`, `anatomic
 
 > Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0. Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
 
-Modifications : pièces regroupées, simplifiées et fondues en un seul corps lisse ; bras écartés au repos ; squelette d’animation (`avatar.py`) et mouvements (`poses.py`) ajoutés ; couleurs remplacées par une teinte unie dans l'app (`avatars/compact.py`).
+Modifications : pièces regroupées, simplifiées et fondues en un seul corps lisse ; bras écartés au repos ; squelette d’animation (`avatar.py`) et mouvements (`exercises/*/movement.py`) ajoutés ; couleurs remplacées par une teinte unie dans l'app (`avatars/compact.py`).
 
 Les images de `styles/` suivent la même licence : corps ou zones musculaires tirés du même modèle.
 

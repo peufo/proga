@@ -1,5 +1,6 @@
 import { AnimationMixer, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import footSupportedLsit from '../../../../../../exercises/foot-supported-l-sit/movement.json';
 import handstand from '../../../../../../exercises/handstand/movement.json';
 import lsit from '../../../../../../exercises/l-sit/movement.json';
 import pushup from '../../../../../../exercises/push-up/movement.json';
@@ -14,6 +15,7 @@ const loadAvatar = async (avatar: Avatar) => readAvatar(await fetchAvatar(avatar
 // appuis du sol ou les fait glisser. Hauteurs du poignet et des orteils, paume ou pied posés.
 const HANDS = ['hand.L', 'hand.R'];
 const movements = [
+	{ movement: footSupportedLsit, supports: HANDS, height: 0.223 },
 	{ movement: lsit, supports: HANDS, height: 0.223 },
 	{ movement: pushup, supports: [...HANDS, 'toes.L', 'toes.R'], height: 0.023 },
 	{ movement: handstand, supports: HANDS, height: 0.023 }

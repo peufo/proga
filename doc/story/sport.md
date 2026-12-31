@@ -153,7 +153,7 @@ warm-up.json          l'échauffement, commun à toutes les sessions
 exercises/
   tuck-planche/
     exercise.json     métadonnées, validées par un schéma
-    movement.py       positions, source lue par Blender
+    movement.py       durée, cales, appuis et pose, source lue par Blender et par le contrôle
     movement.json     généré, le mouvement joué par l'app
     thumbnail.json    généré avec lui, la miniature de l'exercice
 avatars/              communs à tous les exercices, sur le même squelette
@@ -177,7 +177,7 @@ Produites dans [`animation/`](../../animation/), jouées dans le navigateur avec
 - **L'utilisateur choisit son avatar dans une liste** (décision du 2026-12-29). Six avatars, tous aux mêmes proportions pour que chaque mouvement serve à tous (choix du 2026-12-30) : un **bonhomme bâton, par défaut**, quatre des [six mannequins articulés](../../animation/mannequins/sheet.png) (Mannequin, Robot, Ninja et Super-héros) et le corps anatomique. Le choix se fait dans les réglages et suit le compte.
 - **Les exercices ont des miniatures 2D**, dans leur liste et sur les étapes, à l'accueil et dans l'arbre (décision du 2026-12-30) : le bonhomme bâton, de trois quarts et en gris neutre, quel que soit l'avatar choisi. Elles sont calculées à partir du mouvement, jamais dessinées à la main : à terme, chaque exercice aura son animation. D'ici là, un exercice sans mouvement n'a pas de miniature, et ses étapes gardent un bonhomme commun.
 - **La mise en évidence des muscles est laissée de côté** pour l'instant.
-- **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse à l'export une articulation hors limites, un os qui bascule d'un coup, un appui qui glisse ou une articulation sous le sol. Il ne juge pas la technique. Ses limites sont provisoires, à sourcer.
+- **Contrôle :** [`check.py`](../../animation/movements/check.py) refuse une articulation hors limites, un os qui bascule d'un coup, une articulation sous le sol, et un appui déclaré qui glisse ou ne touche pas sa surface. Il signale aussi un angle au-delà de l'amplitude courante, sans le refuser. Chaque limite y cite sa source ou se dit estimée. Il ne juge pas la technique.
 
 ## La première version
 
@@ -211,10 +211,6 @@ Les valeurs et leurs liens sont dans `tree.json` et `exercises/`. Ici, seulement
 - **3 séries partout**, contre 4 à 6 chez FitCraft (3 au-delà de 20 s), qui compte trois jours par semaine et déconseille le L-sit quotidien. Nous visons chaque jour, donc moins de séries à la fois.
 - **Repos de 60 à 120 s**, d'après FitCraft. [Steven Low](https://stevenlow.org/the-fundamentals-of-bodyweight-strength-training/) conseille 3 à 7 minutes pour la force : trop long pour une session quotidienne.
 - **Étapes écartées**, pour rester court : un pied levé à la fois, genoux mi-tendus, L-sit mains à plat au sol.
-
-### À préciser dans les tickets
-
-- Les mouvements existants sont dans `animation/poses.py`, pas dans un `movement.py` par exercice.
 
 ## La suite : une session complète (2026-12-30, en place)
 

@@ -14,6 +14,5 @@ Thumbs.db
 doc/.obsidian/
 
 # Animation : fichiers régénérables
-/animation/avatar-*.blend
 *.blend1
 __pycache__/

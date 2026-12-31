@@ -21,8 +21,9 @@ nm = json.loads(str(Z['names'])); mq = Z['co'][Z['lab'] == nm.index('hand.L')] -
 print('PAUME', PALM, 'SEMELLE', SOLE)
 KEYT = {'pushup': 2.05, 'lsit': 4.0, 'handstand': 0}
 def motion(kind):
-    D = next(d for d in (json.load(open(f)) for f in glob.glob(os.path.join(ROOT, '../exercises/*/movement.json'))) if d['name'] == kind); sys.path.insert(0, os.path.join(ROOT, 'movements')); import check
-    if e := check.check(D): print('REFUSÉ', kind, *e, sep='\n   - '); sys.stdout.flush(); os._exit(1)
+    sys.path.insert(0, os.path.join(ROOT, 'movements')); import check
+    D, source = next(m for m in map(check.load, glob.glob(os.path.join(ROOT, '../exercises/*/movement.json'))) if m[0]['name'] == kind)
+    if e := check.check(D, source['CONTACTS'])[0]: print('REFUSÉ', kind, *e, sep='\n   - '); sys.stdout.flush(); os._exit(1)
     i = round(KEYT[kind] * D['fps'])
     for n, r in zip(D['bones'], D['rotations'][i]):
         p = arm.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = Q(r); p.location = (0, 0, 0)

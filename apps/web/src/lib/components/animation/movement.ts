@@ -11,7 +11,7 @@ import {
 /** Pavé posé dans la scène : centre et taille en mètres, dans le repère de Blender (Z vers le haut). */
 export type Block = { position: number[]; size: number[] };
 
-/** Mouvement exporté de Blender (`animation/movements/export.py`), relatif au squelette au repos. */
+/** Mouvement exporté de Blender (`animation/movements/make.py`), relatif au squelette au repos. */
 export type Movement = {
 	name: string;
 	fps: number;

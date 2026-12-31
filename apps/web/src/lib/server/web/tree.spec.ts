@@ -61,12 +61,12 @@ describe('treeView', () => {
 	it('gives each step the thumbnail of its exercise', () => {
 		const states = stepStates(catalog.steps, new Map(), new Map());
 		const { steps } = treeView(catalog, { goals: [], states });
-		const drawn = steps.filter(({ thumbnail }) => thumbnail).map(({ exerciseId }) => exerciseId);
-		expect(drawn).toEqual([
-			...['l-sit', 'l-sit', 'l-sit'],
-			'push-up',
-			...['handstand', 'handstand', 'handstand']
-		]);
+		for (const { exerciseId, thumbnail } of steps) {
+			expect(thumbnail).toBe(catalog.exercises.get(exerciseId)?.thumbnail);
+		}
+		expect(steps.find(({ exerciseId }) => exerciseId === 'l-sit')?.thumbnail).toMatchObject({
+			line: 7
+		});
 	});
 
 	/** e → f, et a → b → c → d à part. */

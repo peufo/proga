@@ -134,12 +134,12 @@ const vector = z.tuple([z.number(), z.number(), z.number()]);
 const quaternion = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 
 /**
- * `exercises/<id>/movement.json`, écrit par `animation/movements/export.py`. Seule la forme est
+ * `exercises/<id>/movement.json`, écrit par `animation/movements/make.py`. Seule la forme est
  * vérifiée ici ; l'anatomie l'est par `animation/movements/check.py`.
  */
 export const movementSchema = z
 	.strictObject({
-		/** Nom du mouvement dans `animation/poses.py`, pas l'identifiant de l'exercice. */
+		/** `NAME` dans `movement.py`, sinon l'identifiant de l'exercice. */
 		name: text,
 		fps: count,
 		bones: unique(text).min(1),
