@@ -205,11 +205,12 @@ Des coins croissants avec la taille : `md` pour les petits boutons, `lg` pour le
 
 - **Une étape, en trois formats :** toujours l'illustration, le nom, l'état et la meilleure série sur la cible, « 11/20 s », jamais sans unité. Maquette : [step-formats.html](../../doc/mockups/step-formats.html).
   - _Ultra compact_ (`TreeGrid`) : une carte de l'arbre, illustration en haut.
-  - _Compact_ (`StepRow`) : une ligne qui mène au détail, illustration à gauche et barre sous le nom. À l'accueil, chaque objectif à atteindre et ses étapes en cours partagent un panneau bordé, séparés par des filets ; la barre de l'objectif a une case par étape du chemin. Les objectifs atteints partagent un seul panneau, une ligne chacun, sous leur titre.
+  - _Compact_ (`StepRow`) : une ligne qui mène au détail, illustration à gauche, sa barre et sa valeur sous le nom. À l'accueil, chaque objectif à atteindre et ses étapes en cours partagent un panneau bordé. L'objectif porte le drapeau de l'arbre et un titre plus grand ; ses étapes, plus petites, pendent sous sa vignette, reliées par un trait d'un pixel en `line-strong`. Les objectifs atteints partagent un seul panneau, une ligne chacun, sous leur titre.
   - _Détaillé_ (`Performance`) : le graphique, sur la fiche d'un exercice.
   - `StepArt` est l'illustration : la miniature de l'exercice (`ExerciseThumbnail`), ou le même bonhomme partout pour ceux qui n'ont pas encore de mouvement.
 - **Button :** primary, secondary, ghost, danger ; trois tailles. Un seul bouton plein par zone. Peut être un lien (`href`).
 - **TextField, SelectField :** 2,75rem de haut, texte de 1rem (évite le zoom iOS), erreur sous le champ, reliée par `aria-describedby`.
+- **Barres (`StepTrack`, `PathTrack`) :** en encre neutre. Une étape a une barre pleine ; un chemin, une case par étape, côte à côte si elles se suivent, empilées si elles sont parallèles. Une branche courte s'allonge jusqu'à l'étape qui la demande. Deux cases séparées (4 px, bouts ronds) sont deux exercices ; deux cases jointives (2 px, bords droits), deux paliers du même. Un seul palier d'un exercice se remplit à la fois.
 - **PageHeader :** retour éventuel et grand titre. L'accueil n'a que le nom de l'app, « Proga », en `title-sm`.
 - **Sheet :** `<dialog>` natif, qui glisse du bas au téléphone. Pour les confirmations, les choix qui protègent une action, une étape de l'arbre et la saisie des séries d'un exercice : ses actions sont en `lg`, sur toute la largeur. Un toucher à côté la ferme sans perdre une saisie ; seul « Annuler » l'abandonne. `focusSheet` évite que le clavier s'ouvre avec elle.
 - **ValueStepper, FeedbackChoice :** la valeur d'une série, au pouce ou au clavier, et le retour après la dernière. Communs à la session et à la fiche d'un exercice.

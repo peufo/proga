@@ -49,7 +49,7 @@ Le reste se calcule, sans être enregistré :
 - **franchie :** une série atteint le critère, l'étape est déclarée acquise, ou une étape franchie la demande (directement ou non) comme étape obligatoire ;
 - **en cours :** l'étape n'est pas franchie, et toutes les étapes obligatoires juste avant le sont. Un point de départ est donc en cours tant qu'il n'est pas franchi ;
 - **chemin :** l'étape visée et toutes les étapes obligatoires qui y mènent. « L'arbre de la planche » n'est donc rien d'autre que son chemin ;
-- **avancement :** la somme, sur le chemin, de l'avancement de chaque étape : meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie, même par un acquis déclaré. L'accueil l'affiche en part du chemin, objectif par objectif ;
+- **avancement :** la somme, sur le chemin, de l'avancement de chaque étape : meilleure série divisée par le critère, 1 au plus, et 1 si elle est franchie, même par un acquis déclaré. Un palier contient ceux d'avant (Jonas, 2026-12-31) : quand un exercice en a plusieurs, seul le premier à franchir avance, les suivants restent à 0. L'accueil l'affiche en part du chemin, objectif par objectif ;
 - **suite de jours :** les jours qui ont au moins une série notée, d'après les dates des résultats. Le jour en cours n'est raté qu'une fois terminé ;
 - **renforcement :** une étape qui ne mène à aucune figure. Une figure est une étape qui a un « renforcé par » ; ce qu'elle demande n'est pas du renforcement ;
 - **colonne :** celle juste après l'étape demandée la plus à droite ; la première de sa progression pour un point de départ ;
@@ -191,7 +191,7 @@ Poj a déjà une grille d'activité par jour (`ActivityGrid.svelte`), reprise po
 
 **Quatre écrans, un par onglet, plus celui de la session, ouvert depuis l'accueil :**
 
-- **Accueil :** dans cet ordre (Jonas, 2026-12-31), la session en cours, ou la suggérée et les autres, ou l'ajout d'un objectif ; chaque objectif à atteindre, avec la part du chemin parcourue et ses étapes en cours ; « Entraînements », la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite ; les objectifs atteints. Une section vide ne s'affiche pas. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
+- **Accueil :** dans cet ordre (Jonas, 2026-12-31), la session en cours, ou la suggérée et les autres, ou l'ajout d'un objectif ; chaque objectif à atteindre, avec la part du chemin parcourue, les étapes parallèles empilées dans sa barre, et ses étapes en cours ; « Entraînements », la suite de jours avec le calendrier de l'année, où un fond relie les jours d'une même suite ; les objectifs atteints. Une section vide ne s'affiche pas. *Retirée le 2026-12-30 :* la courbe de 0 à 100 % du chemin, qui n'apprenait pas grand-chose.
 - **Progression :** l'arbre, en grille.
 - **Exercices :** la banque par domaine, avec une fiche par exercice : animation, graphique de la meilleure série de chaque jour face à la cible, matériel nécessaire, points d'attention, résultats, muscles et sources. On y note ses séries. La feuille d'une étape de l'arbre y mène aussi.
 - **Réglages :** le matériel habituel, l'avatar et le compte.

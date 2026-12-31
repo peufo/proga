@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Maquette : la carte d’un objectif</title>
 <!--
-  Maquette jetable : trois formes de la carte d'un objectif, à l'accueil, où l'étape en cours se voit
-  comme une partie de l'objectif, et où les étapes parallèles s'empilent dans la barre. Des cases
-  jointives sont les paliers d'un même exercice, comme dans la jauge de l'arbre (tree-tiers.html, forme B).
-  Les chemins sont ceux de tree.json ; l'avancement du L-sit à 36 % est celui du bac à sable, le reste
-  est inventé. Couleurs, tailles et rayons recopiés de apps/web/src/lib/styles/tokens.css, miniatures
-  de exercises/. Aucun lien avec le code de l'application.
+  Maquette jetable : trois formes de la carte d'un objectif, à l'accueil. Forme retenue : A, Branche.
+  L'étape en cours s'y voit comme une partie de l'objectif, et les étapes parallèles s'empilent dans la
+  barre. Des cases jointives sont les paliers d'un même exercice, comme dans la jauge de l'arbre
+  (tree-tiers.html, forme B) ; un seul se remplit à la fois. Les chemins sont ceux de tree.json ;
+  l'avancement du L-sit à 36 % est celui du bac à sable, le reste est inventé. Couleurs, tailles et
+  rayons recopiés de apps/web/src/lib/styles/tokens.css, miniatures de exercises/. Aucun lien avec le
+  code de l'application.
 -->
 <style>
 :root {
@@ -114,10 +115,10 @@ a { color: inherit; text-decoration: none; }
 .a .step { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem 0.5rem 5.375rem; }
 .a .step > div:last-child { display: grid; gap: 0.25rem; }
 /* Du bas de la vignette de l'objectif à celle de l'étape ; le tronc continue jusqu'à la dernière. */
-.a .step::before { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 50%; width: 2.4375rem; border: solid var(--ink-3); border-width: 0 0 2px 2px; border-bottom-left-radius: 0.75rem; pointer-events: none; }
-.a li:not(:last-child) .step::after { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 0; border-left: 2px solid var(--ink-3); pointer-events: none; }
+.a .step::before { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 50%; width: 2.25rem; border: solid var(--line-strong); border-width: 0 0 1px 1px; border-bottom-left-radius: 0.75rem; pointer-events: none; }
+.a li:not(:last-child) .step::after { content: ''; position: absolute; left: 2.5625rem; top: 0; bottom: 0; border-left: 1px solid var(--line-strong); pointer-events: none; }
 .a .goal.parent { position: relative; }
-.a .goal.parent::after { content: ''; position: absolute; left: 2.5625rem; bottom: 0; height: calc(50% - 1.875rem); border-left: 2px solid var(--ink-3); }
+.a .goal.parent::after { content: ''; position: absolute; left: 2.5625rem; bottom: 0; height: calc(50% - 1.875rem); border-left: 1px solid var(--line-strong); }
 
 /* ───── B. La case de la barre s'ouvre sur l'étape, comme sous une loupe ───── */
 .b .panel { --tint: color-mix(in oklab, var(--level-0) 55%, var(--surface)); }
@@ -220,11 +221,13 @@ function place(path, best) {
     step.lane = own ?? [...ends.keys(), ends.length].find(free);
     ends[step.lane] = step.to;
   }
+  for (const step of steps) step.passed = step.best >= step.target;
   for (const step of steps) {
-    step.passed = step.best >= step.target;
     step.current = !step.passed && step.requires.every((id) => byId.get(id).best >= byId.get(id).target);
-    step.part = Math.min(1, step.best / step.target);
     step.tier = step.requires.some((id) => byId.get(id).name === step.name);
+    /* Un palier contient ceux d'avant : seul le premier à franchir d'un exercice se remplit. */
+    const next = steps.find(({ name, passed }) => name === step.name && !passed);
+    step.part = step.passed ? 1 : step === next ? step.best / step.target : 0;
     step.tierNext = steps.some(({ name, requires }) => name === step.name && requires.includes(step.id));
   }
   return { steps, lanes: ends.length, columns: goal.from };

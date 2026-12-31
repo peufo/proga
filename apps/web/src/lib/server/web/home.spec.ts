@@ -62,8 +62,7 @@ describe('goal', () => {
 			current: [
 				{ id: 'hang', exerciseId: 'hang', best: 0, criterion: 10 },
 				{ id: 'balance', exerciseId: 'balance', best: 0, criterion: 30 }
-			],
-			parts: [0, 0, 0, 0, 0]
+			]
 		});
 	});
 
@@ -74,7 +73,7 @@ describe('goal', () => {
 	});
 
 	it('is at 100 % once passed, by a set or declared', () => {
-		const done = { percent: 100, passed: 5, total: 5, current: [], parts: [1, 1, 1, 1, 1] };
+		const done = { percent: 100, passed: 5, total: 5, current: [] };
 		expect(goalOf('figure', [result(0, 'figure', 5)])).toMatchObject(done);
 		expect(goalOf('figure', [], ['figure'])).toMatchObject(done);
 	});
@@ -85,9 +84,21 @@ describe('goal', () => {
 		expect(reached.map(({ id }) => id)).toEqual(['balance']);
 	});
 
-	it('gives the part done of each step, the most advanced first', () => {
+	it('leaves out of its share the tiers after the one in progress', () => {
+		// 5 s sur 10 au premier palier de `hold` ; le second, à 20 s, attend.
+		const goal = goalOf('figure', [result(0, 'hold', 5)], ['hang']);
+		expect(goal).toMatchObject({ percent: 30, passed: 1 });
+	});
+
+	it('gives one bar cell for each step, the parallel ones stacked', () => {
 		const results = [result(0, 'hold', 12), result(0, 'balance', 27)];
-		expect(goalOf('figure', results).parts).toEqual([1, 1, 0.9, 0.6, 0]);
+		expect(goalOf('figure', results).parts).toMatchObject([
+			{ id: 'hang', from: 1, to: 2, lane: 1, progress: 1 },
+			{ id: 'balance', from: 1, to: 4, lane: 2, progress: 0.9 },
+			{ id: 'hold-1', from: 2, to: 3, lane: 1, progress: 1, joinsNext: true },
+			{ id: 'hold-2', from: 3, to: 4, lane: 1, progress: 0.6, joinsPrevious: true },
+			{ id: 'figure', from: 4, to: 5, lane: 1, progress: 0 }
+		]);
 	});
 
 	it('has its own share and steps in progress, beside the others', () => {

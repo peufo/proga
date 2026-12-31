@@ -20,7 +20,16 @@ function step(id: string, column: number, row: number, more: Partial<PlacedStep>
 			reinforcement: false,
 			forGoal: null
 		},
-		...{ column, row, depth: column, domain: 'core', status: 'later', best: 0, declaredOn: null },
+		...{
+			column,
+			row,
+			depth: column,
+			domain: 'core',
+			status: 'later',
+			best: 0,
+			progress: 0,
+			declaredOn: null
+		},
 		...{ passedBy: null, wouldPass: [], wouldLose: [] },
 		...more
 	};

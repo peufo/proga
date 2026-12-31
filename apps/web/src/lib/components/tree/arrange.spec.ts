@@ -182,7 +182,7 @@ describe('arrange', () => {
 		const step = (id: string, more: Partial<TreeStep> = {}): TreeStep => ({
 			...{ id, exerciseId: id, name: id, domain: 'core', measure: 'seconds', thumbnail: null },
 			...{ criterion: 10, requires: [], reinforcedBy: [], reinforcement: false, forGoal: null },
-			...{ status: 'later', best: 0, declaredOn: null, passedBy: null },
+			...{ status: 'later', best: 0, progress: 0, declaredOn: null, passedBy: null },
 			...{ wouldPass: [], wouldLose: [] },
 			...more
 		});

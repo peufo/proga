@@ -10,6 +10,7 @@ import {
 	type SessionPlan,
 	type TrainingDay
 } from '#lib/server/domain/index.js';
+import { pathBar, type PathPart } from './path-bar.js';
 
 /** Une étape, de quoi l'écrire et l'illustrer. */
 export interface HomeStep extends Pick<Exercise, 'name' | 'measure' | 'thumbnail'> {
@@ -23,10 +24,10 @@ export interface HomeGoal extends HomeStep {
 	/** Étapes franchies du chemin, et leur nombre. */
 	passed: number;
 	total: number;
-	/** Étapes en cours, avec leur meilleure série. */
-	current: (HomeStep & { exerciseId: string; best: number })[];
-	/** Avancement de chaque étape du chemin, de 0 à 1, les plus avancées d'abord. */
-	parts: number[];
+	/** Étapes en cours, avec leur meilleure série et leur avancement, de 0 à 1. */
+	current: (HomeStep & { exerciseId: string; best: number; progress: number })[];
+	/** Cases de la barre, une par étape du chemin. */
+	parts: PathPart[];
 }
 
 export interface HomeStreak {
@@ -68,9 +69,10 @@ export function homeView(
 		current: current.map((step) => ({
 			...view(step),
 			exerciseId: step.exercise,
-			best: states.get(step.id)?.best ?? 0
+			best: states.get(step.id)?.best ?? 0,
+			progress: states.get(step.id)?.progress ?? 0
 		})),
-		parts: path.map(({ id }) => states.get(id)?.progress ?? 0).sort((a, b) => b - a)
+		parts: pathBar(path, states)
 	});
 
 	return {

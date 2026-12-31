@@ -24,7 +24,10 @@ export interface StepState {
 	status: 'passed' | 'current' | 'later';
 	/** Meilleure série de l'exercice, 0 sans résultat. */
 	best: number;
-	/** Meilleure série divisée par le critère, de 0 à 1 ; 1 si l'étape est franchie. */
+	/**
+	 * Meilleure série divisée par le critère, de 0 à 1 ; 1 si l'étape est franchie. Un palier contient
+	 * ceux d'avant : seul le premier à franchir d'un exercice se remplit, les suivants restent à 0.
+	 */
 	progress: number;
 	/** Date de l'acquis déclaré, `null` sans déclaration. */
 	declaredOn: string | null;
@@ -70,13 +73,21 @@ export function stepStates(
 		if (passed.has(step.id)) return 'passed';
 		return step.requires.every((id) => passed.has(id)) ? 'current' : 'later';
 	};
+	const open = [...steps.values()].filter(({ id }) => !passed.has(id));
+	const partOf = (step: Step) => {
+		if (passed.has(step.id)) return 1;
+		const waits = open.some(
+			({ exercise, criterion }) => exercise === step.exercise && criterion < step.criterion
+		);
+		return waits ? 0 : bestOf(step) / step.criterion;
+	};
 	return new Map(
 		[...steps.values()].map((step) => [
 			step.id,
 			{
 				status: statusOf(step),
 				best: bestOf(step),
-				progress: passed.has(step.id) ? 1 : bestOf(step) / step.criterion,
+				progress: partOf(step),
 				declaredOn: declared.get(step.id) ?? null
 			}
 		])

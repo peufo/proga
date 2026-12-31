@@ -7,7 +7,7 @@ import { pathTo, type Progress, type StepState } from '#lib/server/domain/index.
 export interface TreeStep
 	extends
 		Pick<Exercise, 'name' | 'domain' | 'measure' | 'thumbnail'>,
-		Pick<StepState, 'status' | 'best' | 'declaredOn'> {
+		Pick<StepState, 'status' | 'best' | 'progress' | 'declaredOn'> {
 	id: string;
 	exerciseId: string;
 	criterion: number;
@@ -98,6 +98,7 @@ export function treeView(
 			forGoal: goalPartOf(step),
 			status: state.status,
 			best: state.best,
+			progress: state.progress,
 			declaredOn: state.declaredOn,
 			passedBy: passerOf(step, step)?.id ?? null,
 			wouldPass: before(step).flatMap((other) => (isPassed(other) ? [] : [other.id])),

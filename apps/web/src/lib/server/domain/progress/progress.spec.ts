@@ -108,4 +108,14 @@ describe('stepStates', () => {
 		expect(states.get('hang')).toMatchObject({ best: 0, progress: 1 });
 		expect(states.get('balance')).toMatchObject({ progress: 1, declaredOn: '2026-12-01' });
 	});
+
+	it('fills one tier of an exercise at a time', () => {
+		const tiers = (best: number, acquired = none) => {
+			const states = stepStates(steps, new Map([['hold', best]]), acquired);
+			return ['hold-1', 'hold-2'].map((id) => states.get(id)?.progress);
+		};
+		expect(tiers(5)).toEqual([0.5, 0]);
+		expect(tiers(12)).toEqual([1, 0.6]);
+		expect(tiers(5, declared('hold-1'))).toEqual([1, 0.25]);
+	});
 });

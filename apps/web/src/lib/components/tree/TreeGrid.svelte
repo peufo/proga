@@ -126,7 +126,7 @@
 			<span class="line-clamp-3 font-semibold text-balance">{step.name}</span>
 			<span class="flex flex-col">
 				{#if step.status === 'current'}
-					<StepTrack parts={[step.best / step.criterion]} class="mb-1 h-1" />
+					<StepTrack progress={step.progress} class="mb-1 h-1" />
 				{:else}
 					<span
 						class={[
