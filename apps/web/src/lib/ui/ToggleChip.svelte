@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 
-	// Option activée ou non d'un toucher : affichage, matériel. La coche la dit sans la couleur.
+	// Option activée ou non d'un toucher : affichage, matériel. La coche ou le cercle la disent sans la
+	// couleur, et sans changer la largeur : les pastilles voisines ne bougent pas.
 	type Props = { pressed: boolean; onclick: () => void; children: Snippet };
 
 	let { pressed, onclick, children }: Props = $props();
@@ -20,6 +21,6 @@
 			: 'border-line-strong text-ink-2 hover:bg-hover'
 	]}
 >
-	{#if pressed}<Icon name="check" size={16} />{/if}
+	<Icon name={pressed ? 'check' : 'circle'} size={16} />
 	{@render children()}
 </button>
