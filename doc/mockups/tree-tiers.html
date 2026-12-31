@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquette : les paliers d’un exercice dans l’arbre</title>
+<!--
+  Maquette jetable : quatre façons de réunir sur l'arbre les paliers d'un même exercice, à côté de
+  l'affichage actuel. Le morceau d'arbre est celui de « Mes objectifs seuls » sans renforcement,
+  d'après tree.json ; l'avancement est inventé, comme l'étape « L‑sit écarté ».
+  Couleurs, tailles et cartes recopiées de apps/web (tokens.css, TreeGrid.svelte, StepSheet.svelte).
+  Aucun lien avec le code de l'application.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(oklch(0.985 0.004 95), oklch(0.185 0.011 266));
+  --surface: light-dark(oklch(0.97 0.005 95), oklch(0.21 0.013 266));
+  --raised: light-dark(oklch(1 0 0), oklch(0.24 0.015 266));
+  --hover: light-dark(oklch(0.945 0.006 95), oklch(0.26 0.016 266));
+  --line: light-dark(oklch(0.91 0.007 95), oklch(0.29 0.015 266));
+  --line-strong: light-dark(oklch(0.845 0.009 95), oklch(0.365 0.016 266));
+  --ink: light-dark(oklch(0.252 0.018 266), oklch(0.97 0.005 95));
+  --ink-2: light-dark(oklch(0.44 0.016 266), oklch(0.8 0.008 95));
+  --ink-3: light-dark(oklch(0.52 0.016 266), oklch(0.67 0.01 95));
+  --accent: oklch(0.511 0.086 186.4);
+  --accent-hover: light-dark(oklch(0.46 0.078 186), oklch(0.55 0.092 186));
+  --on-accent: oklch(0.995 0.002 95);
+  --accent-text: light-dark(oklch(0.47 0.078 186), oklch(0.8 0.1 182));
+  --accent-soft: light-dark(oklch(0.95 0.025 186), oklch(0.27 0.04 186));
+  --focus: light-dark(oklch(0.53 0.09 186), oklch(0.74 0.11 184));
+  --selection: light-dark(oklch(0.89 0.045 186), oklch(0.37 0.06 186));
+  --scrim: light-dark(oklch(0.2 0.01 265 / 0.32), oklch(0 0 0 / 0.6));
+  --level-0: light-dark(oklch(0.88 0.007 95), oklch(0.36 0.014 266));
+  --level-1: light-dark(oklch(0.72 0.012 266), oklch(0.52 0.012 266));
+  --level-3: light-dark(oklch(0.3 0.018 266), oklch(0.9 0.006 95));
+  --core: light-dark(oklch(0.47 0.14 295), oklch(0.8 0.1 295));
+  --balance: light-dark(oklch(0.48 0.14 340), oklch(0.8 0.1 340));
+  --shadow-overlay: inset 0 1px 0 light-dark(transparent, oklch(1 0 0 / 0.06)), 0 8px 24px -6px light-dark(oklch(0.25 0.02 265 / 0.14), oklch(0 0 0 / 0.5)), 0 24px 48px -12px light-dark(oklch(0.25 0.02 265 / 0.12), oklch(0 0 0 / 0.45));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-padding-top: 5rem; }
+body { background: var(--canvas); color: var(--ink); font: 1rem/1.5rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+ul { list-style: none; }
+svg { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--selection); }
+
+/* ───── Page ───── */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.5rem max(1rem, calc((100% - 76rem) / 2)); background: var(--canvas); border-bottom: 1px solid var(--line); }
+.bar nav { display: flex; margin-right: auto; margin-left: -0.625rem; }
+.bar nav a { display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; padding: 0 0.625rem; border-radius: 0.625rem; color: var(--ink-2); font-size: 0.9375rem; font-weight: 600; text-decoration: none; }
+.bar nav a:hover { background: var(--hover); color: var(--ink); }
+.pair { display: flex; padding: 0.125rem; border-radius: 0.625rem; background: color-mix(in oklab, var(--level-0) 45%, transparent); }
+.pair button { height: 2.25rem; padding: 0 0.75rem; border-radius: 0.5rem; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease); }
+.pair button:hover { color: var(--ink); }
+.pair button[aria-pressed='true'] { background: var(--raised); color: var(--ink); }
+main { max-width: 78rem; margin: 0 auto; padding: 1.75rem 1rem 4rem; }
+h1 { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.025em; }
+.lead { max-width: 44rem; margin-top: 0.75rem; }
+.note { max-width: 44rem; margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-2); text-wrap: pretty; }
+.form { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 375px 375px; gap: 2rem; align-items: start; }
+.about h2 { font-size: 1.4375rem; line-height: 1.875rem; font-weight: 600; letter-spacing: -0.025em; }
+.about h2 b { display: inline-block; min-width: 1.75rem; color: var(--ink-3); font-weight: 600; }
+.pick { margin-top: 0.125rem; color: var(--accent-text); font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.counts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.counts strong { font-weight: 600; font-size: 1.1875rem; line-height: 1.625rem; }
+.counts span { font-size: 0.875rem; color: var(--ink-2); }
+.scale { grid-column: 1 / -1; height: 0.375rem; border-radius: 99px; background: var(--level-0); }
+.scale i { display: block; height: 100%; border-radius: 99px; background: var(--level-3); }
+dl { margin-top: 1.25rem; font-size: 0.9375rem; line-height: 1.375rem; }
+dt { color: var(--ink-2); font-size: 0.8125rem; line-height: 1.125rem; }
+dd { margin-bottom: 0.75rem; text-wrap: pretty; }
+.shot { min-width: 0; }
+.shot h3, .states h3 { margin-bottom: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.states { grid-column: 1 / -1; }
+.states ul { display: flex; flex-wrap: wrap; gap: 1rem; }
+.states p { max-width: 8rem; margin-bottom: 0.5rem; font-size: 0.75rem; line-height: 1rem; color: var(--ink-2); }
+.states .cell { position: relative; height: 138px; }
+.wide .form { grid-template-columns: minmax(0, 1fr); }
+.wide .about { display: grid; grid-template-columns: 15rem 17rem minmax(0, 1fr); gap: 0 2.5rem; }
+.wide .about dl { margin-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 1.5rem; }
+.wide .counts { margin-top: 0; }
+.wide .shot { overflow-x: auto; }
+.wide .frame { min-width: 72rem; }
+
+/* ───── Écran : la grille de l'arbre ───── */
+.frame { position: relative; height: 666px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 1.25rem; background: var(--canvas); }
+.tree { height: 100%; overflow: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.grid { position: relative; height: 648px; }
+.grid > svg { position: absolute; inset: 0; overflow: visible; }
+.port { position: absolute; z-index: 1; width: 7px; height: 7px; translate: -50% -50%; border-radius: 99px; background: var(--ink-3); }
+.grid > .at { position: absolute; height: 138px; }
+.tag { position: absolute; z-index: 2; translate: -50% -50%; padding: 0 0.25rem; border-radius: 99px; background: var(--ink-3); color: var(--canvas); font-size: 0.6875rem; line-height: 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ───── Carte de TreeGrid ───── */
+.card { position: relative; display: flex; flex-direction: column; width: 104px; height: 138px; overflow: hidden; border-radius: 0.875rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 0.75rem; line-height: 1rem; transition: background-color 150ms var(--ease); }
+button.card:hover { background: var(--hover); }
+.card.current { border: 2px solid var(--accent-text); background: var(--raised); color: var(--ink); }
+.card.later { border: 1px dashed var(--ink-3); background: var(--canvas); color: var(--ink-3); }
+.card.goal { background: var(--accent-soft); color: var(--ink); }
+.art { display: grid; place-items: center; flex: none; height: 44px; padding: 2px; background: color-mix(in oklab, var(--level-0) 45%, transparent); color: var(--ink-3); }
+.art .stick { width: 40px; height: 40px; }
+.sign { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 0.5rem; }
+.sign.core { color: var(--core); background: color-mix(in oklab, var(--core) 15%, transparent); }
+.sign.balance { color: var(--balance); background: color-mix(in oklab, var(--balance) 15%, transparent); }
+.card > .sign { position: absolute; top: 4px; left: 4px; }
+.card > .flag { position: absolute; top: 6px; right: 6px; }
+.flag { color: var(--accent-text); }
+.text { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px; }
+.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 600; text-wrap: balance; }
+.word { display: flex; align-items: center; gap: 0.25rem; font-weight: 500; }
+.goal.later .word { color: var(--accent-text); }
+.num { display: flex; align-items: center; gap: 0.25rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.track { display: flex; gap: 3px; height: 4px; margin-bottom: 4px; }
+.track > span { flex: 1; overflow: hidden; border-radius: 99px; background: var(--level-0); }
+.track i { display: block; height: 100%; border-radius: 99px; background: var(--level-3); }
+
+/* ───── A : la pile. Une carte par palier, à sa place sur la diagonale ; celle du palier en cours devant ───── */
+.pile { position: relative; display: block; width: 104px; height: 138px; border-radius: 0.875rem; }
+.pile .card { position: absolute; width: 90px; height: 124px; }
+.pile .edge { background: var(--surface); }
+.pile .edge.later { background: var(--canvas); }
+.pile .edge.goal { background: var(--accent-soft); border: 1px solid var(--accent-text); }
+button.pile:hover .front { background: var(--hover); }
+.pile .pin { position: absolute; z-index: 5; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 99px; background: var(--accent-text); color: var(--canvas); }
+
+/* ───── B : la jauge. Une case par palier, le drapeau sur celle de l'objectif ───── */
+.gauge .flags { display: flex; gap: 3px; height: 15px; }
+.gauge .flags > span { flex: 1; display: grid; justify-items: center; }
+.gauge .track { height: 5px; }
+
+/* ───── C : les étages. Une ligne par palier ───── */
+.floors { border-color: var(--line-strong); background: var(--surface); }
+.floors.later { border-color: var(--ink-3); }
+.floors .art { height: 38px; }
+.floors .art .stick { width: 34px; height: 34px; }
+.floors .name { flex: none; height: 20px; padding: 3px 8px 0; -webkit-line-clamp: 1; }
+.floor { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 26px; padding: 0 8px; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; transition: background-color 150ms var(--ease); }
+.floor.later { border-top: 1px dashed var(--line-strong); background: var(--canvas); color: var(--ink-3); font-weight: 500; }
+.floor.goal { background: var(--accent-soft); color: var(--ink); }
+.floor.current { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent-text); border-top-color: transparent; }
+.floor.current.goal { background: var(--accent-soft); }
+.floor:last-child { border-radius: 0 0 0.8rem 0.8rem; }
+button.floor:hover { background: var(--hover); }
+button.floor:focus-visible { outline-offset: -3px; }
+.floor span { display: flex; gap: 0.25rem; }
+
+/* ───── D : les stations. La carte, puis une pastille par palier sur le trait ───── */
+.line { position: relative; width: 228px; height: 138px; }
+.line .rail { position: absolute; top: 68.25px; height: 1.5px; background: var(--ink-3); }
+.line .rail.ahead { top: 67.75px; height: 2.5px; background: var(--accent-text); }
+.stop { position: absolute; top: 29px; width: 41px; height: 80px; display: grid; place-items: center; border-radius: 0.625rem; }
+.stop > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; transition: background-color 150ms var(--ease); }
+.stop.later > span { border: 1px dashed var(--ink-3); background: var(--canvas); color: var(--ink-3); }
+.stop.current > span { border: 2.5px solid var(--accent-text); background: var(--raised); color: var(--ink); }
+.stop.goal > span { background: var(--accent-soft); color: var(--ink); }
+button.stop:hover > span { background: var(--hover); }
+.stop > i { position: absolute; top: 2px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; color: var(--ink-2); }
+
+/* ───── Ouvert : la feuille d'une étape, ou la pile étalée ───── */
+.over { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: end; }
+.over > .scrim { position: absolute; inset: 0; width: 100%; background: var(--scrim); cursor: default; transition: opacity 220ms var(--ease); }
+.sheet { position: relative; display: flex; flex-direction: column; gap: 1.25rem; max-height: 100%; overflow-y: auto; padding: 1.25rem; border-radius: 1.25rem 1.25rem 0 0; background: var(--raised); box-shadow: var(--shadow-overlay); outline: none; transition: translate 220ms var(--ease), opacity 220ms var(--ease); }
+.wide .over { justify-content: center; align-items: center; }
+.wide .sheet { width: 28rem; border-radius: 1.25rem; }
+.grip { width: 2.25rem; height: 0.25rem; margin: -0.5rem auto 0; flex: none; border-radius: 99px; background: var(--line-strong); }
+.wide .grip { display: none; }
+.sheet h4 { font-size: 1.1875rem; line-height: 1.625rem; font-weight: 600; }
+.sheet .sub { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-2); }
+.facts { display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.9375rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.facts p { display: flex; align-items: center; gap: 0.375rem; }
+.facts .strong { color: var(--ink); font-weight: 500; }
+.facts .aim, .go { color: var(--accent-text); font-weight: 500; }
+.go { display: flex; align-items: center; gap: 0.125rem; height: 2.75rem; margin-bottom: -0.625rem; font-size: 0.9375rem; }
+.acts { display: flex; flex-direction: column; gap: 0.75rem; }
+.btn { height: 3rem; border-radius: 0.875rem; font-weight: 500; text-align: center; transition: background-color 150ms var(--ease); }
+.btn.primary { background: var(--accent); color: var(--on-accent); } .btn.primary:hover { background: var(--accent-hover); }
+.btn.secondary { border: 1px solid var(--line-strong); } .btn.secondary:hover, .btn.ghost:hover { background: var(--hover); }
+.btn.ghost { color: var(--ink-2); }
+.choose { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.choose button { display: grid; gap: 0.5rem; padding: 0.625rem 0.75rem 0.75rem; border-radius: 0.875rem; border: 1px solid var(--line-strong); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); transition: background-color 150ms var(--ease); }
+.choose button:hover { background: var(--hover); }
+.choose button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); color: var(--ink); }
+.choose button > span:first-child { display: flex; align-items: center; justify-content: space-between; height: 1.5rem; }
+.choose .track { height: 0.375rem; margin: 0; }
+.fold { border: 1px solid var(--line); border-radius: 0.875rem; overflow: hidden; }
+.fold li + li { border-top: 1px solid var(--line); }
+.fold li > button { display: flex; align-items: center; gap: 0.5rem; width: 100%; height: 3rem; padding: 0 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.fold li > button:hover { background: var(--hover); }
+.fold li > button:focus-visible { outline-offset: -3px; border-radius: 0.875rem; }
+.fold li > button span { margin-left: auto; font-size: 0.875rem; font-weight: 500; }
+.fold .on > button { color: var(--ink); }
+.fold .acts { padding: 0.25rem 0.875rem 0.875rem; }
+.fan { position: absolute; display: flex; gap: 10px; outline: none; }
+.fan > div { position: relative; transition: translate 220ms var(--ease); }
+.fan > div + div::before { content: ''; position: absolute; left: -10px; top: 68px; width: 10px; height: 2.5px; background: var(--ink-3); }
+.fan > div.ahead::before { background: var(--accent-text); }
+@starting-style {
+  .live .scrim { opacity: 0; }
+  .live .sheet { translate: 0 24px; opacity: 0; }
+  .live .fan > div { translate: var(--from) 0; }
+}
+
+@media (max-width: 78rem) {
+  :root:not(.wide) .form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 343px), 375px)); gap: 2rem 1rem; }
+  :root:not(.wide) .about { grid-column: 1 / -1; }
+}
+@media (max-width: 60rem) { .wide .about { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .wide .about dl { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) {
+  :root:not(.wide) .frame { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
+  .bar { gap: 0.25rem 0.5rem; }
+  .bar nav { width: 100%; margin-right: 0; }
+  .pair button { padding: 0 0.625rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <nav aria-label="Formes"><a href="#now">Actuel</a><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#d">D</a></nav>
+  <div class="pair" role="group" aria-label="Écran"><button type="button" data-size="phone">Téléphone</button><button type="button" data-size="wide">Grand écran</button></div>
+  <div class="pair" role="group" aria-label="Thème"><button type="button" data-tone="light">Clair</button><button type="button" data-tone="dark">Sombre</button></div>
+</header>
+<main>
+  <h1>Les paliers dans l’arbre</h1>
+  <p class="lead">Je recommande <strong>B, la jauge</strong> : elle économise autant que la pile, montre où tu en es et où est l’objectif sans rien ouvrir, et garde de grandes cibles au pouce.</p>
+  <p class="note">Touche le L‑sit ou le handstand dans chaque arbre. « L‑sit écarté » est inventé : il ne demande que 20&nbsp;s de L‑sit.</p>
+  <p class="note">Arbre entier, avec le renforcement : 30 cartes au lieu de 34, 632&nbsp;px de large au lieu de 880 (756 pour D), et une ligne de plus.</p>
+  <div id="forms"></div>
+</main>
+
+<script type="module">
+const nb = '\u00a0';
+const PATHS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  flag: '<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>',
+  next: '<path d="m9 18 6-6-6-6"/>',
+  body: '<circle cx="12" cy="4.5" r="2"/><path d="M4.5 9.5h15M12 9.5V15M12 15l-3.5 6M12 15l3.5 6"/>',
+  core: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',
+  balance: '<path d="M3 9h18M12 9 7 20h10Z"/>'
+};
+const icon = (name, size, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
+
+/* Miniatures de exercises/l-sit et exercises/handstand (thumbnail.json). */
+const STICKS = {
+  lsit: { head: [35.7, 17.4], parts: [['block', 'M35.4 73.9L50.7 76.4L56 74.6L56 62.5L40.7 60L35.4 61.8Z'], ['far', 'M34 32.7L39.7 30.7L41.4 46.8L42.6 60.6L48.3 61.5'], ['far', 'M29.8 59.6L32.9 58.5L54.2 62.3L74.3 65.9L80.5 64.5L82.3 63.8'], ['near', 'M29.8 59.6L26.7 60.7L49.1 64.1L69.3 67.7L73.9 66.9L74.4 66.5'], ['near', 'M29.8 59.6L29.1 53.6L29.6 44.7L34 32.7L34.5 28L35.7 17.4'], ['block', 'M17.7 80L33 82.6L38.3 80.8L38.3 68.7L23 66.2L17.7 68Z'], ['near', 'M34 32.7L28.2 34.7L26.9 52L26 66.4L30.6 67.7']] },
+  hand: { head: [50.9, 73.7], parts: [['far', 'M50 68.2L53 67.1L52.8 76.8L52.5 85L55.6 85.6'], ['far', 'M50.1 47.1L52 46.4L51.6 31L51.6 16.7L51.1 12.5L51.1 11.5'], ['near', 'M50.1 47.1L48.2 47.8L48.5 32.1L48.7 17.7L47.1 13.9L46.4 13.1'], ['near', 'M50.1 47.1L50.3 50.7L50.3 56.1L50 68.2L49.6 67.1L50.9 73.7'], ['near', 'M50 68.2L47 69.2L45.5 79.4L44.4 87.8L47.5 88.5']] }
+};
+const TONES = { near: 'fill="none" stroke="var(--ink-2)"', far: 'fill="none" stroke="var(--level-1)"', block: 'fill="var(--line-strong)"' };
+const art = (stick) => {
+  if (!stick) return `<span class="art">${icon('body', 26)}</span>`;
+  const { head, parts } = STICKS[stick];
+  return `<span class="art"><svg class="stick" viewBox="0 0 100 100" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${parts.map(([tone, d]) => `<path d="${d}" ${TONES[tone]}/>`).join('')}<circle cx="${head[0]}" cy="${head[1]}" r="8.5" fill="var(--ink-2)"/></svg></span>`;
+};
+const sign = (domain) => `<span class="sign ${domain}">${icon(domain, 15)}</span>`;
+const DOMAINS = { core: 'Gainage', balance: 'Équilibre' };
+const WORDS = { passed: 'Franchie', current: 'En cours', later: 'À venir' };
+
+/* ───── Données : le chemin du L‑sit et celui du handstand ───── */
+const value = (n, unit = 's') => `${n}${nb}${unit}`;
+const score = ({ best, target, unit }) => `${best}/${value(target, unit)}`;
+
+/* `open` : ce que l'exercice demande est franchi. `goal` : rang du palier visé, ou -1. */
+const exercise = (name, stick, domain, best, open, goal) => {
+  const found = [10, 20, 30].findIndex((target) => best < target);
+  const now = found === -1 ? 3 : found;
+  const tiers = [10, 20, 30].map((target, i) => ({
+    name, stick, domain, best, target, i, goal: i === goal,
+    status: i < now ? 'passed' : i === now && open ? 'current' : 'later',
+    ahead: i <= goal && i >= now
+  }));
+  return { name, stick, domain, best, goal, tiers, front: tiers[Math.min(now, 2)] };
+};
+const LSIT = exercise('L‑sit', 'lsit', 'core', 14, true, 2);
+const HAND = exercise('Handstand', 'hand', 'balance', 0, false, 1);
+const GROUPS = { lsit: LSIT, hand: HAND };
+const STATES = [
+  ['À venir', exercise('L‑sit', 'lsit', 'core', 0, false, -1)],
+  ['En cours, 2ᵉ palier', exercise('L‑sit', 'lsit', 'core', 14, true, -1)],
+  ['Tous franchis', exercise('L‑sit', 'lsit', 'core', 34, true, -1)],
+  ['Objectif 20 s', exercise('L‑sit', 'lsit', 'core', 14, true, 1)],
+  ['Objectif 30 s', exercise('L‑sit', 'lsit', 'core', 14, true, 2)]
+];
+const step = (id, name, col, row, domain, status, best, target, unit) => ({ id, name, col, row, domain, status, best, target, unit });
+const STEPS = [
+  step('heels', 'L‑sit, talons au sol', 1, 0, 'core', 'passed', 32, 30),
+  step('tuck', 'L‑sit groupé', 2, 0, 'core', 'passed', 21, 20),
+  step('one', 'L‑sit, une jambe tendue', 3, 0, 'core', 'passed', 12, 10),
+  step('lift', 'Levée de jambe assis', 1, 1, 'core', 'passed', 10, 10, 'rép.'),
+  step('pike', 'Position piquée', 1, 2, 'balance', 'passed', 25, 20),
+  step('high', 'Position piquée, pieds surélevés', 2, 2, 'balance', 'current', 12, 20),
+  step('back', 'Handstand dos au mur', 3, 2, 'balance', 'later', 0, 30),
+  step('off', 'Handstand décollé du mur', 4, 2, 'balance', 'later', 0, 15),
+  step('exit', 'Sortie du handstand sur le côté', 4, 3, 'balance', 'later', 0, 5, 'rép.')
+];
+
+/* ───── Une étape, comme aujourd'hui ───── */
+const track = (parts) => `<span class="track">${parts.map((p) => `<span>${p > 0 ? `<i style="width:${100 * Math.min(1, p)}%"></i>` : ''}</span>`).join('')}</span>`;
+const label = (s) => [s.name, s.status === 'current' ? `${s.best} sur ${value(s.target, s.unit)}` : value(s.target, s.unit), WORDS[s.status].toLowerCase(), ...(s.goal ? ['objectif'] : [])].join(', ');
+const state = (s) => s.status === 'current' ? track([s.best / s.target])
+  : `<span class="word">${s.status === 'passed' ? icon('check', 14) : ''}${s.goal && s.status === 'later' ? 'Objectif' : WORDS[s.status]}</span>`;
+const classes = (s) => `${s.status} ${s.goal ? 'goal' : ''}`;
+const inner = (s, flag = s.goal) => `${art(s.stick)}${sign(s.domain)}${flag ? icon('flag', 16, 'flag') : ''}<span class="text"><span class="name">${s.name}</span><span>${state(s)}<span class="num">${score(s)}</span></span></span>`;
+const single = (s, open) => open ? `<button type="button" class="card ${classes(s)}" ${open} aria-label="${label(s)}">${inner(s)}</button>` : `<div class="card ${classes(s)}">${inner(s)}</div>`;
+
+/* ───── Les quatre formes. `key` : l'exercice à ouvrir ; sans lui, une simple image ───── */
+const tag = (key) => (key ? 'button type="button"' : 'div');
+const opens = (key, tier = '') => (key ? `data-open="${key}" data-tier="${tier}"` : '');
+const all = (g) => `${g.name}, paliers de ${g.tiers.map((t) => t.target).join(', ')}${nb}s, ${label(g.front).split(', ').slice(1).join(', ')}${g.goal >= 0 ? `, objectif ${value(g.tiers[g.goal].target)}` : ''}`;
+
+function pile(g, key) {
+  const back = g.tiers.filter((t) => t !== g.front);
+  const at = (t) => `left:${7 * t.i}px;top:${7 * t.i}px`;
+  const goal = g.tiers[g.goal];
+  return `<${tag(key)} class="pile" ${opens(key)} ${key ? `aria-label="${all(g)}"` : ''}>
+    ${back.map((t) => `<span class="card edge ${classes(t)}" style="${at(t)};z-index:${3 - Math.abs(t.i - g.front.i)}"></span>`).join('')}
+    <span class="card front ${classes(g.front)}" style="${at(g.front)};z-index:4">${inner(g.front, false)}</span>
+    ${goal ? `<span class="pin" style="left:${7 * goal.i + 76}px;top:${7 * goal.i - 6}px">${icon('flag', 13)}</span>` : ''}
+  </${key ? 'button' : 'div'}>`;
+}
+
+function gauge(g, key) {
+  const { status } = g.front;
+  return `<${tag(key)} class="card gauge ${status} ${g.goal >= 0 ? 'goal' : ''}" ${opens(key)} ${key ? `aria-label="${all(g)}"` : ''}>${art(g.stick)}${sign(g.domain)}
+    <span class="text"><span class="name">${g.name}</span><span>
+      <span class="flags">${g.tiers.map((t) => `<span>${t.goal ? icon('flag', 14, 'flag') : ''}</span>`).join('')}</span>
+      ${track(g.tiers.map((t) => (t.status === 'passed' ? 1 : t.status === 'current' ? t.best / t.target : 0)))}
+      <span class="num">${status === 'passed' ? icon('check', 14) : ''}${score(g.front)}</span></span></span>
+  </${key ? 'button' : 'div'}>`;
+}
+
+const floors = (g, key) => `<div class="card floors ${g.front.status === 'later' ? 'later' : ''}">${art(g.stick)}${sign(g.domain)}<span class="name">${g.name}</span>
+  ${g.tiers.map((t) => `<${tag(key)} class="floor ${classes(t)}" ${opens(key, t.i)} ${key ? `aria-label="${label(t)}"` : ''}><span>${t.status === 'current' ? score(t) : value(t.target)}</span><span>${t.status === 'passed' ? icon('check', 14) : ''}${t.goal ? icon('flag', 14, 'flag') : ''}</span></${key ? 'button' : 'div'}>`).join('')}</div>`;
+
+const STOP = (i) => 104 + 1.5 + 41 * i;
+const stops = (g, key) => `<div class="line">${g.tiers.map((t) => `<span class="rail ${t.ahead ? 'ahead' : ''}" style="left:${t.i ? STOP(t.i - 1) + 38 : 104}px;width:${t.i ? 6 : 5}px"></span>`).join('')}
+  ${single({ ...g.front, goal: false }, opens(key, g.front.i))}
+  ${g.tiers.map((t) => `<${tag(key)} class="stop ${classes(t)}" style="left:${STOP(t.i)}px" ${opens(key, t.i)} ${key ? `aria-label="${label(t)}"` : ''}><i>${t.status === 'passed' ? icon('check', 14) : ''}${t.goal ? icon('flag', 15, 'flag') : ''}</i><span>${value(t.target)}</span></${key ? 'button' : 'div'}>`).join('')}</div>`;
+
+/* ───── Grille : mêmes mesures que geometry.ts ───── */
+const left = (col) => 16 + (col - 1) * 124, top = (row) => 16 + row * 158, mid = (row) => top(row) + 69;
+const lane = (col) => left(col) - 10;
+const PORT = 14;
+function path(points) {
+  const toward = ([x, y], [X, Y]) => { const n = Math.hypot(X - x, Y - y), r = n ? Math.min(8, n / 2) / n : 0; return [x + (X - x) * r, y + (Y - y) * r]; };
+  return points.map((p, i) => i === 0 ? `M${p}` : i === points.length - 1 ? `L${p}` : `L${toward(p, points[i - 1])}Q${p} ${toward(p, points[i + 1])}`).join('');
+}
+const straight = (a, b, row) => [[left(a) + 104, mid(row)], [left(b), mid(row)]];
+const turn = (a, from, b, to) => { const y = mid(to) + (to > from ? -PORT : PORT); return [[left(a) + 104, mid(from)], [lane(b), mid(from)], [lane(b), y], [left(b), y]]; };
+const EXTRA = { name: 'L‑sit écarté', domain: 'core', status: 'later', best: 0, target: 10 };
+
+/* Ce qui change d'une forme à l'autre : la carte, la place de l'exemple et le départ de son lien. */
+const FORMS = [
+  { id: 'now', name: 'Actuel', cards: 15, width: 880, choose: 'Toucher sa carte', link: 'Part de sa carte', limit: 'Trois cartes pour un exercice', extra: [6, 1] },
+  { id: 'a', name: 'Pile', draw: pile, cards: 11, width: 632, choose: 'Toucher la pile l’étale, puis toucher une carte', link: 'La valeur s’écrit sur le trait', limit: 'Les paliers de derrière n’ont pas de valeur, et l’objectif se confond avec son voisin', extra: [5, 0] },
+  { id: 'b', name: 'Jauge', draw: gauge, cards: 11, width: 632, best: true, choose: 'Toucher la carte, puis une case de la jauge', link: 'Part sous la case du palier', limit: 'Seul le palier en cours est chiffré', extra: [5, 0], port: [52, 138] },
+  { id: 'c', name: 'Étages', draw: floors, cards: 11, width: 632, choose: 'Toucher sa ligne', link: 'Part de sa ligne', limit: 'Lignes de 26 px, petites au pouce ; trois paliers au plus, et le nom sur une ligne', extra: [5, 0], port: [104, 98] },
+  { id: 'd', name: 'Stations', draw: stops, cards: 11, width: 756, choose: 'Toucher sa pastille', link: 'Part de sa pastille', limit: 'Deux colonnes par exercice', extra: [6, 0] }
+];
+
+function links(form) {
+  const [col, row] = form.extra, end = [left(col), mid(row) + PORT];
+  const list = [
+    [straight(1, 2, 0)], [straight(2, 3, 0)], [straight(3, 4, 0)], [turn(1, 1, 3, 0)],
+    [straight(1, 2, 2), 1], [straight(2, 3, 2), 1], [straight(3, 4, 2), 1], [straight(4, 5, 2), 1], [turn(3, 2, 4, 3), 1], [turn(4, 3, 5, 2), 1]
+  ];
+  const x = left(4);
+  const bottom = (dx, dy) => [[x + dx, top(0) + dy], [x + dx, top(0) + 148], [lane(col), top(0) + 148], [lane(col), end[1]], end];
+  if (form.id === 'now') list.push([straight(4, 5, 0), 1], [straight(5, 6, 0), 1], [straight(5, 6, 2), 1], [straight(6, 7, 2)], [turn(5, 0, 6, 1)]);
+  if (form.id === 'a') list.push([straight(4, 5, 0)]);
+  if (form.id === 'b') list.push([bottom(52, 138)]);
+  if (form.id === 'c') list.push([[[x + 104, top(0) + 98], [lane(5), top(0) + 98], [lane(5), end[1]], end]]);
+  if (form.id === 'd') list.push([bottom(STOP(1) + 20.5, 87)]);
+  return list.sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0)).map(([points, ahead]) => `<path d="${path(points)}" stroke="var(${ahead ? '--accent-text' : '--ink-3'})" stroke-width="${ahead ? 2.5 : 1.5}"/>`).join('');
+}
+
+function tree(form) {
+  const at = (col, row, html, focus) => `<div class="at" style="left:${left(col)}px;top:${top(row)}px" ${focus ? 'data-focus' : ''}>${html}</div>`;
+  const group = (key, row, col) => form.draw ? at(col, row, form.draw(GROUPS[key], key), key === 'lsit')
+    : GROUPS[key].tiers.map((t) => at(col + t.i, row, single(t, opens(key, t.i)), key === 'lsit' && t === LSIT.front)).join('');
+  const extra = single(EXTRA).replace('À venir', 'Exemple').replace('0/10', '10');
+  return `<div class="tree" tabindex="0" role="region" aria-label="Arbre, ${form.name}"><div class="grid" style="width:${form.width}px">
+    <svg width="${form.width}" height="648" fill="none" aria-hidden="true">${links(form)}</svg>
+    ${STEPS.map((s) => at(s.col, s.row, single(s))).join('')}${group('lsit', 0, 4)}${group('hand', 2, 5)}${at(...form.extra, extra)}
+    ${form.port ? `<i class="port" style="left:${left(4) + form.port[0]}px;top:${top(0) + form.port[1]}px"></i>` : ''}${form.id === 'a' ? `<span class="tag" style="left:${lane(5)}px;top:${mid(0)}px">${value(20)}</span>` : ''}</div></div>`;
+}
+
+/* ───── Ouvert ───── */
+const acts = (t) => (t.status === 'passed' ? '' : `${t.goal ? '' : '<button type="button" class="btn primary">Viser cette étape</button>'}<button type="button" class="btn secondary">Je sais déjà le faire</button>`) + (t.goal ? '<button type="button" class="btn secondary">Ne plus viser cette étape</button>' : '');
+const close = '<button type="button" class="btn ghost" data-close>Fermer</button>';
+const best = (g) => (g.best ? `Meilleure série : ${value(g.best)}` : 'Pas encore de série réussie');
+const sheet = (g, t, choice = '') => `<div class="sheet" role="dialog" aria-label="${g.name}" tabindex="-1"><i class="grip"></i>
+  <div><h4>${g.name}</h4><p class="sub">Une série de ${value(t.target)}</p></div>${choice}
+  <div class="facts"><p>${sign(g.domain)}${DOMAINS[g.domain]}</p><p class="strong">${t.status === 'passed' ? icon('check', 18) : ''}${WORDS[t.status]}</p>${t.goal ? `<p class="aim">${icon('flag', 18)}Objectif</p>` : ''}<p>${best(g)}</p><p class="go">Voir l’exercice${icon('next', 18)}</p></div>
+  <div class="acts">${acts(t)}${close}</div></div>`;
+
+const chooser = (g, chosen) => `<div class="choose" role="group" aria-label="Palier">${g.tiers.map((t) => `<button type="button" data-tier="${t.i}" aria-pressed="${t === chosen}" aria-label="${label(t)}"><span>${value(t.target)}${t.goal ? icon('flag', 16, 'flag') : t.status === 'passed' ? icon('check', 16) : ''}</span>${track([t.status === 'later' ? 0 : t.best / t.target])}</button>`).join('')}</div>`;
+
+const folded = (g, chosen) => `<div class="sheet" role="dialog" aria-label="${g.name}" tabindex="-1"><i class="grip"></i>
+  <div><h4>${g.name}</h4></div><div class="facts"><p>${sign(g.domain)}${DOMAINS[g.domain]}</p><p>${best(g)}</p><p class="go">Voir l’exercice${icon('next', 18)}</p></div>
+  <ul class="fold">${g.tiers.map((t) => `<li class="${t === chosen ? 'on' : ''}"><button type="button" data-tier="${t.i}" aria-expanded="${t === chosen}">${value(t.target)}${t.goal ? icon('flag', 16, 'flag') : ''}${t.status === 'passed' ? icon('check', 16) : ''}<span>${WORDS[t.status]}</span></button>${t === chosen && acts(t) ? `<div class="acts">${acts(t)}</div>` : ''}</li>`).join('')}</ul>
+  <div class="acts">${close}</div></div>`;
+
+/* La pile s'étale à sa hauteur, sans sortir de l'écran. */
+function fan(g, frame, key) {
+  const box = frame.getBoundingClientRect(), from = frame.querySelector(`[data-open="${key}"]`).getBoundingClientRect();
+  const x = Math.max(12, Math.min(box.width - 346, from.left - box.left - 114)), y = Math.max(12, from.top - box.top - 1);
+  return `<div class="fan" role="dialog" aria-label="${g.name}, choisir un palier" tabindex="-1" style="left:${x}px;top:${y}px">${g.tiers.map((t) => `<div class="${t.ahead ? 'ahead' : ''}" style="--from:${from.left - box.left - x - 107 * t.i}px">${single(t, `data-tier="${t.i}"`)}</div>`).join('')}</div>`;
+}
+
+/* La pile et son étiquette disparaissent pendant qu'elle est étalée. */
+const fold = (frame, key, away) => {
+  for (const item of frame.querySelectorAll(`.pile[data-open="${key}"], .tag`)) item.style.visibility = away ? 'hidden' : '';
+};
+
+/* `tier` vide : l'exercice entier. `live` : ouvert au toucher, donc animé et suivi par le clavier. */
+function show(form, frame, key, tier, live, step) {
+  const g = GROUPS[key], t = tier === '' ? g.front : g.tiers[tier];
+  frame.querySelector('.over')?.remove();
+  const html = form.id === 'a' && tier === '' ? fan(g, frame, key) : form.id === 'c' ? folded(g, t) : sheet(g, t, form.id === 'b' ? chooser(g, t) : '');
+  frame.insertAdjacentHTML('beforeend', `<div class="over ${live && !step ? 'live' : ''}"><button type="button" class="scrim" data-close aria-label="Fermer" tabindex="-1"></button>${html}</div>`);
+  const over = frame.lastElementChild;
+  fold(frame, key, tier === '');
+  frame.querySelector('.tree').inert = true;
+  const hide = () => {
+    over.remove();
+    fold(frame, key, false);
+    frame.querySelector('.tree').inert = false;
+    frame.querySelector(`[data-open="${key}"]`).focus({ preventScroll: true });
+  };
+  over.onclick = ({ target }) => {
+    const chosen = target.closest('[data-tier]');
+    if (target.closest('[data-close]')) hide();
+    else if (chosen) show(form, frame, key, chosen.dataset.tier, true, form.id !== 'a');
+  };
+  over.onkeydown = (event) => { if (event.key === 'Escape') hide(); };
+  if (live) (over.querySelector(step ? `[data-tier="${tier}"]` : '[role=dialog]') ?? over).focus({ preventScroll: true });
+}
+
+/* ───── Page ───── */
+const less = (n, unit = '') => (n ? ` <span>−${n}${unit}</span>` : '');
+const about = (form) => `<div class="about"><div><h2>${form.draw ? `<b>${form.id.toUpperCase()}</b>` : ''}${form.name}</h2>${form.best ? '<p class="pick">Recommandée</p>' : ''}</div>
+  <div class="counts"><p><strong>${form.cards} cartes</strong>${less(15 - form.cards)}</p><p><strong>${form.width}${nb}px</strong>${less(880 - form.width)}</p><p class="scale"><i style="width:${(100 * form.width) / 880}%"></i></p></div>
+  <dl><div><dt>Choisir un palier</dt><dd>${form.choose}</dd></div><div><dt>Lien depuis 20${nb}s</dt><dd>${form.link}</dd></div><div><dt>Limite</dt><dd>${form.limit}</dd></div></dl></div>`;
+const states = (form) => `<div class="states"><h3>États</h3><ul>${STATES.map(([name, g]) => form.draw ? `<li><p>${name}</p><div class="cell">${form.draw(g)}</div></li>` : '').join('')}</ul></div>`;
+
+document.getElementById('forms').innerHTML = FORMS.map((form) => `<section class="form" id="${form.id}" aria-label="${form.name}">${about(form)}
+  <div class="shot"><h3>Arbre</h3><div class="frame">${tree(form)}</div></div><div class="shot"><h3>Ouvert</h3><div class="frame" data-shown>${tree(form)}</div></div>${form.draw ? states(form) : ''}</section>`).join('');
+
+/* Chaque arbre s'ouvre sur le L‑sit, comme l'onglet Progression. */
+function settle() {
+  for (const form of FORMS) for (const frame of document.querySelectorAll(`#${form.id} .frame`)) {
+    const view = frame.querySelector('.tree'), card = view.querySelector('[data-focus]');
+    view.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - view.clientWidth / 2;
+    if (frame.dataset.shown !== undefined) show(form, frame, 'lsit', form.id === 'a' || form.id === 'b' ? '' : 1, false);
+  }
+}
+for (const form of FORMS) for (const frame of document.querySelectorAll(`#${form.id} .frame`)) {
+  frame.querySelector('.tree').onclick = ({ target }) => {
+    const card = target.closest('[data-open]');
+    if (card) show(form, frame, card.dataset.open, card.dataset.tier, true);
+  };
+}
+
+const root = document.documentElement;
+const press = (name, value) => { for (const button of document.querySelectorAll(`[data-${name}]`)) button.setAttribute('aria-pressed', button.dataset[name] === value); };
+const setSize = (size) => { root.classList.toggle('wide', size === 'wide'); press('size', size); settle(); };
+const setTone = (tone) => { root.dataset.theme = tone; press('tone', tone); };
+document.querySelector('.bar').onclick = ({ target: { dataset } }) => {
+  if (dataset.size) setSize(dataset.size);
+  if (dataset.tone) setTone(dataset.tone);
+};
+setTone(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+setSize('phone');
+</script>
+</body>
+</html>
