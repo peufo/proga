@@ -83,6 +83,7 @@ test('reads a sheet and loads its movement from the bank', async ({ page }) => {
 	await expect(button(page, 'Pause')).toBeVisible();
 
 	await expect(page.getByText('Gainage · Poussée')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Matériel' })).toHaveText(/cales ou poignées/);
 	await expect(page.getByText('Coudes verrouillés')).toBeVisible();
 	await expect(page.getByText(/^fléchisseurs de hanche, abdominaux/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'FitCraft, L Sit' })).toHaveAttribute(

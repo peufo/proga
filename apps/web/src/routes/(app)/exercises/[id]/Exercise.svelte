@@ -8,6 +8,7 @@
 	import FormSuccess from '#lib/components/form/FormSuccess.svelte';
 	import { calendarDay, formatDay } from '#lib/format/dates.js';
 	import { DOMAIN_LABELS } from '#lib/format/domains.js';
+	import { neededText } from '#lib/format/equipment.js';
 	import { formatSets } from '#lib/format/measures.js';
 	import type { ResultView } from '#lib/server/web/exercises.js';
 	import Button from '#lib/ui/Button.svelte';
@@ -210,6 +211,13 @@
 		steps={current.steps}
 		today={today > current.today ? today : current.today}
 	/>
+
+	{#if exercise.equipment.length > 0}
+		<section class="flex flex-col gap-3" aria-labelledby="equipment">
+			{@render heading('equipment', 'Matériel')}
+			<p class="first-letter:uppercase">{neededText(exercise.equipment)}</p>
+		</section>
+	{/if}
 
 	<section class="flex flex-col gap-3" aria-labelledby="cues">
 		{@render heading('cues', 'Points d’attention')}

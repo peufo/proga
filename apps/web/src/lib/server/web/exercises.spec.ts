@@ -55,8 +55,16 @@ describe('exerciseView', () => {
 		assert.exists(lSit);
 		assert.exists(old);
 
-		expect(exerciseView(lSit)).toMatchObject({ domains: ['core', 'push'], retired: false });
-		expect(exerciseView(old)).toMatchObject({ retired: true, estimated: ['muscles', 'cues'] });
+		expect(exerciseView(lSit)).toMatchObject({
+			domains: ['core', 'push'],
+			equipment: ['blocks', 'handles'],
+			retired: false
+		});
+		expect(exerciseView(old)).toMatchObject({
+			equipment: [],
+			retired: true,
+			estimated: ['muscles', 'cues']
+		});
 	});
 });
 

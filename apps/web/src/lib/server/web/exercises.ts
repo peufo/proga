@@ -1,7 +1,7 @@
 // L'écran Exercices : la banque en liste, la fiche d'un exercice et ses résultats. Sans accès à la
 // base.
 import type { Catalog, Exercise } from '#lib/server/catalog/catalog.js';
-import { DOMAINS, type Domain } from '#lib/server/catalog/schema.js';
+import { DOMAINS, type Domain, type Equipment } from '#lib/server/catalog/schema.js';
 import {
 	doseStep,
 	isTrial,
@@ -23,6 +23,8 @@ export interface ExerciseView extends Pick<
 	/** Le principal d'abord. */
 	domains: Domain[];
 	oneSided: boolean;
+	/** Un seul suffit ; vide si rien n'est nécessaire. */
+	equipment: Equipment[];
 	estimated: NonNullable<Exercise['estimated']>;
 	retired: boolean;
 }
@@ -71,6 +73,7 @@ export function exerciseView(exercise: Exercise): ExerciseView {
 		movementUrl,
 		domains: [exercise.domain, ...exercise.secondaryDomains],
 		oneSided: exercise.oneSided ?? false,
+		equipment: exercise.equipment ?? [],
 		estimated: exercise.estimated ?? [],
 		retired: exercise.retired ?? false
 	};
