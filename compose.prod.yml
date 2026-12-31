@@ -1,11 +1,11 @@
-# Pile de production de https://proga.poj.ch, exécutée par Dokploy.
+# Pile de production de https://proga.poj.ch. Dokploy lit ce fichier sur `main`, quand la CI le
+# lui demande (`.github/workflows/publish.yml`, voir doc/deployment.md).
 # `bun run release:check` essaie ce même fichier en local, sur une base vide.
 #
 # Variables exigées (sans elles, Compose refuse de démarrer) :
 #   POSTGRES_PASSWORD    `openssl rand -hex 32` : il entre tel quel dans une URL. Lu seulement à
 #                        la création du volume : le changer ensuite coupe l'app de sa base.
 #   BETTER_AUTH_SECRET   `openssl rand -base64 32`. Il signe les sessions : ne plus le changer.
-#   IMAGE_TAG            version de l'image, fixée par la mise en ligne.
 #
 # Le domaine est décrit par les labels Traefik : ne pas l'ajouter aussi dans Dokploy.
 
@@ -15,7 +15,10 @@ name: proga-production
 
 services:
   proga-app:
-    image: ghcr.io/peufo/proga:${IMAGE_TAG:?}
+    # La CI déplace `production` vers une image qu'elle a essayée. `always` : sans lui, Docker
+    # garderait la version précédente du tag, déjà présente sur le serveur.
+    image: ghcr.io/peufo/proga:production
+    pull_policy: always
     restart: always
     environment:
       ORIGIN: https://proga.poj.ch

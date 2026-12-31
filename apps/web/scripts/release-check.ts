@@ -24,16 +24,18 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const { values: options } = parseArgs({ options: { tag: { type: 'string' } } });
 
 const project = `proga-check-${randomBytes(4).toString('hex')}`;
-const variables = {
-	IMAGE_TAG: options.tag ?? project,
+const secrets = {
 	POSTGRES_PASSWORD: randomBytes(32).toString('hex'),
 	BETTER_AUTH_SECRET: randomBytes(32).toString('base64')
 };
+/** À la place du tag `production`, que la CI ne déplace qu'après l'essai. */
+const image = `ghcr.io/peufo/proga:${options.tag ?? project}`;
 
-/** Ajouté au fichier versionné : pas de téléchargement, et un réseau propre à l'essai. */
+/** Ajouté au fichier versionné : l'image essayée, sans téléchargement, et un réseau à elle. */
 const OVERRIDE = `
 services:
   proga-app:
+    image: ${image}
     pull_policy: never
 networks:
   dokploy-network:
@@ -92,18 +94,17 @@ function compose(args: string[], options: Omit<RunOptions, 'input'> = {}) {
 	const files = ['--env-file', '/dev/null', '-f', 'compose.prod.yml', '-f', '-'];
 	return run('docker', ['compose', '-p', project, ...files, ...args], {
 		...options,
-		env: { ...variables, ...options.env },
+		env: { ...secrets, ...options.env },
 		input: OVERRIDE
 	});
 }
 
-/** L'image et l'adresse publique, lues dans `compose.prod.yml`. */
-async function readApp() {
+/** L'adresse publique, lue dans `compose.prod.yml`. */
+async function readOrigin() {
 	const config: {
-		services: { 'proga-app': { image: string; environment: { ORIGIN: string } } };
+		services: { 'proga-app': { environment: { ORIGIN: string } } };
 	} = JSON.parse(await compose(['config', '--format', 'json'], { uninterrupted: true }));
-	const { image, environment } = config.services['proga-app'];
-	return { image, origin: environment.ORIGIN };
+	return config.services['proga-app'].environment.ORIGIN;
 }
 
 function assertEqual(actual: unknown, expected: unknown, what: string) {
@@ -127,7 +128,7 @@ request.end(body);
 
 /** Requête à l'app telle que Traefik la transmet : en HTTP, avec le `Host` public. */
 async function request(method: string, path: string, body?: object) {
-	const args = [app.origin, method, path, ...(body ? [JSON.stringify(body)] : [])];
+	const args = [origin, method, path, ...(body ? [JSON.stringify(body)] : [])];
 	const output = await compose(['exec', '-T', 'proga-app', 'node', '-e', REQUEST, ...args]);
 	const response: { status: number; body: string } = JSON.parse(output);
 	return response;
@@ -142,8 +143,8 @@ async function expectHealth(status: number, body: object) {
 const up = (...args: string[]) =>
 	compose(['up', '--detach', '--wait', '--wait-timeout', '180', ...args]);
 
-async function checkRequiredVariables() {
-	for (const name of Object.keys(variables)) {
+async function checkRequiredSecrets() {
+	for (const name of Object.keys(secrets)) {
 		const refusal = await compose(['config', '--quiet'], { env: { [name]: '' } }).then(
 			() => null,
 			(error: Error) => error.message
@@ -152,14 +153,14 @@ async function checkRequiredVariables() {
 			throw new Error(`compose.prod.yml accepte ${name} vide : ${refusal ?? 'aucune erreur'}`);
 		}
 	}
-	console.log('✓ Démarrage refusé si un secret ou la version manque');
+	console.log('✓ Démarrage refusé si un secret manque');
 }
 
 async function check() {
-	await checkRequiredVariables();
+	await checkRequiredSecrets();
 	const commit = await run('git', ['rev-parse', 'HEAD']);
 	if (!options.tag) {
-		const build = ['build', '--build-arg', `BUILD_COMMIT=${commit}`, '--tag', app.image];
+		const build = ['build', '--build-arg', `BUILD_COMMIT=${commit}`, '--tag', image];
 		await run('docker', [...build, '.'], { show: true });
 	}
 
@@ -195,12 +196,12 @@ async function check() {
 async function cleanUp() {
 	await compose(['down', '--volumes', '--remove-orphans'], { uninterrupted: true });
 	if (options.tag) return;
-	const built = await run('docker', ['image', 'ls', '--quiet', app.image], { uninterrupted: true });
-	if (built) await run('docker', ['image', 'rm', app.image], { uninterrupted: true });
+	const built = await run('docker', ['image', 'ls', '--quiet', image], { uninterrupted: true });
+	if (built) await run('docker', ['image', 'rm', image], { uninterrupted: true });
 }
 
 // Rien n'existe encore : un fichier invalide arrête le script ici, sans nettoyage à faire.
-const app = await readApp();
+const origin = await readOrigin();
 
 try {
 	await check();
