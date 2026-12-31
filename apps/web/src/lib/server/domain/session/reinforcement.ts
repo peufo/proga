@@ -5,7 +5,7 @@ import type { Catalog } from '../../catalog/catalog';
 import type { Step, Zone } from '../../catalog/schema';
 import { goalPath, pathTo, type GoalPath, type StepState } from '../progress/progress';
 import type { Result } from '../results/types';
-import type { SessionResult } from './dosage';
+import { isHard, type SessionResult } from './dosage';
 
 type Bank = Pick<Catalog, 'exercises' | 'steps'>;
 
@@ -124,8 +124,10 @@ function mainZone(bank: Bank, rotation: readonly ZoneWork[], target: GoalPath): 
 }
 
 /**
- * Objectifs dans l'ordre où les travailler, le suggéré d'abord : celui dont la zone principale vient
- * en premier dans la rotation, puis celui dont la dernière session est la plus ancienne.
+ * Objectifs dans l'ordre où les travailler, le suggéré d'abord : celui dont la figure attend une
+ * séance dure depuis le plus longtemps, sinon deux objectifs de même zone laisseraient toujours le
+ * même en séance légère. Avant leur première, celui dont la zone principale vient en premier dans
+ * la rotation, puis celui dont la dernière session est la plus ancienne.
  */
 export function rankGoals(
 	bank: Bank,
@@ -133,13 +135,22 @@ export function rankGoals(
 	rotation: readonly ZoneWork[],
 	results: readonly GoalResult[]
 ): GoalPath[] {
+	/** Une session d'avant plusieurs objectifs ne dit pas le sien : son exercice en décide. */
+	const lastHard = ({ goal, path }: GoalPath) =>
+		results.findLastIndex(
+			(result) =>
+				isHard(result) &&
+				(result.goalId ?? goal.id) === goal.id &&
+				path.some(({ exercise }) => exercise === result.exerciseId)
+		);
 	return targets
 		.map((target) => ({
 			target,
+			hard: lastHard(target),
 			zone: mainZone(bank, rotation, target),
 			last: results.findLastIndex(({ goalId }) => goalId === target.goal.id)
 		}))
-		.sort((a, b) => a.zone - b.zone || a.last - b.last)
+		.sort((a, b) => a.hard - b.hard || a.zone - b.zone || a.last - b.last)
 		.map(({ target }) => target);
 }
 

@@ -32,7 +32,7 @@ Elles reviennent dans plusieurs dossiers ; les prendre d'abord en débloque le p
    - `fixed-bar`, barre fixe, distincte de la barre de porte : front lever, back lever, muscle-up ;
    - `parallel-bars`, barres parallèles : dips ;
    - `pole`, poteau ou espalier : drapeau.
-2. **Le repos par zone.** Presque toutes les sources laissent un jour entre deux séances dures, surtout en tirage et bras tendus. L'app ne le garantit pas.
+2. **Le repos par zone.** Presque toutes les sources laissent un jour entre deux séances dures, surtout en tirage et bras tendus. L'app le propose par une session légère, voir « Session légère » dans [sport.md](../sport.md).
 3. **La tenue qui compte.** Deux secondes suffisent-elles pour une figure à bras tendus ? FitCraft suit la règle de la gymnastique, Fitness Volt demande 5 s. Les dossiers du front lever et de la planche proposent les deux paliers.
 
 Manques du format cités plus d'une fois : durée d'une répétition lente, hauteur du support, deux matériels exigés à la fois, plafond de tenue par séance.

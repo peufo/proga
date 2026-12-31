@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '#lib/server/catalog/index.js';
-import { EQUIPMENT, type Equipment } from '#lib/server/catalog/schema.js';
+import { EQUIPMENT, type Equipment, type Zone } from '#lib/server/catalog/schema.js';
 import {
 	addDays,
+	isHard,
 	planSession,
 	progressOf,
 	type GoalResult,
@@ -19,6 +20,12 @@ interface Trained {
 	plan: SessionPlan;
 	selection: Selection;
 	minutes: number;
+	/** Jour de la session, 0 le premier. */
+	day: number;
+	/** Vrai si la figure a eu une séance dure. */
+	hard: boolean;
+	/** Zones de cette séance dure, sans l'équilibre. */
+	hardZones: Set<Zone>;
 }
 
 /** S'entraîne `days` jours. Sans `minutes`, la durée proposée. */
@@ -27,14 +34,19 @@ function train({
 	perDay = 1,
 	minutes,
 	goalIds = ['l-sit-3'],
-	equipment = EQUIPMENT
+	equipment = EQUIPMENT,
+	declared = [],
+	bank = catalog
 }: {
 	days: number;
 	perDay?: number;
 	minutes?: number;
 	goalIds?: string[];
 	equipment?: readonly Equipment[];
+	declared?: string[];
+	bank?: typeof catalog;
 }) {
+	const acquired = new Map(declared.map((id) => [id, '2025-12-01']));
 	const results: GoalResult[] = [];
 	const trained: Trained[] = [];
 	let seed = 7919;
@@ -43,17 +55,21 @@ function train({
 		const day = Math.floor(index / perDay);
 		const at = { sessionId: `session-${index}`, today: addDays('2026-01-01', day), equipment };
 		const read = () => {
-			const read = { goalIds, results, declared: new Map() };
-			const progress = progressOf(catalog.steps, read, at.today);
-			return planSession(catalog, progress, results, at, () => 'id');
+			const read = { goalIds, results, declared: acquired };
+			const progress = progressOf(bank.steps, read, at.today);
+			return planSession(bank, progress, results, at, () => 'id');
 		};
 		const plan = read();
 		const chosen = minutes ?? defaultMinutes(plan);
-		trained.push({
+		const session: Trained = {
 			plan,
 			selection: selectionOf(plan, { minutes: chosen, equipment }),
-			minutes: chosen
-		});
+			minutes: chosen,
+			day,
+			hard: false,
+			hardZones: new Set()
+		};
+		trained.push(session);
 
 		for (;;) {
 			const { exercises, light } = selectionOf(read(), { minutes: chosen, equipment });
@@ -61,7 +77,12 @@ function train({
 			if (!exercise) break;
 			const goalId = plan.goal?.id ?? null;
 			const isLight = light && exercise.zone === null;
-			results.push({ ...practice(exercise, isLight, { ...at, day, random }), goalId });
+			const result = practice(exercise, isLight, { ...at, day, random });
+			results.push({ ...result, goalId });
+			if (exercise.zone !== null || !isHard(result)) continue;
+			session.hard = true;
+			const { zone, domain } = bank.exercises.get(exercise.exerciseId) ?? {};
+			if (zone && domain !== 'balance') session.hardZones.add(zone);
 		}
 	}
 	return trained;
@@ -106,7 +127,11 @@ const longestRun = (values: unknown[]) => {
 	return longest;
 };
 
-describe.each([1, 3])('six weeks, %i sessions a day', (perDay) => {
+describe.each([
+	{ perDay: 1, lightMax: 0.55 },
+	// Une séance dure un jour sur deux : une session sur six.
+	{ perDay: 3, lightMax: 0.85 }
+])('six weeks, $perDay sessions a day', ({ perDay, lightMax }) => {
 	const trained = train({ days: 42, perDay });
 
 	it('turns around the zones, never the same one twice in a row', () => {
@@ -120,10 +145,10 @@ describe.each([1, 3])('six weeks, %i sessions a day', (perDay) => {
 		}
 	});
 
-	it('proposes a light session about one time in two at most', () => {
+	it('proposes a light session at most every other day, and the rest of a hard day', () => {
 		const light = trained.filter(({ selection }) => selection.light).length / trained.length;
 		expect(light).toBeGreaterThan(0.2);
-		expect(light).toBeLessThan(0.55);
+		expect(light).toBeLessThan(lightMax);
 	});
 
 	it('uses the time chosen, and never goes over', () => {
@@ -148,25 +173,78 @@ describe('two goals, always the suggested one', () => {
 	const goalIds = ['l-sit-3', 'handstand-3'];
 	const goalOf = ({ plan }: Trained) => plan.goal?.id;
 	it.each([
-		{ minutes: 20, perDay: 1 },
-		{ minutes: 20, perDay: 3 },
-		{ minutes: 40, perDay: 1 },
-		{ minutes: 40, perDay: 3 }
-	])('share the sessions of $minutes min, $perDay a day', ({ minutes, perDay }) => {
+		{ minutes: 20, perDay: 1, least: 0.3 },
+		// Le L-sit garde son tour jusqu'à sa séance dure, le lendemain.
+		{ minutes: 20, perDay: 3, least: 0.25 },
+		{ minutes: 40, perDay: 1, least: 0.3 },
+		{ minutes: 40, perDay: 3, least: 0.3 }
+	])('share the sessions of $minutes min, $perDay a day', ({ minutes, perDay, least }) => {
 		const trained = train({ days: 42, perDay, minutes, goalIds });
 		expect(longestRun(trained.map(zoneOf))).toBe(1);
 		for (const id of goalIds) {
 			const share = trained.filter((each) => goalOf(each) === id).length / trained.length;
-			expect(share).toBeGreaterThan(0.3);
+			expect(share).toBeGreaterThan(least);
 		}
 	});
 
 	// Sans place pour du renforcement, la zone n'est pas datée : la même peut revenir.
-	it.each([1, 3])('come back soon in sessions of 10 min, %i a day', (perDay) => {
+	it.each([
+		{ perDay: 1, most: 4 },
+		{ perDay: 3, most: 5 }
+	])('come back soon in sessions of 10 min, $perDay a day', ({ perDay, most }) => {
 		const trained = train({ days: 42, perDay, minutes: 10, goalIds });
 		const both = (each: Trained) => `${goalOf(each)} ${zoneOf(each)}`;
 		expect(longestRun(trained.map(both))).toBeLessThanOrEqual(2);
-		expect(longestRun(trained.map(goalOf))).toBeLessThanOrEqual(4);
+		expect(longestRun(trained.map(goalOf))).toBeLessThanOrEqual(most);
+	});
+});
+
+/** Le vrai arbre, et deux figures de tirage fictives. */
+const withPull = (() => {
+	const step = catalog.steps.get('l-sit-1');
+	const exercise = catalog.exercises.get('l-sit');
+	if (!step || !exercise) throw new Error('The L-sit is missing');
+	const ids = ['fake-pull-up', 'fake-front-lever'];
+	const alone = { requires: [], reinforcedBy: [] };
+	return {
+		...catalog,
+		exercises: new Map([
+			...catalog.exercises,
+			...ids.map((id) => [id, { ...exercise, id, zone: 'pull' as const }] as const)
+		]),
+		steps: new Map([
+			...catalog.steps,
+			...ids.map((id): [string, typeof step] => [id, { ...step, ...alone, id, exercise: id }])
+		])
+	};
+})();
+
+describe('a day of rest between two hard sessions, over six weeks', () => {
+	const DAYS = 42;
+	const lSit = 'l-sit-3';
+	const handstand = 'handstand-3';
+	/** `least` : jours durs de chaque objectif, au moins. */
+	const cases = [
+		{ goalIds: [lSit], least: 20 },
+		{ goalIds: [lSit], declared: ['one-leg-l-sit-1'], least: 20 },
+		{ goalIds: [handstand], least: 26 },
+		{ goalIds: [lSit, handstand], least: 12 },
+		{ goalIds: ['fake-pull-up', 'fake-front-lever'], least: 10 },
+		{ goalIds: [lSit, 'fake-front-lever'], least: 12 }
+	].flatMap((each) => [1, 3].map((perDay) => ({ ...each, perDay })));
+
+	it.each(cases)('holds for $goalIds, $perDay a day', ({ least, ...options }) => {
+		const trained = train({ days: DAYS, bank: withPull, ...options });
+		const daysOf = (sessions: Trained[]) => new Set(sessions.map(({ day }) => day));
+		for (const zone of new Set(trained.flatMap(({ hardZones }) => [...hardZones]))) {
+			const days = daysOf(trained.filter(({ hardZones }) => hardZones.has(zone)));
+			expect([...days].filter((day) => days.has(day + 1))).toEqual([]);
+		}
+		for (const id of options.goalIds) {
+			const days = daysOf(trained.filter((each) => each.hard && each.plan.goal?.id === id));
+			expect(days.size).toBeGreaterThanOrEqual(least);
+		}
+		expect(trained.every(({ selection }) => selection.exercises.length > 0)).toBe(true);
 	});
 });
 

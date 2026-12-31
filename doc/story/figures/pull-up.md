@@ -71,10 +71,9 @@ Zone `pull`, domaine `pull`, sauf mention. Les muscles restent à écrire.
 - **Barre basse :** `bar` désigne une barre de traction. L'australienne en demande une à hauteur de hanche. Il faudrait un matériel `low-bar`.
 - **Deux matériels à la fois :** `equipment` veut dire « un seul suffit ». L'australienne pieds surélevés demande une barre basse **et** un support.
 - **Répétitions lentes :** « 5 descentes de 5 s » n'a qu'un nombre. La durée va dans les points d'attention, et l'app compte 3 s par répétition pour estimer le temps.
-- **Récupération par zone :** rien n'empêche de tirer fort trois jours de suite.
 
 ## 8. À trancher
 
-1. **Le tirage a-t-il droit à un jour de repos ?** Recommandé : oui, un jour au moins entre deux sessions dont la figure est du tirage. Les étapes faciles (suspension, australienne) peuvent rester quotidiennes.
+1. **Le tirage a-t-il droit à un jour de repos ?** Recommandé : oui, un jour au moins entre deux sessions dont la figure est du tirage. Les étapes faciles (suspension, australienne) peuvent rester quotidiennes. Réglé pour toutes les figures de force : le lendemain, la session est proposée légère.
 2. **Ajouter `low-bar` au matériel ?** Recommandé : oui. Sans barre basse, la zone tirage n'a presque rien pour un débutant.
 3. **Paliers 1, 5 et 8 sur une seule carte ?** Recommandé : oui.

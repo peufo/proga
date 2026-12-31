@@ -219,6 +219,25 @@ function ofFigures(
 }
 
 /**
+ * Dit si un exercice fatigue une zone de `figure`. L'équilibre n'en fatigue pas : c'est surtout de la
+ * technique, qui se pratique chaque jour.
+ */
+function sharesZoneWith(
+	{ exercises }: Catalog,
+	figure: readonly Step[]
+): (exerciseId: string) => boolean {
+	const zoneOf = (id: string) => {
+		const { domain, zone } = exercises.get(id) ?? {};
+		return zone && domain !== 'balance' ? zone : null;
+	};
+	const zones = new Set(figure.map(({ exercise }) => zoneOf(exercise)));
+	return (id) => {
+		const zone = zoneOf(id);
+		return zone !== null && zones.has(zone);
+	};
+}
+
+/**
  * La session d'un objectif : celui que ses résultats portent déjà, sinon `at.goalId`, sinon le
  * suggéré. Un objectif inconnu ou atteint laisse aussi la place au suggéré.
  *
@@ -347,7 +366,11 @@ export function planSession(
 		},
 		equipment: at.equipment,
 		// Seule la figure en propose une : avec six exercices, l'un d'eux échoue presque à chaque fois.
-		lightReason: lightReason(ofFigures(catalog, goals, results), start),
+		lightReason: lightReason(
+			ofFigures(catalog, goals, results),
+			start,
+			sharesZoneWith(catalog, planned)
+		),
 		// L'exercice commencé d'abord : une série pour se situer ou un essai en laisse d'autres à faire.
 		queue: [
 			...figure.map((step) => plan(step)),

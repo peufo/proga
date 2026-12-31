@@ -9,6 +9,15 @@ import { doseStep, lightReason, type SessionResult } from './dosage';
 
 const steps = tree.steps as Step[];
 const tuck = stepOf('tuck-l-sit-1');
+const exercises = import.meta.glob<{ domain: string }>(
+	'../../../../../../../exercises/*/exercise.json',
+	{ eager: true, import: 'default' }
+);
+/** L'équilibre n'a pas besoin d'un jour entre deux séances dures. */
+const isBalance = ({ exercise }: Step) =>
+	Object.entries(exercises).some(
+		([path, { domain }]) => path.endsWith(`/${exercise}/exercise.json`) && domain === 'balance'
+	);
 const FIRST_DAY = '2026-01-01';
 
 function stepOf(id: string): Step {
@@ -50,7 +59,8 @@ function train(step: Step, athlete: Athlete, days: number) {
 			results.push({ exerciseId: step.exercise, sessionId: date, date, sets, session });
 			return sets.some((value) => value >= step.criterion);
 		};
-		const light = acceptsLight && lightReason(results, at) !== null;
+		// Une seule étape, donc une seule zone.
+		const light = acceptsLight && lightReason(results, at, () => !isBalance(step)) !== null;
 
 		const { opening } = doseStep(step, results, at)[light ? 'light' : 'normal'];
 		if (opening === 'situate' && note([held(0)], null)) return { passedOn: day, sessions };
@@ -114,7 +124,7 @@ describe('the rule, followed day after day', () => {
 		['on a plateau', 0, 0.26],
 		['gaining 1 s per week', 1, 0.28],
 		['gaining 2 s per week', 2, 0.28]
-	])('fails about one normal session in four, %s', (_, perWeek, limit) => {
+	])('fails one normal session in five to four, %s', (_, perWeek, limit) => {
 		for (const start of [8, 10, 13, 15]) {
 			// Juste sous le critère : l'étape n'est jamais franchie, la règle tourne sans fin.
 			const best = (day: number) => Math.min(tuck.criterion - 0.5, start + (perWeek * day) / 7);
@@ -122,7 +132,7 @@ describe('the rule, followed day after day', () => {
 			const { passedOn, sessions } = train(tuck, { best }, 120);
 
 			expect(passedOn).toBeNull();
-			expect(failureShare(sessions)).toBeGreaterThan(0.2);
+			expect(failureShare(sessions)).toBeGreaterThanOrEqual(0.2);
 			expect(failureShare(sessions)).toBeLessThanOrEqual(limit);
 		}
 	});

@@ -218,6 +218,25 @@ describe('several goals', () => {
 		expect(orderOf(goals, last)).toEqual(['press', 'sit']);
 	});
 
+	it('suggest first the one that waits for a hard session since the longest time', () => {
+		const pushed = sessions(['decline'], ['sit'], ['press'], ['sit']).map((result, index) => ({
+			...result,
+			goalId: index === 2 ? 'press-1' : 'sit-1'
+		}));
+		expect(orderOf(goals, pushed)).toEqual(['press', 'sit']);
+		// Légère, la dernière de `sit` ne lui fait pas perdre son tour ; en renforcement non plus.
+		const last = pushed.at(-1);
+		assert.exists(last?.session);
+		const lightLast = pushed.with(-1, { ...last, session: { ...last.session, light: true } });
+		expect(orderOf(goals, lightLast)).toEqual(['sit', 'press']);
+	});
+
+	it('read the goal of an old session in its exercises', () => {
+		// Sans objectif noté. Les hanches viennent d'abord : la zone seule garderait l'ordre d'ajout.
+		const old = sessions(['crunch'], ['push'], ['sit']);
+		expect(orderOf(goals, old)).toEqual(['press', 'sit']);
+	});
+
 	it('start with a zone of the goal, then go around the others', () => {
 		expect(zonesFor('press', ['sit'])).toEqual(['hips', 'abs', 'push']);
 		expect(zonesFor('sit', ['press'])).toEqual(['abs', 'hips', 'push']);

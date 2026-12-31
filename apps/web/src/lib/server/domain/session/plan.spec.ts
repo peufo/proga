@@ -310,6 +310,83 @@ describe('light session', () => {
 	});
 });
 
+describe('rest between two hard sessions', () => {
+	const exercise = testCatalog.exercises.get('hang');
+	if (!exercise) throw new Error('hang is missing');
+	/** `hang` et `hold` en tirage, `balance` en équilibre, `stretch` en poussée. */
+	const catalog: Catalog = {
+		...testCatalog,
+		exercises: new Map([
+			...testCatalog.exercises,
+			['hang', { ...exercise, zone: 'pull' as const }],
+			['hold', { ...exercise, id: 'hold', zone: 'pull' as const }],
+			[
+				'balance',
+				{ ...exercise, id: 'balance', zone: 'push' as const, domain: 'balance' as const }
+			],
+			['stretch', { ...exercise, id: 'stretch', zone: 'push' as const }]
+		])
+	};
+	const hard = (daysAgo: number, exerciseId: string, goalId: string | null = exerciseId) => ({
+		...result(daysAgo, exerciseId, [4, 4], good(4)),
+		goalId
+	});
+	const reasonOf = (results: GoalResult[], goal = 'hang') =>
+		plan(results, { catalog, goals: ['hang', 'balance', 'stretch'], goalId: goal }).lightReason;
+
+	it('proposes a light one the day after, and the same day, not two days after', () => {
+		expect(reasonOf([hard(1, 'hang')])).toBe('rest');
+		expect(reasonOf([{ ...hard(0, 'hang'), sessionId: 'morning' }])).toBe('rest');
+		expect(reasonOf([hard(2, 'hang')])).toBeNull();
+	});
+
+	it('counts trials and interrupted sets, not light ones nor the sheet of an exercise', () => {
+		const noted = (session: GoalResult['session']) => ({ ...hard(1, 'hang'), session });
+		expect(reasonOf([noted(trial(10))])).toBe('rest');
+		expect(reasonOf([noted({ ...good(4), light: true })])).toBeNull();
+		expect(reasonOf([{ ...noted(null), sessionId: null, goalId: null }])).toBeNull();
+	});
+
+	it('follows the zone, even from another goal, not the reinforcement', () => {
+		expect(reasonOf([hard(1, 'hang')], 'stretch')).toBeNull();
+		const options = { catalog, goals: ['hang', 'hold-1'], declared: ['hang'] };
+		expect(plan([hard(1, 'hang')], options)).toMatchObject({
+			goal: { id: 'hold-1' },
+			lightReason: 'rest'
+		});
+		expect(reasonOf([hard(1, 'hang', 'stretch')])).toBeNull();
+	});
+
+	it('leaves balance out, the day before and the day itself', () => {
+		expect(reasonOf([hard(1, 'balance')], 'balance')).toBeNull();
+		expect(reasonOf([hard(1, 'balance')], 'stretch')).toBeNull();
+		expect(reasonOf([hard(1, 'stretch')], 'balance')).toBeNull();
+	});
+
+	it('reads an old session without a goal', () => {
+		expect(reasonOf([hard(1, 'hang', null)])).toBe('rest');
+	});
+
+	it('stays the same during the session, even past midnight', () => {
+		expect(reasonOf([hard(0, 'hang')])).toBeNull();
+		// Commencée hier, deux jours après la séance dure, puis un jour après.
+		const started = { ...hard(1, 'hang'), sessionId: AT.sessionId };
+		expect(reasonOf([hard(3, 'hang'), started])).toBeNull();
+		expect(reasonOf([hard(2, 'hang'), started])).toBe('rest');
+	});
+
+	it('goes for each session one can choose', () => {
+		const results = [hard(1, 'hang')];
+		const progress = overviewOf(results, { catalog, goals: ['hang', 'stretch'] });
+		const shown = planSession(catalog, progress, results, AT, () => 'id');
+		const others = otherSessions(catalog, progress, shown, results, AT, () => 'id');
+		expect([shown, ...others]).toMatchObject([
+			{ goal: { id: 'stretch' }, lightReason: null },
+			{ goal: { id: 'hang' }, lightReason: 'rest' }
+		]);
+	});
+});
+
 describe('estimated time', () => {
 	const secondsOf = (results: GoalResult[], exerciseId = 'hang') =>
 		plan(results).queue.find((exercise) => exercise.exerciseId === exerciseId)?.seconds;

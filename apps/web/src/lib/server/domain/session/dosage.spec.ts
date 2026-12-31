@@ -326,7 +326,7 @@ describe('several sessions in a day', () => {
 });
 
 describe('lightReason', () => {
-	const reason = (...results: SessionResult[]) => lightReason(results, NOW);
+	const reason = (...results: SessionResult[]) => lightReason(results, NOW, () => false);
 	const at = (sessionId: string, result: SessionResult) => ({ ...result, sessionId });
 
 	it('is a failure in the last session, if it is recent', () => {
@@ -345,6 +345,16 @@ describe('lightReason', () => {
 		expect(reason(at('morning', done(0, 6)), at('noon', done(0, 6)))).toBe('two-sessions');
 		expect(reason(done(1, 6))).toBe(null);
 		expect(reason(done(3, 6), done(1, 6))).toBe(null);
+	});
+
+	it('is a hard session of the same zone, the day before or the same day', () => {
+		const reasonFor = (zone: string[], ...results: SessionResult[]) =>
+			lightReason(results, NOW, (id) => zone.includes(id));
+		const hang = (days: number) => ({ ...done(days, 6), exerciseId: 'hang' });
+		expect(reasonFor(['hang'], hang(1))).toBe('rest');
+		expect(reasonFor(['hang'], at('morning', hang(0)))).toBe('rest');
+		expect(reasonFor(['hang'], hang(2))).toBe(null);
+		expect(reasonFor(['push-up'], hang(1))).toBe(null);
 	});
 
 	it('ignores light sessions, their failures and entries of the exercise sheet', () => {

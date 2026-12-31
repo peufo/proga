@@ -23,6 +23,11 @@ export function isIn({ sessionId }: SessionResult, at: SessionAt): boolean {
 /** Ce qui a été fait ensemble : une session, ou les saisies d'un même jour sur la fiche. */
 const groupOf = ({ sessionId, date }: SessionResult) => sessionId ?? date;
 
+/** Vrai pour des séries de séance normale, même interrompues, et pour un essai au critère. */
+export function isHard({ session }: Pick<SessionResult, 'session'>): boolean {
+	return session?.light === false;
+}
+
 /** Jours sans l'exercice après lesquels on se situe à nouveau. */
 const RESTART_DAYS = 14;
 /** Jours entre deux essais au critère. */
@@ -240,17 +245,22 @@ export function isTooHard(results: readonly SessionResult[], today: string): boo
 	return endsWithTwoZeroSessions(sincePause(results, today));
 }
 
-export type LightReason = 'failure' | 'two-sessions';
+export type LightReason = 'failure' | 'two-sessions' | 'rest';
 
 /**
- * Raison de proposer une session légère, d'après les sessions d'avant : un échec à la dernière, ou
- * deux sessions normales d'affilée. Un échec en session légère ne compte pas, sinon on pourrait y
- * rester sans fin. La récupération demande du temps : la dernière doit dater d'hier au plus, et
- * celle d'avant d'avant-hier au plus.
+ * Raison de proposer une session légère, d'après les sessions d'avant : un échec à la dernière,
+ * deux sessions normales d'affilée, ou une séance dure de la même zone la veille ou le jour même.
+ * Un échec en session légère ne compte pas, sinon on pourrait y rester sans fin. La récupération
+ * demande du temps : la dernière doit dater d'hier au plus, et celle d'avant d'avant-hier au plus.
  *
  * @param results ceux des figures seulement : un exercice de renforcement n'en propose pas
+ * @param sharesZone vrai pour un exercice qui fatigue une zone de la figure à venir
  */
-export function lightReason(results: readonly SessionResult[], at: SessionAt): LightReason | null {
+export function lightReason(
+	results: readonly SessionResult[],
+	at: SessionAt,
+	sharesZone: (exerciseId: string) => boolean
+): LightReason | null {
 	const before = results.filter((result) => result.sessionId !== null && !isIn(result, at));
 	const [previous, last] = [undefined, ...Map.groupBy(before, groupOf).values()].slice(-2);
 	const isRecent = (session: SessionResult[] | undefined, days: number) =>
@@ -258,7 +268,11 @@ export function lightReason(results: readonly SessionResult[], at: SessionAt): L
 	if (!last || !isRecent(last, 1)) return null;
 	if (attempts(last).some(({ outcome }) => outcome === 'failure')) return 'failure';
 
-	const isNormal = (session: SessionResult[] | undefined) =>
-		session?.some(({ session }) => session?.light === false) ?? false;
-	return isNormal(last) && isNormal(previous) && isRecent(previous, 2) ? 'two-sessions' : null;
+	const isNormal = (session: SessionResult[] | undefined) => session?.some(isHard) ?? false;
+	if (isNormal(last) && isNormal(previous) && isRecent(previous, 2)) return 'two-sessions';
+
+	const yesterday = addDays(at.today, -1);
+	const isTiring = (result: SessionResult) =>
+		isHard(result) && result.date >= yesterday && sharesZone(result.exerciseId);
+	return before.some(isTiring) ? 'rest' : null;
 }
